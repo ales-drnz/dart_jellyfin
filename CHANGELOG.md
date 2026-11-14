@@ -1,3 +1,22 @@
+## [0.4.3]
+
+### All platforms
+**Added**
+- `playlists.info()` reads whether a playlist is public, the users it is shared with and the ids of its entries (`GET /Playlists/{playlistId}`), as a `JellyfinPlaylistInfo`. It is the only read of the flag `update(isPublic:)` writes; `null` on a `404`.
+
+**Changed**
+- `request()`, `requestBytes()`, `requestStream()` and `downloadToFile()` follow redirects themselves and choose the headers of every hop. A hop to another host carries the client's identity without the token: `dart:io` dropped the whole `Authorization` header there.
+- A hop to another host loses an `Authorization`, a `Cookie` and a legacy token header (`X-Emby-Token`, `X-MediaBrowser-Token`, `X-Emby-Authorization`) named in `extraHeaders`: `dart:io` copied all but the first two. Other extra headers go on.
+- A redirect loop, a sixth redirect and a `Location` that is not an `http` URL are `unknown` errors with the status of the redirect.
+- A redirect without a `Location` is an error with its status.
+- A client passed as `httpClient` is asked not to follow redirects, since the connection does.
+- In a browser the redirect is the browser's to follow: nothing changes there.
+
+### Tests and CI
+- The coverage check names the 14 operations of the pinned API document left without a typed wrapper, each with its reason, and fails on one more: the count it compared with a floor passed a document with new routes.
+- The weekly upstream check fails when api.jellyfin.org has operations the pinned document lacks, or the other way round: it printed them in a passing run.
+- Redirects are tested against two local servers, a signed URL among them: its `ApiKey` stays with the server.
+
 ## [0.4.2] - 14-11-2026
 
 ### All platforms
