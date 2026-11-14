@@ -33,7 +33,13 @@ String? _tokenOf(HttpHeaders headers) => RegExp(
 ).firstMatch(headers.value('authorization') ?? '')?.group(1);
 
 /// What one request looked like to the server that got it.
-typedef _Seen = ({String method, String path, HttpHeaders headers, int body});
+typedef _Seen = ({
+  String method,
+  String path,
+  String query,
+  HttpHeaders headers,
+  int body,
+});
 
 void main() {
   late HttpServer server;
@@ -50,6 +56,7 @@ void main() {
     log.add((
       method: req.method,
       path: req.uri.path,
+      query: req.uri.query,
       headers: req.headers,
       body: body,
     ));
@@ -175,6 +182,29 @@ void main() {
 
       expect(File('${dir.path}/file').readAsStringSync(), contains('landed'));
       expect(_tokenOf(atThird.single.headers), isNull);
+    });
+
+    test('a signed URL: the ApiKey of its query stays with the server, in '
+        'no query and no Referer there', () async {
+      // The shape of items.downloadUrl(), which a player or downloadToFile
+      // is handed: the token is in the query, not in a header.
+      final signed = serverUrl(
+        '${redirect(302, thirdUrl('/landed'))}&ApiKey=$_token',
+      );
+
+      final res = await client.requestBytes(signed);
+
+      expect(utf8.decode(res.data!), contains('landed'));
+      expect(atServer.single.query, contains('ApiKey=$_token'));
+      final hop = atThird.single;
+      expect(hop.query, isEmpty);
+      expect(hop.headers.value('referer'), isNull);
+      expect(_tokenOf(hop.headers), isNull);
+      var named = false;
+      hop.headers.forEach((_, values) {
+        named = named || values.any((v) => v.contains(_token));
+      });
+      expect(named, isFalse);
     });
 
     test('a legacy token header and a Cookie named in the extra headers '
