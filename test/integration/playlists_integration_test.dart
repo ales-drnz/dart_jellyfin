@@ -108,6 +108,31 @@ void main() {
       expect(await jf.playlists.byId(playlistId: created.id), isNull);
     });
 
+    test('info reads the public flag, the shares and the entry ids', () async {
+      final created = await jf.playlists.create(
+        name: 'dart_jellyfin info probe',
+        itemIds: trackIds.take(2).toList(),
+        isPublic: true,
+      );
+      try {
+        var info = (await jf.playlists.info(playlistId: created.id))!;
+        expect(info.isPublic, isTrue);
+        expect(info.shares, isEmpty);
+        expect(info.itemIds, hasLength(2));
+        expect(
+          info.itemIds.map((id) => id.replaceAll('-', '')),
+          trackIds.take(2),
+        );
+
+        await jf.playlists.update(playlistId: created.id, isPublic: false);
+        info = (await jf.playlists.info(playlistId: created.id))!;
+        expect(info.isPublic, isFalse);
+      } finally {
+        await jf.playlists.delete(playlistId: created.id);
+      }
+      expect(await jf.playlists.info(playlistId: created.id), isNull);
+    });
+
     test('a second delete fails with notFound', () async {
       final created = await jf.playlists.create(
         name: 'dart_jellyfin idempotency probe',

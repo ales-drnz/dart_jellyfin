@@ -226,11 +226,24 @@ class JellyfinPlaylistsApi {
   /// Jellyfin treats playlists as items, so the full [JellyfinItem] is
   /// served from `/Items/{id}` (a `BaseItemDto`). The `/Playlists/{id}`
   /// endpoint returns a `PlaylistDto` (only `OpenAccess`, `Shares`,
-  /// `ItemIds`) and carries none of these fields, so it is not used here.
+  /// `ItemIds`) and carries none of these fields: that one is [info].
   ///
   /// `null` when no item has that id (a `404`).
   Future<JellyfinItem?> byId({required String playlistId}) => _http
       .requestJsonOrNull('/Items/$playlistId', objectOf(JellyfinItem.fromJson));
+
+  /// `GET /Playlists/{playlistId}` — whether the playlist is public, the
+  /// users it is shared with and the ids of its entries. `null` when
+  /// there is no such playlist (a `404`).
+  ///
+  /// The only read of the flag [update] writes with `isPublic`: the item
+  /// [byId] answers does not carry it. On 12.4 it answered for a playlist
+  /// where [users] answered a `403`.
+  Future<JellyfinPlaylistInfo?> info({required String playlistId}) =>
+      _http.requestJsonOrNull(
+        '/Playlists/$playlistId',
+        objectOf(JellyfinPlaylistInfo.fromJson),
+      );
 
   /// `POST /Playlists/{playlistId}` — update playlist metadata
   /// (name, IsPublic flag, ids order). Accepts any subset of the

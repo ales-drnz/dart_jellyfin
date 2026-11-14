@@ -553,3 +553,43 @@ final class JellyfinPlaylistUserPermission {
         raw: json,
       );
 }
+
+/// What `GET /Playlists/{playlistId}` answers (`PlaylistDto`): who may
+/// read a playlist and the ids of its entries. Its name and the rest of
+/// its metadata are on the item, from `playlists.byId`.
+final class JellyfinPlaylistInfo {
+  /// Whether every user of the server may read the playlist
+  /// (`OpenAccess`): the flag `playlists.update(isPublic:)` writes.
+  final bool isPublic;
+
+  /// The users the playlist is shared with.
+  final List<JellyfinPlaylistUserPermission> shares;
+
+  /// The ids of the entries, in playlist order.
+  final List<String> itemIds;
+
+  /// The decoded body.
+  final Map<String, Object?> raw;
+
+  /// Builds the answer from already-parsed components.
+  const JellyfinPlaylistInfo({
+    required this.isPublic,
+    required this.shares,
+    required this.itemIds,
+    required this.raw,
+  });
+
+  /// Decodes `{OpenAccess, Shares, ItemIds}`.
+  factory JellyfinPlaylistInfo.fromJson(Map<String, Object?> json) =>
+      JellyfinPlaylistInfo(
+        isPublic: json['OpenAccess'] == true,
+        shares: [
+          if (json['Shares'] case final List<Object?> shares)
+            for (final share in shares)
+              if (share is Map<String, Object?>)
+                JellyfinPlaylistUserPermission.fromJson(share),
+        ],
+        itemIds: asStringList(json['ItemIds']),
+        raw: json,
+      );
+}

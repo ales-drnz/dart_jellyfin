@@ -179,6 +179,30 @@ void main() {
     expect((perm.userId, perm.canEdit), ('u2', true));
   });
 
+  test('playlists.info reads who may see a playlist and its entries', () async {
+    // Body shape captured from 12.4.
+    adapter.respond = (r) => r.uri.path == '/Playlists/gone'
+        ? CannedResponse.json('Playlist not found', status: 404)
+        : CannedResponse.json({
+            'OpenAccess': true,
+            'Shares': [
+              {'UserId': 'u2', 'CanEdit': false},
+            ],
+            'ItemIds': ['b5455b2dcaf64392527a5ae01dd1523f'],
+          });
+    final info = (await client.playlists.info(playlistId: 'p'))!;
+    expect((adapter.last!.method, adapter.path), ('GET', '/Playlists/p'));
+    expect(info.isPublic, isTrue);
+    expect(
+      (info.shares.single.userId, info.shares.single.canEdit),
+      ('u2', false),
+    );
+    expect(info.itemIds, ['b5455b2dcaf64392527a5ae01dd1523f']);
+    expect(info.raw['OpenAccess'], isTrue);
+
+    expect(await client.playlists.info(playlistId: 'gone'), isNull);
+  });
+
   test('text endpoints answer an empty body as an empty string', () async {
     // 12.2 answers /Branding/Css with 200, text/css and no body when no
     // custom CSS is set; 0.2 returned '' there.

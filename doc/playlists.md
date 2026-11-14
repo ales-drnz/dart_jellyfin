@@ -68,6 +68,14 @@ await jellyfin.playlists.delete(playlistId: playlist.id);
 
 `update()` also takes `name` and `ids`, the whole new list of entries.
 
+`info()` reads back what `byId()` does not carry: whether the playlist is
+public, the users it is shared with and the ids of its entries.
+
+```dart
+final info = await jellyfin.playlists.info(playlistId: playlist.id);
+print(info?.isPublic);
+```
+
 The server saves an entry change a moment after it answers. A rename sent
 in that moment is lost, though the server reports success, and a delete
 leaves the playlist file on disk for the next library scan. So
