@@ -210,12 +210,13 @@ final class JellyfinConnection {
   /// embeds `Token="…"`, the sole auth path Jellyfin 12 honours by default
   /// (`EnableLegacyAuthorization` is off, and the `X-Emby-Authorization` /
   /// `X-MediaBrowser-Token` headers are rejected). The token is left out
-  /// unless [sendsTokenTo] says [uri] gets it.
-  Map<String, String> _headersFor(Uri uri) => {
+  /// unless [sendsTokenTo] says [uri] gets it — and never when [withToken]
+  /// is `false`, as after a redirect that lost the credentials.
+  Map<String, String> _headersFor(Uri uri, {bool withToken = true}) => {
     'Accept': 'application/json',
     'Authorization': JellyfinAuthHeader.build(
       credentials,
-      token: sendsTokenTo(uri) ? token : null,
+      token: withToken && sendsTokenTo(uri) ? token : null,
     ),
   };
 
@@ -224,17 +225,54 @@ final class JellyfinConnection {
   /// [_tokenHosts] do. A full URL to any other host — artwork on a CDN,
   /// say — goes without, so the token never reaches a third party; a
   /// request that must send it there names it in its `extraHeaders`.
+  ///
+  /// A redirect is held to the same rule: the connection follows it
+  /// itself, and the token goes on only from the server to the server
+  /// (see [keepsCredentialsOnRedirect]). In a browser the redirect is the
+  /// browser's to follow, and this does not apply.
   @visibleForTesting
-  bool sendsTokenTo(Uri uri) {
+  bool sendsTokenTo(Uri uri) => _isTokenHost(uri) || _isServer(uri);
+
+  static bool _isTokenHost(Uri uri) {
     final host = uri.host.toLowerCase();
-    for (final trusted in _tokenHosts) {
-      if (host == trusted || host.endsWith('.$trusted')) return true;
-    }
+    return _tokenHosts.any((t) => host == t || host.endsWith('.$t'));
+  }
+
+  bool _isServer(Uri uri) {
     final base = baseUrl == null ? null : Uri.tryParse(baseUrl!);
     return base != null &&
-        base.host.toLowerCase() == host &&
+        base.host.toLowerCase() == uri.host.toLowerCase() &&
         base.port == uri.port;
   }
+
+  /// Whether a redirect from [first] to [hop] may carry the credentials
+  /// [first] was sent: the same origin always; otherwise only from the
+  /// connected server to itself, and never from `https` down to `http`.
+  @visibleForTesting
+  bool keepsCredentialsOnRedirect(Uri first, Uri hop) {
+    if (first.scheme == hop.scheme &&
+        first.host.toLowerCase() == hop.host.toLowerCase() &&
+        first.port == hop.port) {
+      return true;
+    }
+    if (first.scheme == 'https' && hop.scheme != 'https') return false;
+    return (_isServer(first) && _isServer(hop)) ||
+        (_isTokenHost(first) && _isTokenHost(hop));
+  }
+
+  /// The headers that name a credential: a redirect goes without them
+  /// unless [keepsCredentialsOnRedirect].
+  static const Set<String> _credentialHeaders = {
+    'authorization',
+    'x-emby-authorization',
+    'x-emby-token',
+    'x-mediabrowser-token',
+    'proxy-authorization',
+    'cookie',
+  };
+
+  /// The redirects followed for one request, as `dart:io` does.
+  static const int _maxRedirects = 5;
 
   /// Issues an HTTP request relative to [baseUrl] (or absolute when
   /// `absoluteUrl` is `true`) and decodes the body per [responseType].
@@ -547,12 +585,106 @@ final class JellyfinConnection {
     return _Exchange(opened.uri, res.statusCode, res.headers, bytes, gzipped);
   }
 
-  /// Sends the request and waits for the response headers.
+  /// Sends the request and waits for the response headers, following
+  /// redirects the way `dart:io` does — a `GET` or `HEAD` on `301`, `302`,
+  /// `303`, `307` and `308`, a `POST` on `303` as a `GET`, at most
+  /// [_maxRedirects] — but choosing the headers of every hop itself:
+  /// `dart:io` drops `Authorization` on the way to another origin, and
+  /// with it the client's identity, while it copies any other header a
+  /// caller named. A hop to another origin loses the credentials unless
+  /// [keepsCredentialsOnRedirect]. In a browser the redirect never gets here.
   Future<_Opened> _open(
     Uri uri, {
     required String method,
     required Object? data,
     required Map<String, String>? extraHeaders,
+    required JellyfinCancelToken? cancelToken,
+  }) async {
+    var at = uri;
+    var verb = method;
+    var body = data;
+    var extra = extraHeaders;
+    var withToken = true;
+    final visited = <Uri>[];
+    for (;;) {
+      final opened = await _send(
+        uri,
+        at,
+        method: verb,
+        data: body,
+        extraHeaders: extra,
+        withToken: withToken,
+        cancelToken: cancelToken,
+      );
+      if (platform.followsRedirects) return opened;
+      final status = opened.response.statusCode;
+      final location = opened.response.headers['location'];
+      final follows = switch (verb) {
+        'GET' || 'HEAD' => const {301, 302, 303, 307, 308}.contains(status),
+        'POST' => status == 303,
+        _ => false,
+      };
+      if (!follows || location == null) return opened;
+      // The body of a redirect is not wanted, and reading it frees the
+      // connection for the next hop.
+      await _readAll(opened);
+      final Uri next;
+      try {
+        next = at.resolve(location);
+      } on FormatException catch (e, st) {
+        throw _redirectError('Invalid redirect location', uri, status, e, st);
+      }
+      if (next.scheme != 'http' && next.scheme != 'https') {
+        throw _redirectError('Redirect to a ${next.scheme} URL', uri, status);
+      }
+      if (visited.contains(next)) {
+        throw _redirectError('Redirect loop detected', uri, status);
+      }
+      if (visited.length >= _maxRedirects) {
+        throw _redirectError('Redirect limit exceeded', uri, status);
+      }
+      visited.add(next);
+      if (!keepsCredentialsOnRedirect(uri, next)) {
+        // For good: a later hop back to the server does not pick the
+        // token up again, since another host chose where it leads. An
+        // empty value stays: it says "send none", and names no secret.
+        withToken = false;
+        extra = {
+          for (final MapEntry(:key, :value) in (extra ?? const {}).entries)
+            if (value.isEmpty ||
+                !_credentialHeaders.contains(key.toLowerCase()))
+              key: value,
+        };
+      }
+      if (verb == 'POST') verb = 'GET';
+      body = null;
+      at = next;
+    }
+  }
+
+  JellyfinException _redirectError(
+    String message,
+    Uri uri,
+    int status, [
+    Object? cause,
+    StackTrace? st,
+  ]) => JellyfinException(
+    message,
+    statusCode: status,
+    path: uri.toString(),
+    cause: cause,
+    stackTrace: st ?? StackTrace.current,
+  );
+
+  /// One hop of [_open]: the request for [uri] sent to [at] (the same
+  /// URI, until a redirect).
+  Future<_Opened> _send(
+    Uri uri,
+    Uri at, {
+    required String method,
+    required Object? data,
+    required Map<String, String>? extraHeaders,
+    required bool withToken,
     required JellyfinCancelToken? cancelToken,
   }) async {
     _checkOpen();
@@ -562,13 +694,16 @@ final class JellyfinConnection {
     final abort = Completer<void>();
     final request = http.AbortableRequest(
       method,
-      uri,
+      at,
       abortTrigger: abort.future,
     );
+    // Redirects are followed by [_open]; a browser ignores this (it would
+    // fail the request instead) and follows them itself.
+    if (!platform.followsRedirects) request.followRedirects = false;
     // An empty extra header removes the header (`Authorization: ''`), whatever
     // the case of its name: HTTP header names are case-insensitive.
     final merged = <String, String>{
-      ..._headersFor(uri),
+      ..._headersFor(at, withToken: withToken),
       if (_shared.inflates) 'Accept-Encoding': 'gzip',
     };
     extraHeaders?.forEach((name, value) {
