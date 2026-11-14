@@ -5,25 +5,35 @@
 import 'dart:convert';
 import 'dart:io';
 
-/// How many of the pinned spec's operations the typed wrappers reference,
-/// as measured. Enforced by `spec_drift_watchdog_test.dart`: one fewer
-/// fails the suite, flagging that a typed wrapper may have been removed.
-/// Raise it when a wrapper is added.
+/// The operations of the pinned spec left without a typed wrapper, each
+/// with its reason. Enforced by `spec_drift_watchdog_test.dart`, both
+/// ways: an operation no wrapper references that is not listed here fails
+/// the suite — a wrapper was removed, or the pinned document was replaced
+/// by one with new routes — and so does a listed one that a wrapper now
+/// covers.
 ///
-/// Measured on 12.4 with 0.4.2: 331 of 346 operations (0.957). The 15
-/// left, as [jellyfinUncoveredOperations] lists them:
-///
-/// * the obsolete routes the package dropped: `GET /Artists/{name}`,
-///   `/MusicGenres/{genreName}`, the two `/MusicGenres` instant mixes,
-///   `/Trailers`, `GET` and `POST /Startup/Configuration`,
-///   `POST /Startup/RemoteAccess`, and `GET /Startup/FirstUser`, the
-///   wizard's first-user read;
-/// * routes never wrapped: `GET` and `POST /LiveTv/Timers/{timerId}` and
-///   `/LiveTv/SeriesTimers/{timerId}`, `POST /LiveTv/Programs` and
-///   `GET /Playlists/{playlistId}`.
-///
-/// Lower it only after confirming the wrappers were removed on purpose.
-const int jellyfinLocalCoverageFloor = 331;
+/// Measured on 12.4 with 0.4.3: 332 of 346 operations (`HEAD` is not
+/// counted). Every one of these is still reachable through
+/// `JellyfinClient.request`.
+const Map<String, String> jellyfinOperationsLeftOut = {
+  // Marked `deprecated` by the document.
+  'GET /Artists/{name}': 'deprecated: artists.byName',
+  'GET /MusicGenres/{genreName}': 'deprecated: genres.musicGenre',
+  'GET /MusicGenres/{name}/InstantMix': 'deprecated: instantMix.fromItem',
+  'GET /MusicGenres/InstantMix': 'deprecated: instantMix.fromItem',
+  'GET /Trailers': 'deprecated: items.list; a 500 on 12.4.0',
+  'GET /Startup/Configuration': 'deprecated wizard step',
+  'POST /Startup/Configuration': 'deprecated wizard step',
+  'POST /Startup/RemoteAccess': 'deprecated wizard step',
+  'GET /Startup/FirstUser': 'deprecated: startup.firstUser',
+  // The answer of a wrapped route.
+  'POST /LiveTv/Programs': 'liveTv.programs sends the GET form',
+  // Not wrapped yet.
+  'GET /LiveTv/Timers/{timerId}': 'not wrapped: one timer',
+  'POST /LiveTv/Timers/{timerId}': 'not wrapped: update a timer',
+  'GET /LiveTv/SeriesTimers/{timerId}': 'not wrapped: one series timer',
+  'POST /LiveTv/SeriesTimers/{timerId}': 'not wrapped: update a series timer',
+};
 
 /// Approximate static coverage of the pinned Jellyfin spec by the typed
 /// wrappers, as `(matched, total)` operations. An operation is a method

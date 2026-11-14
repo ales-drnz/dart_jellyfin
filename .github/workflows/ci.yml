@@ -122,8 +122,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dart-lang/setup-dart@6afc89df92d6eb3834022f73cd65adc8cdfcb92d # v1.8.1
       - run: dart pub get
-      # Prints the operations api.jellyfin.org added or removed since the
-      # pinned document (dart_test.yaml, the network tag).
+      # Fails, naming them, when api.jellyfin.org has operations the pinned
+      # document lacks or the other way round (dart_test.yaml, the network
+      # tag): a red weekly run means the document is due for a refresh.
       - run: dart test -P network test/spec_drift_watchdog_test.dart
 
   publish:

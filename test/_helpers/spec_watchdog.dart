@@ -12,8 +12,8 @@ import 'package:http/http.dart' as http;
 /// the upstream copy at <https://api.jellyfin.org>.
 ///
 /// Used by the `network`-tagged test of
-/// `test/spec_drift_watchdog_test.dart`, which a plain `dart test` skips.
-/// Informational: drift is printed, not failed on. Uses a 24h on-disk
+/// `test/spec_drift_watchdog_test.dart`, which a plain `dart test` skips
+/// and which fails on any drift. Uses a 24h on-disk
 /// cache (`test/.spec_cache/`) so repeated runs don't hammer the network.
 
 const String _upstreamUrl =

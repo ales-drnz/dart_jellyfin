@@ -4,10 +4,11 @@ This directory holds the integration test suite for `dart_jellyfin`.
 The tests exercise a real Jellyfin server running locally in Docker,
 seeded with a small royalty-free media library.
 
-The lightweight drift watchdog at
+The lightweight watchdog at
 [`../spec_drift_watchdog_test.dart`](../spec_drift_watchdog_test.dart)
-runs on every `dart test` and does not require Docker — it only
-checks the upstream OpenAPI spec for changes. The Docker-backed
+does not require Docker: on every `dart test` it checks the pinned
+OpenAPI document against the typed wrappers, and with `-P network` it
+fails when the upstream document has changed. The Docker-backed
 integration suite below is tagged `integration` and skipped by a plain
 `dart test`; the `integration` preset runs it, one file at a time.
 
