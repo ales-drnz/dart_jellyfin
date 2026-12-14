@@ -1,4 +1,4 @@
-## [0.5.0] - undated
+## [0.5.0] - 14-12-2026
 
 ### All platforms
 **Breaking**
