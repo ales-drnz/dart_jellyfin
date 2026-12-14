@@ -45,12 +45,20 @@ Only `credentials` is required. `baseUrl` can come later through
 | `httpClient` | a `dart:io` or browser client | The `package:http` client to send through (see Choosing the HTTP stack below) |
 | `connectTimeout` | 15 s | Bounds the handshake of the default client and, with `receiveTimeout`, the wait for the response headers |
 | `receiveTimeout` | 30 s | Also bounds every pause inside a response body |
+| `maxConnectionsPerHost` | no cap | Caps the sockets the default client opens to the server; about 16 spares a grid of artwork over HTTPS a TLS handshake per image. Not used with your own `httpClient` or in a browser |
+| `coalesceGets` | `true` | A GET asked for while the same one (URL, headers, token) is in flight waits for it instead of going out again; see below |
 | `jsonIsolateThreshold` | 50 KB | Bodies this size or larger are decoded, and parsed into models, on a background isolate |
 | `retryPolicy` | `JellyfinRetryPolicy.none` | Resends idempotent requests after a transient failure (see the [Errors and paging](https://pub.dev/documentation/dart_jellyfin/latest/topics/Errors%20and%20paging-topic.html) topic) |
 
 With the default `dart:io` client, a gzip body is inflated as part of
 that decode, so above the threshold it leaves the caller's isolate too.
 The web has no isolates, and the work runs in place.
+
+With `coalesceGets`, a grid whose cells ask for the same page or image at
+once sends one request, and each cell gets its own result. Cancelling one
+caller's request (its cancel token) cancels only that caller; the request
+stops when every caller waiting for it has cancelled. Pass `false` to send
+every GET on its own.
 
 `JellyfinClient` and the sub-API classes are not `final`, so your tests
 can implement or mock them. The models are `final` data classes.
