@@ -274,6 +274,10 @@ class JellyfinClient {
   /// together with [receiveTimeout], the wait for the response headers.
   /// [receiveTimeout] also bounds every pause in a response body.
   ///
+  /// [maxConnectionsPerHost] caps the sockets the default client opens to
+  /// one server; `null`, the default, sets no cap. About 16 spares a grid
+  /// of artwork over HTTPS a TLS handshake per image.
+  ///
   /// Responses of [jsonIsolateThreshold] bytes or more are decoded, and
   /// for the typed calls parsed into models, on a background isolate.
   ///
@@ -284,6 +288,7 @@ class JellyfinClient {
     String? baseUrl,
     http.Client? httpClient,
     Duration connectTimeout = const Duration(seconds: 15),
+    int? maxConnectionsPerHost,
     Duration receiveTimeout = const Duration(seconds: 30),
     int jsonIsolateThreshold = JellyfinConnection.defaultJsonIsolateThreshold,
     JellyfinRetryPolicy retryPolicy = JellyfinRetryPolicy.none,
@@ -292,6 +297,7 @@ class JellyfinClient {
          baseUrl: baseUrl,
          httpClient: httpClient,
          connectTimeout: connectTimeout,
+         maxConnectionsPerHost: maxConnectionsPerHost,
          receiveTimeout: receiveTimeout,
          jsonIsolateThreshold: jsonIsolateThreshold,
          retryPolicy: retryPolicy,
