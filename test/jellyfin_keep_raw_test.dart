@@ -71,4 +71,20 @@ void main() {
     expect(source.liveStreamId, 'live-1');
     expect(JellyfinMediaSource.fromJson({'Id': 'm'}).requiresOpening, isFalse);
   });
+
+  test('keepRaw counts as it was when the request started', () async {
+    final c = _client();
+    JellyfinClient.keepRaw = true;
+    final kept = c.system.publicInfo();
+    JellyfinClient.keepRaw = false;
+    final dropped = c.system.publicInfo();
+    expect((await kept).raw, isNotNull);
+    expect((await dropped).raw, isNull);
+    expect(JellyfinClient.keepRaw, isFalse);
+  });
+
+  test('a user and a series timer keep raw with the switch off', () {
+    expect(JellyfinUser.fromJson({'Id': 'u', 'Name': 'n'}).raw, isNotEmpty);
+    expect(JellyfinSeriesTimer.fromJson({'Id': 't'}).raw, isNotEmpty);
+  });
 }

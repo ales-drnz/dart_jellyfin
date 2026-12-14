@@ -4,7 +4,9 @@
 
 /// @docImport 'models/jellyfin_config_models.dart';
 /// @docImport 'models/jellyfin_item_models.dart';
+/// @docImport 'models/jellyfin_live_tv_models.dart';
 /// @docImport 'models/jellyfin_metadata_models.dart';
+/// @docImport 'models/jellyfin_user_models.dart';
 library;
 
 import 'dart:async';
@@ -100,7 +102,8 @@ class JellyfinClient {
   /// It applies to every client on this isolate, and to the background
   /// isolate a large answer is parsed on. Events keep `raw` whatever it
   /// says, and so do the models whose map goes back to the server as it
-  /// came: [JellyfinServerConfiguration] and [JellyfinRemoteSearchResult].
+  /// came: [JellyfinServerConfiguration], [JellyfinRemoteSearchResult],
+  /// [JellyfinUser] and [JellyfinSeriesTimer].
   ///
   /// ```dart
   /// JellyfinClient.keepRaw = true;

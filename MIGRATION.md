@@ -34,8 +34,10 @@ map was kept, and sends the typed fields alone when it was not.
 `keepRaw` holds for every client on the isolate, and the connection
 carries it to the background isolate a large answer is parsed on. A
 model you build with `fromJson()` follows it too. Events keep their
-`raw` frame either way, and so do `JellyfinServerConfiguration` and `JellyfinRemoteSearchResult`,
-whose map you edit or send back.
+`raw` frame either way, and so do `JellyfinServerConfiguration`,
+`JellyfinRemoteSearchResult`, `JellyfinUser` (its `Policy` and
+`Configuration`) and `JellyfinSeriesTimer`, whose map you edit or send
+back.
 
 ## Removed
 

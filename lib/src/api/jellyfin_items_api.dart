@@ -467,7 +467,9 @@ class JellyfinItemsApi {
   }
 
   /// `POST /Items/{itemId}` — replace an item's metadata.
-  /// [body] is the full `BaseItemDto` shape.
+  /// [body] is the full `BaseItemDto` shape: the fields it leaves out are
+  /// cleared. Start from the item read with `JellyfinClient.keepRaw` on, or
+  /// from `request()` on `/Items/{itemId}`, and change what you need.
   Future<void> updateMetadata({
     required String itemId,
     required Map<String, Object?> body,

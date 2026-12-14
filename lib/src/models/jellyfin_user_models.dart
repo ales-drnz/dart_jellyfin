@@ -32,14 +32,16 @@ final class JellyfinUser {
 
   /// Untouched response body for fields not lifted above.
   ///
-  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
-  final Map<String, Object?>? raw;
+  /// Kept whatever `JellyfinClient.keepRaw` says: its `Policy` and
+  /// `Configuration` are the bodies `user.updatePolicy()` and
+  /// `updateConfiguration()` replace whole.
+  final Map<String, Object?> raw;
 
   /// Builds a user DTO from already-parsed components.
   const JellyfinUser({
     required this.id,
     required this.name,
-    this.raw,
+    required this.raw,
     this.serverId,
     this.primaryImageTag,
     this.lastLoginDate,
@@ -57,7 +59,7 @@ final class JellyfinUser {
     primaryImageTag: asString(json['PrimaryImageTag']),
     lastLoginDate: asUtcDateTime(json['LastLoginDate']),
     lastActivityDate: asUtcDateTime(json['LastActivityDate']),
-    raw: kept(json),
+    raw: json,
   );
 }
 

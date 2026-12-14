@@ -11,6 +11,7 @@ import 'dart:async';
 import 'package:meta/meta.dart';
 
 import '../jellyfin_connection.dart';
+import '../jellyfin_json.dart' show kept;
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
 import '../jellyfin_vocabulary.dart';
@@ -116,7 +117,7 @@ class JellyfinPlaylistsApi {
       imageTags: const {},
       backdropImageTags: const [],
       imageBlurHashes: const {},
-      raw: data,
+      raw: kept(data),
     );
   }
 

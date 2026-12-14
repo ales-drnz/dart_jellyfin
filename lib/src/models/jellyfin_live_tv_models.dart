@@ -177,8 +177,9 @@ final class JellyfinSeriesTimer {
 
   /// The decoded body.
   ///
-  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
-  final Map<String, Object?>? raw;
+  /// Kept whatever `JellyfinClient.keepRaw` says: a copy of it is the
+  /// body of `liveTv.createTimer()` and `createSeriesTimer()`.
+  final Map<String, Object?> raw;
 
   /// Builds a series timer from already-parsed components.
   const JellyfinSeriesTimer({
@@ -188,7 +189,7 @@ final class JellyfinSeriesTimer {
     required this.recordNewOnly,
     required this.skipEpisodesInLibrary,
     required this.days,
-    this.raw,
+    required this.raw,
     this.name,
     this.overview,
     this.channelId,
@@ -226,7 +227,7 @@ final class JellyfinSeriesTimer {
         skipEpisodesInLibrary: json['SkipEpisodesInLibrary'] == true,
         days: asStringList(json['Days']),
         dayPattern: asString(json['DayPattern']),
-        raw: kept(json),
+        raw: json,
       );
 }
 
