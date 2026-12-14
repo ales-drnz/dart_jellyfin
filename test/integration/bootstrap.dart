@@ -45,6 +45,8 @@ import 'dart:io';
 import 'package:dart_jellyfin/dart_jellyfin.dart';
 import 'package:http/http.dart' as http;
 
+import '_library_options.dart';
+
 const String _integrationDir = 'test/integration';
 const String _envFile = '$_integrationDir/.env.test';
 const String _composeFile = '$_integrationDir/docker-compose.yml';
@@ -125,6 +127,7 @@ Future<void> main(List<String> args) async {
       name: 'Music',
       collectionType: 'music',
       paths: const ['/media/Music'],
+      libraryOptions: offlineLibraryOptions,
     );
     _step('Scanning library');
     await _waitForScan(client);
@@ -197,6 +200,7 @@ Future<void> _ensureSeedMedia(String dir, {required bool force}) async {
         .length;
     if (existing > 0) {
       print('   ✓ Seed media already present ($existing files)');
+      await _ensureAlbumCover('$dir/Music/Test Artist/Test Album');
       return;
     }
   }
@@ -249,6 +253,8 @@ Future<void> _ensureSeedMedia(String dir, {required bool force}) async {
     }
   }
 
+  await _ensureAlbumCover(musicDir);
+
   final movieDir = '$dir/Movies/Test Movie (2020)';
   await Directory(movieDir).create(recursive: true);
   print('   ▶ ffmpeg: generating 5s blue video');
@@ -270,6 +276,32 @@ Future<void> _ensureSeedMedia(String dir, {required bool force}) async {
     print('     ✗ ffmpeg failed for movie: ${mvR.stderr}');
   }
   print('   ✓ Seed media generated');
+}
+
+/// Writes the album's cover, `folder.jpg`, when it is not there yet.
+///
+/// The suite reads an album cover (`primaryImageTag`, the artwork of a
+/// track, a fitted JPEG). It comes from this file and not from the
+/// internet: the libraries are made with `offlineLibraryOptions`.
+Future<void> _ensureAlbumCover(String albumDir) async {
+  final cover = File('$albumDir/folder.jpg');
+  if (cover.existsSync() || !Directory(albumDir).existsSync()) return;
+  print('   ▶ ffmpeg: generating the album cover');
+  final r = await Process.run('ffmpeg', [
+    '-y',
+    '-loglevel',
+    'error',
+    '-f',
+    'lavfi',
+    '-i',
+    'color=c=teal:s=300x300',
+    '-frames:v',
+    '1',
+    cover.path,
+  ]).catchError((Object e) => ProcessResult(0, 1, '', '$e'));
+  if (r.exitCode != 0) {
+    print('     ✗ ffmpeg failed for the cover: ${r.stderr}');
+  }
 }
 
 Future<void> _composeUp() async {

@@ -11,6 +11,7 @@ import 'package:dart_jellyfin/dart_jellyfin.dart';
 import 'package:test/test.dart';
 
 import '_fixture.dart';
+import '_library_options.dart';
 
 /// Smoke tests for the library browsing surface
 /// ([JellyfinLibraryApi], [JellyfinItemsApi], [JellyfinSearchApi])
@@ -290,6 +291,7 @@ void main() {
           name: name,
           collectionType: 'music',
           paths: const ['/media/Music2'],
+          libraryOptions: offlineLibraryOptions,
         );
         try {
           String? secondId;
