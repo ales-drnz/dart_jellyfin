@@ -307,6 +307,26 @@ final class JellyfinItem {
   @override
   String toString() => 'JellyfinItem(${type ?? 'item'} $id, $name)';
 
+  /// This item with [userData] in place of its own, and in [raw] too: for
+  /// an interface that shows a favourite, a played mark or a position
+  /// before the server confirms it. `null` takes the user data away.
+  /// The item is read again from [raw], so it must be one the server
+  /// sent: one built in code keeps only its user data.
+  ///
+  /// ```dart
+  /// final shown = item.withUserData(
+  ///   (item.userData ?? const JellyfinUserData(
+  ///     playCount: 0, isFavorite: false, played: false,
+  ///   )).copyWith(isFavorite: true),
+  /// );
+  /// ```
+  JellyfinItem withUserData(JellyfinUserData? userData) =>
+      JellyfinItem.fromJson({
+        for (final e in raw.entries)
+          if (e.key != 'UserData') e.key: e.value,
+        'UserData': ?userData?.toJson(),
+      });
+
   /// Decodes a `BaseItemDto` payload, lifting the subset of fields used by music
   /// apps and stashing the rest in [raw].
   factory JellyfinItem.fromJson(Map<String, Object?> json) {
@@ -778,6 +798,9 @@ final class JellyfinUserData {
   /// The user's own rating, when one was set (`Rating`).
   final double? rating;
 
+  /// The record as the server sent it; empty for one built in code.
+  final Map<String, Object?> raw;
+
   /// Builds a user-data record from already-parsed components.
   const JellyfinUserData({
     required this.playCount,
@@ -788,7 +811,59 @@ final class JellyfinUserData {
     this.lastPlayedDate,
     this.key,
     this.rating,
+    this.raw = const {},
   });
+
+  /// A copy with the given fields replaced, for an interface that shows a
+  /// change before the server confirms it. A field cannot be set to
+  /// `null` this way. [raw] is kept as it came: [toJson] writes the
+  /// fields over it.
+  JellyfinUserData copyWith({
+    int? playbackPositionTicks,
+    int? playCount,
+    bool? isFavorite,
+    bool? likes,
+    DateTime? lastPlayedDate,
+    bool? played,
+    String? key,
+    double? rating,
+  }) => JellyfinUserData(
+    playbackPositionTicks: playbackPositionTicks ?? this.playbackPositionTicks,
+    playCount: playCount ?? this.playCount,
+    isFavorite: isFavorite ?? this.isFavorite,
+    likes: likes ?? this.likes,
+    lastPlayedDate: lastPlayedDate ?? this.lastPlayedDate,
+    played: played ?? this.played,
+    key: key ?? this.key,
+    rating: rating ?? this.rating,
+    raw: raw,
+  );
+
+  /// The record as a `UserItemDataDto`: [raw] with the fields above
+  /// written over it, and those that are `null` left out.
+  Map<String, Object?> toJson() => {
+    for (final e in raw.entries)
+      if (!_userDataKeys.contains(e.key)) e.key: e.value,
+    'PlaybackPositionTicks': ?playbackPositionTicks,
+    'PlayCount': playCount,
+    'IsFavorite': isFavorite,
+    'Likes': ?likes,
+    'LastPlayedDate': ?lastPlayedDate?.toUtc().toIso8601String(),
+    'Played': played,
+    'Key': ?key,
+    'Rating': ?rating,
+  };
+
+  static const _userDataKeys = {
+    'PlaybackPositionTicks',
+    'PlayCount',
+    'IsFavorite',
+    'Likes',
+    'LastPlayedDate',
+    'Played',
+    'Key',
+    'Rating',
+  };
 
   /// Decodes a `UserItemDataDto` payload.
   factory JellyfinUserData.fromJson(Map<String, Object?> json) =>
@@ -801,6 +876,7 @@ final class JellyfinUserData {
         played: json['Played'] == true,
         key: asString(json['Key']),
         rating: asDouble(json['Rating']),
+        raw: json,
       );
 }
 
