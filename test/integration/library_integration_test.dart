@@ -201,21 +201,39 @@ void main() {
       });
 
       test('musicArtists is scoped by parentId, /Items is not', () async {
-        final views = await jf.library.userViews();
-        final other = views.where((v) => !v.isMusic).toList();
-        if (other.isEmpty) {
-          skipOrFailOnCi('the stack has no library besides Music');
-          return;
+        // A library of another kind, made here and removed afterwards. The
+        // test used whatever other view the server had, which existed only
+        // when another suite running at the same time had made a playlist
+        // already. Its contents do not matter: nothing has to be scanned.
+        const name = 'Not Music';
+        await jf.libraryStructure.add(
+          name: name,
+          collectionType: 'movies',
+          paths: const ['/media/Movies'],
+          libraryOptions: offlineLibraryOptions,
+        );
+        try {
+          String? otherId;
+          final clock = Stopwatch()..start();
+          while (otherId == null &&
+              clock.elapsed < const Duration(seconds: 30)) {
+            final views = await jf.library.userViews();
+            otherId = views.where((v) => v.name == name).firstOrNull?.id;
+            if (otherId == null) {
+              await Future<void>.delayed(const Duration(seconds: 1));
+            }
+          }
+          expect(otherId, isNotNull, reason: 'the $name view never showed');
+          final elsewhere = await jf.artists.musicArtists(parentId: otherId);
+          expect(elsewhere.items, isEmpty);
+          final unscoped = await jf.items.list(
+            includeItemTypes: const [JellyfinItemKind.musicArtist],
+            parentId: otherId,
+          );
+          expect(unscoped.items, isNotEmpty);
+        } finally {
+          await jf.libraryStructure.remove(name: name);
         }
-        final elsewhere = await jf.artists.musicArtists(
-          parentId: other.first.id,
-        );
-        expect(elsewhere.items, isEmpty);
-        final unscoped = await jf.items.list(
-          includeItemTypes: const [JellyfinItemKind.musicArtist],
-          parentId: other.first.id,
-        );
-        expect(unscoped.items, isNotEmpty);
       });
 
       test('musicArtists sorts and reads the artist\'s favourite', () async {
