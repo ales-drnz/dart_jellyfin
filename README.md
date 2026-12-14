@@ -72,7 +72,7 @@
 
 ```yaml
 dependencies:
-  dart_jellyfin: ^0.4.4
+  dart_jellyfin: ^0.5.0
 ```
 
 The package needs Dart 3.10 or later, and a Jellyfin server from 12.0 on.
