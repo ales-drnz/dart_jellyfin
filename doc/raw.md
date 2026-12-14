@@ -83,10 +83,10 @@ print(item?.raw?['ExternalUrls']);
 `keepRaw` holds for every client on the isolate, and for the background
 isolate a large answer is parsed on; set it before the request whose
 models you want the map on, and change it between requests, not while
-one is in flight. It is off by default because the map is the
-whole decoded body: a page of `JellyfinItem` that keeps it holds about
-thirteen times the memory of the typed fields alone. Events keep their `raw`
-frame either way, and so do `JellyfinServerConfiguration`,
+one is in flight. It is off by default because the map is the whole
+decoded body: a page of `JellyfinItem` that keeps it holds about
+thirteen times the memory of the typed fields alone. Events keep their
+`raw` frame either way, and so do `JellyfinServerConfiguration`,
 `JellyfinRemoteSearchResult`, `JellyfinUser` and `JellyfinSeriesTimer`,
 whose map you edit or pick and send back. `items.updateMetadata()`
 replaces the whole item: read it with `keepRaw` on and send its `raw`

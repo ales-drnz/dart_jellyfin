@@ -1,19 +1,16 @@
 # Migrating to 0.5.0
 
-0.5.0 has three changes that can break code written for 0.4.4: the
-`raw` map is off by default, the members deprecated in 0.4 are
-gone, and concurrent identical GETs share one request.
+0.5.0 turns `raw` off by default, removes what 0.4 deprecated, and
+sends identical GETs in flight once. Most apps change only their reads
+of `raw`.
 
-## The `raw` map
+## `raw` is off by default
 
-Every model's `raw` is now `Map<String, Object?>?`, and it is `null`
-unless you turn it on. A page of `JellyfinItem` kept the whole decoded body
-beside its typed fields; 50 held pages of 1000 tracks now take about a thirteenth
-of the memory.
-
-Code that reads `raw` stops compiling. If it reads a field the models
-type, use the typed field. Otherwise turn the map on, once, before the
-requests whose models need it:
+`raw` is `Map<String, Object?>?` on every model, and `null` unless
+`JellyfinClient.keepRaw` is on. The analyzer flags every read left. Read the
+typed field where there is one; otherwise turn the map on before the
+requests whose models need it, and leave the switch alone while one is
+in flight:
 
 ```dart
 JellyfinClient.keepRaw = true;
@@ -21,46 +18,39 @@ JellyfinClient.keepRaw = true;
 
 | 0.4.4 | 0.5.0 |
 | --- | --- |
-| `item.raw['Field']` | `item.raw?['Field']`, with `JellyfinClient.keepRaw = true` |
-| `expect(model.raw, …)` in a test | set `JellyfinClient.keepRaw = true` in `setUpAll` |
-| `JellyfinItem(…, raw: {})` built in code | `raw` is optional: leave it out |
-| `publicInfo.raw['StartupWizardCompleted']`, `raw['LocalAddress']` | `startupWizardCompleted`, `localAddress` |
+| `item.raw['Field']` | `item.raw?['Field']`, with `keepRaw` on |
+| `expect(model.raw, …)` in a test | `JellyfinClient.keepRaw = true` in `setUpAll` |
+| `JellyfinItem(…, raw: {})` | leave `raw` out |
+| `publicInfo.raw['StartupWizardCompleted']`, `['LocalAddress']` | `startupWizardCompleted`, `localAddress` |
 | `source.raw['RequiresOpening']`, `['OpenToken']`, `['LiveStreamId']` | `requiresOpening`, `openToken`, `liveStreamId` |
 
-`JellyfinUserData.toJson()` writes the typed fields over `raw` when the
-map was kept, and sends the typed fields alone when it was not.
-`JellyfinItem.withUserData()` no longer needs `raw`.
+The switch covers every client on the isolate and the background
+isolate a large page is parsed on, and `fromJson()` follows it too.
+The events, `JellyfinServerConfiguration`,
+`JellyfinRemoteSearchResult`, `JellyfinUser` and `JellyfinSeriesTimer`,
+whose map you edit or send back, keep `raw` either way.
 
-`keepRaw` holds for every client on the isolate, and the connection
-carries it to the background isolate a large answer is parsed on. A
-model you build with `fromJson()` follows it too. Events keep their
-`raw` frame either way, and so do `JellyfinServerConfiguration`,
-`JellyfinRemoteSearchResult`, `JellyfinUser` (its `Policy` and
-`Configuration`) and `JellyfinSeriesTimer`, whose map you edit or send
-back.
+`JellyfinUserData.toJson()` without a kept `raw` sends the typed fields
+alone, and `JellyfinItem.withUserData()` no longer needs `raw`.
 
-## Removed
+## The deprecated members are gone
 
 | 0.4.x | 0.5.0 |
 | --- | --- |
-| `jf.lyrics.forItem(itemId: id)` | `jf.audio.lyrics(itemId: id)`: the same request |
+| `jf.lyrics.forItem(itemId: id)` | `jf.audio.lyrics(itemId: id)` |
 | `jf.liveTv.discoverTunersAlt()` | `jf.liveTv.discoverTuners()` |
 
-## Concurrent GETs
+## Identical GETs share one request
 
-A GET sent while the same GET is in flight, with the same URL, headers
-and token, no longer goes out again: it waits for the first one's
-answer, and each caller gets its own copy. Cancelling one caller leaves
-the others waiting. A write sends what follows it alone, so a read after
-a write never gets an answer from before it.
+A GET asked for while the same GET is in flight, with the same URL,
+headers and token, waits for that answer; each caller gets its own
+copy, and cancelling one leaves the others waiting. A GET after a write
+never joins one from before it. An app sees fewer requests; a test that
+counts them on a fake server sees one where it saw two.
 
-Nothing changes for an app, apart from fewer requests. A test that
-counts requests to a fake server, or a fake that answers the same GET
-differently each time, can see one request where it saw two. A GET
-you send with `request()` that changes state on the server should pass
-`coalesce: false`: it then goes alone and, like a write, keeps the GETs
-asked for after it from joining one from before it. Turn joining off
-for the whole client, or for one call:
+Pass `coalesce: false` for a GET that changes state on the server: it
+goes alone, and like a write, the GETs after it do not join one from
+before it. Or turn joining off for the whole client:
 
 ```dart
 final jf = JellyfinClient(credentials: credentials, coalesceGets: false);

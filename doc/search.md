@@ -87,12 +87,12 @@ if (lyrics == null) {
 }
 ```
 
-`JellyfinLyrics` holds the `lines`, each with `startTicks` (in 100-nanosecond units),
-`start` as a `Duration`, `text` and `cues`: word-level
-`JellyfinLyricCue`s with their own start and end. `metadata` holds the
-file's tags (`JellyfinLyricMetadata`: artist, album, title, offset) when
-the server sends them. `toLrc(enhanced: true)` writes the lines that have
-cues in enhanced LRC and the others as plain LRC.
+`JellyfinLyrics` holds the `lines`, each with `startTicks` (in
+100-nanosecond units), `start` as a `Duration`, `text` and `cues`:
+word-level `JellyfinLyricCue`s with their own start and end. `metadata`
+holds the file's tags (`JellyfinLyricMetadata`: artist, album, title,
+offset) when the server sends them. `toLrc(enhanced: true)` writes the
+lines that have cues in enhanced LRC and the others as plain LRC.
 
 `lyrics()` returns `null` on a 404, which the server answers both for a
 track without lyrics and for an id that names no item.

@@ -2,29 +2,30 @@
 
 ### All platforms
 **Breaking**
-- A model's `raw` is a `Map<String, Object?>?` and is `null` unless `JellyfinClient.keepRaw` is on. 50 held pages of 1000 tracks took 772 MB with the map and take 58 MB without it. Code that reads `raw` fails to compile until it handles `null`. `JellyfinServerConfiguration`, `JellyfinRemoteSearchResult`, `JellyfinUser` and `JellyfinSeriesTimer` keep a non-null `raw`, because that map is what you edit or send back. Change `keepRaw` between requests, not while one is in flight. Events keep their frame.
-- `JellyfinUserData.toJson()` writes over `raw` only when `raw` was kept, so without `keepRaw` it sends the typed fields alone.
-- `lyrics.forItem()` and `liveTv.discoverTunersAlt()`, deprecated in 0.4.2, are gone: `audio.lyrics()` and `liveTv.discoverTuners()` send the same requests.
-- A GET sent while the same GET is in flight waits for that one's answer instead of going out again (see Added). A test that counts requests to a fake server sees one where it saw two.
+- `raw` is `Map<String, Object?>?` on every model and `null` unless `JellyfinClient.keepRaw` is on: 50 pages of 1000 tracks hold 58 MB instead of 772 MB. `JellyfinServerConfiguration`, `JellyfinRemoteSearchResult`, `JellyfinUser`, `JellyfinSeriesTimer` and the events keep it. See MIGRATION.md.
+- `JellyfinUserData.toJson()` without a kept `raw` sends the typed fields alone.
+- `lyrics.forItem()` and `liveTv.discoverTunersAlt()`, deprecated in 0.4.2, are gone: use `audio.lyrics()` and `liveTv.discoverTuners()`.
+- Identical GETs in flight share one request, so a fake server counts one where it counted two.
 
 **Added**
-- `JellyfinClient.keepRaw`: whether models keep the JSON they were read from, for every client on the isolate. It reaches the background isolate a large answer is parsed on.
-- `JellyfinClient(coalesceGets:)`, on by default: concurrent callers of one GET, with the same URL, headers and token, share a single request. Each caller gets its own copy of the answer. Cancelling one caller leaves the others waiting, and the request is aborted only when every caller has cancelled. A write (`POST`, `PUT`, `DELETE`) sends what follows it alone, so a read after a write never gets an answer from before it. `false` sends every GET on its own. `request(coalesce: false)` sends one GET alone, for a GET that changes state on the server or whose answer is good once: like a write, it keeps a GET asked for after it from joining one from before it.
+- `JellyfinClient.keepRaw`, for every client on the isolate and the background isolate a page is parsed on.
+- `JellyfinClient(coalesceGets:)`, on by default. Each caller gets its own copy of the answer, and cancelling one leaves the others waiting. A GET after a write never joins one from before it.
+- `request(coalesce: false)`, for a GET that changes state on the server or answers once.
 - `JellyfinSystemInfo.localAddress` and `startupWizardCompleted`.
-- `JellyfinMediaSource.requiresOpening`, `openToken` and `liveStreamId`, for opening a live stream.
+- `JellyfinMediaSource.requiresOpening`, `openToken` and `liveStreamId`.
 
 **Changed**
-- An ISO timestamp in the shape Jellyfin sends is read without `DateTime.tryParse`: a page of tracks builds in about half the time (1000 tracks, AOT: 7.77 ms before, 4.00 ms after). Any other shape still goes through `DateTime.tryParse`.
-- `JellyfinItem.withUserData()` builds the item from its fields, so it also works on an item built in code.
+- ISO timestamps in Jellyfin's shape skip `DateTime.tryParse`: a page of 1000 tracks builds in 4.0 ms instead of 7.8 ms.
+- `JellyfinItem.withUserData()` works on an item built in code too.
 
 ### Docs
-- The Raw requests topic has a section on `raw` and `keepRaw`.
-- The Client and sign-in topic's options table names `maxConnectionsPerHost` and `coalesceGets`, and says what cancelling a joined GET does.
-- The Playback negotiation and reporting topic opens a live stream with `openToken` and `liveStreamId`.
+- The Raw requests topic explains `raw` and `keepRaw`.
+- The Client and sign-in topic lists `maxConnectionsPerHost` and `coalesceGets`.
+- The Playback negotiation and reporting topic opens a live stream with the new fields.
 
 ### Tests and CI
 - The Node job runs the coalescing tests.
-- `keepRaw` is tested on the caller's isolate and on the background one.
+- The transport drift job compares a `release/*` branch with the newest `release/*` of dart_plex.
 
 ## [0.4.4] - 14-12-2026
 
