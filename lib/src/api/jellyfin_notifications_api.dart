@@ -93,13 +93,29 @@ class JellyfinNotificationsApi {
   /// closes the socket after ~60 s of silence, so keep it well under
   /// that — the default 30 s is.
   ///
+  /// The server answers each `KeepAlive` at once, so a socket on which
+  /// nothing arrives for [idleTimeout] has lost its server, though the
+  /// connection may never say so: a host that went to sleep, a network
+  /// that changed, a NAT that forgot the mapping. The stream then gets a
+  /// [JellyfinErrorType.timeout] error and ends, and the socket is closed.
+  /// [idleTimeout] must be longer than [keepAliveInterval]; `null` turns
+  /// the check off.
+  ///
   /// The stream ends when the socket does, whoever closed it: there is no
   /// automatic reconnection. Call [connect] again from the stream's
-  /// `onDone` to reopen it.
+  /// `onDone` to reopen it; the Events topic has a loop that does.
   Future<Stream<JellyfinNotification>> connect({
     Duration keepAliveInterval = const Duration(seconds: 30),
     Duration connectTimeout = const Duration(seconds: 15),
+    Duration? idleTimeout = const Duration(seconds: 60),
   }) async {
+    if (idleTimeout != null && idleTimeout <= keepAliveInterval) {
+      throw ArgumentError.value(
+        idleTimeout,
+        'idleTimeout',
+        'must be longer than keepAliveInterval ($keepAliveInterval)',
+      );
+    }
     if (_socket != null || _connecting) {
       throw const JellyfinException(
         'Already connected. Call close() before re-connecting.',
@@ -147,8 +163,22 @@ class JellyfinNotificationsApi {
       // The last listener left: nobody reads the socket any more.
       if (!socket.controller.hasListener) unawaited(_release(socket));
     };
+    if (idleTimeout != null) {
+      socket.watch(idleTimeout, () {
+        if (!identical(_socket, socket)) return;
+        socket.controller.addError(
+          JellyfinException(
+            'Nothing arrived on the WebSocket for '
+            '${idleTimeout.inSeconds} s: the server is gone',
+            type: JellyfinErrorType.timeout,
+          ),
+        );
+        unawaited(_release(socket));
+      });
+    }
     socket.subscription = channel.stream.listen(
       (message) {
+        socket.heard();
         if (message is String) {
           final notif = _decode(message);
           if (notif != null) socket.controller.add(notif);
@@ -286,11 +316,35 @@ final class _Socket {
   StreamSubscription<Object?>? subscription;
   Timer? keepAlive;
 
+  /// Fires when nothing has arrived for the idle timeout; `null` when the
+  /// check is off.
+  Timer? _idle;
+  Duration? _idleTimeout;
+  void Function()? _onIdle;
+
   _Socket(this.channel);
 
-  /// Stops the keep-alive, the reading and the stream handed to the app.
+  /// Calls [onIdle] once nothing has arrived for [timeout].
+  void watch(Duration timeout, void Function() onIdle) {
+    _idleTimeout = timeout;
+    _onIdle = onIdle;
+    heard();
+  }
+
+  /// A frame arrived: the idle timeout starts again.
+  void heard() {
+    final timeout = _idleTimeout;
+    if (timeout == null) return;
+    _idle?.cancel();
+    _idle = Timer(timeout, _onIdle!);
+  }
+
+  /// Stops the keep-alive, the idle check, the reading and the stream
+  /// handed to the app.
   void dispose() {
     keepAlive?.cancel();
+    _idle?.cancel();
+    _idleTimeout = null;
     unawaited(subscription?.cancel());
     if (!controller.isClosed) unawaited(controller.close());
   }

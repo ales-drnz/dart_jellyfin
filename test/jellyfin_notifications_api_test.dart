@@ -118,6 +118,84 @@ void main() {
     expect(sink.sent, hasLength(count));
   });
 
+  group('idleTimeout', () {
+    const keepAlive = Duration(milliseconds: 10);
+    const idle = Duration(milliseconds: 60);
+
+    test('a socket on which nothing arrives ends with a timeout', () async {
+      final stream = await api.connect(
+        keepAliveInterval: keepAlive,
+        idleTimeout: idle,
+      );
+      final errors = <Object>[];
+      final done = Completer<void>();
+      stream.listen(null, onError: errors.add, onDone: done.complete);
+      await done.future.timeout(const Duration(seconds: 2));
+      expect(
+        errors.single,
+        isA<JellyfinException>().having(
+          (e) => e.type,
+          'type',
+          JellyfinErrorType.timeout,
+        ),
+      );
+      expect(channels.single.fakeSink.isClosed, isTrue);
+      expect(api.isConnected, isFalse);
+    });
+
+    test('the answers to KeepAlive keep it open', () async {
+      final stream = await api.connect(
+        keepAliveInterval: keepAlive,
+        idleTimeout: idle,
+      );
+      final errors = <Object>[];
+      stream.listen(null, onError: errors.add);
+      final answers = Timer.periodic(
+        const Duration(milliseconds: 20),
+        (_) => channels.single.serverSends('{"MessageType":"KeepAlive"}'),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      answers.cancel();
+      expect(errors, isEmpty);
+      expect(api.isConnected, isTrue);
+      await api.close();
+    });
+
+    test('null turns the check off', () async {
+      final stream = await api.connect(
+        keepAliveInterval: keepAlive,
+        idleTimeout: null,
+      );
+      final errors = <Object>[];
+      stream.listen(null, onError: errors.add);
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(errors, isEmpty);
+      expect(api.isConnected, isTrue);
+      await api.close();
+    });
+
+    test('a close before the timeout leaves no timer behind', () async {
+      final stream = await api.connect(
+        keepAliveInterval: keepAlive,
+        idleTimeout: idle,
+      );
+      final errors = <Object>[];
+      stream.listen(null, onError: errors.add);
+      await api.close();
+      await api.connect(keepAliveInterval: keepAlive, idleTimeout: null);
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(errors, isEmpty);
+      expect(api.isConnected, isTrue);
+    });
+
+    test('one not longer than keepAliveInterval is refused by the '
+        'future, before any socket', () async {
+      final call = api.connect(keepAliveInterval: const Duration(seconds: 60));
+      await expectLater(call, throwsArgumentError);
+      expect(channels, isEmpty);
+    });
+  });
+
   test('send and the feed helpers write their frames', () async {
     await api.connect();
     api

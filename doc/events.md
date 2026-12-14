@@ -48,6 +48,43 @@ and nothing reconnects it: call `connect()` again from the stream's
 `onDone`. `JellyfinClient.close()` closes the socket too;
 `clearSession()` and `disconnect()` leave it open.
 
+A connection can also die without a word: a laptop that slept, a phone
+that changed network. The server answers every keep-alive at once, so
+when nothing arrives for `idleTimeout` (60 seconds by default, and longer
+than `keepAliveInterval`) the stream gets a `timeout` error and ends.
+`idleTimeout: null` waits forever.
+
+### Reconnecting
+
+What happened while the socket was down is not replayed: read again
+what the app shows, then listen. A loop that does both, and waits longer
+after each failure:
+
+```dart
+Future<void> follow(JellyfinClient jf, void Function(JellyfinEvent) on) async {
+  var wait = const Duration(seconds: 1);
+  while (jf.token != null) {
+    try {
+      final socket = await jf.notifications.connect();
+      wait = const Duration(seconds: 1);
+      await reloadWhatTheAppShows(); // the gap is not replayed
+      await for (final event in socket.events()) {
+        on(event);
+      }
+    } on JellyfinException catch (e) {
+      if (e.type == JellyfinErrorType.auth) rethrow; // sign in again
+    }
+    await Future<void>.delayed(wait);
+    if (wait < const Duration(minutes: 1)) wait *= 2;
+  }
+}
+```
+
+`connect()` reads the base URL and the token when it is called, so a
+session renewed in between is the one the next socket uses. Subscriptions
+(`startSessions()` and the like) belong to one socket: send them again
+after each `connect()`.
+
 ### Typed events
 
 | Event | `MessageType` | Holds |
