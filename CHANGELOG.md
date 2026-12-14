@@ -5,11 +5,24 @@
 - `notifications.connect(idleTimeout:)`, 60 seconds by default: a socket on which nothing arrives for that long gets a `timeout` error and ends, and is closed. The server answers every `KeepAlive` at once, so the silence means it is gone; the stream stayed open for ever on a connection that died without a word. `null` turns the check off. A fake that implements `JellyfinNotificationsApi` must add the parameter.
 - `JellyfinUserData.raw`, `copyWith()` and `toJson()`.
 - `JellyfinItem.withUserData()`: the item with other user data, for an interface that shows a favourite, a played mark or a position before the server confirms it.
+- `enableTotalRecordCount` on `artists.musicArtists()`, `musicAlbumArtists()`, `genres.list()`, `studios.list()` and `items.resume()`: `false` spares the server a count of every matching row on each page. They are the list routes of the 12.4 document that read it and had no switch.
+- `items.resume()` and `latest()` take `fields`, `imageTypeLimit`, `enableImageTypes` and `enableUserData`, and `items.list()` and the artist lists take `enableImageTypes`, to trim a home row: a lean `latest()` is 800 bytes on 12.4 instead of 1 034.
+- `downloadToFile(resume:)` keeps `<path>.part` after a dropped connection or a cancellation, and the next call asks for the rest only, with `If-Range`: a file changed on the server meanwhile is sent whole. Checked on 12.4 with `Last-Modified`.
+- `downloadToFile(progressInterval:)` calls `onProgress` after the first chunk, then at most once per interval, and at the end. At 100 MB/s it ran about 960 times a second.
+- `JellyfinClient(maxConnectionsPerHost:)` caps the sockets the default client opens to one host. 100 concurrent requests over HTTPS on a new client cost 100 TLS handshakes, 140 ms on loopback, and 33 ms with a cap of 16. No cap by default.
+- `JellyfinPaging.pages(prefetch:)` and `items(prefetch:)` send the next page's request before handing over a page.
+
+**Fixed**
+- A `notifications.connect()` whose handshake times out aborts its TCP connect. A connect to an address that never answered went on for the system's limit, about two minutes after the `timeout` error, holding a socket and keeping the isolate alive: an app that retried stacked them. It ends with the timeout now.
 
 **Changed**
 - `notifications.connect()` throws an `ArgumentError` through its future when `idleTimeout` is not longer than `keepAliveInterval`. A `keepAliveInterval` of 60 seconds or more now needs `idleTimeout: null`, or a longer one; the server closes a socket after 60 seconds without a keep-alive anyway.
+- A request body is encoded to UTF-8 JSON in one pass.
 
 ### Docs
+- What pauses the calling isolate while a worker parses a page is the garbage collection of the isolate group, not the hop back: 15-30 ms for 16 MB, under a millisecond for 100 items. Fetch pages.
+- `search.hints()` says to pass a `limit`: without one the server answers every match on each keystroke.
+- The Images topic says quality weighs more than the format: a 300 px cover was 53.6 KB as JPEG, 13.4 KB as WebP at quality 80.
 - The Events topic has a reconnection loop: it reads the state again after each `connect()`, since the gap is not replayed, and waits longer after each failure.
 
 ### Tests and CI
