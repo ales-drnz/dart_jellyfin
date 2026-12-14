@@ -1,3 +1,67 @@
+# Migrating to 0.5.0
+
+0.5.0 has three changes that can break code written for 0.4.4: the
+`raw` map is off by default, the members deprecated in 0.4 are
+gone, and concurrent identical GETs share one request.
+
+## The `raw` map
+
+Every model's `raw` is now `Map<String, Object?>?`, and it is `null`
+unless you turn it on. A page of `JellyfinItem` kept the whole decoded body
+beside its typed fields; 50 held pages of 1000 tracks now take about a
+tenth of the memory.
+
+Code that reads `raw` stops compiling. If it reads a field the models
+type, use the typed field. Otherwise turn the map on, once, before the
+requests whose models need it:
+
+```dart
+JellyfinClient.keepRaw = true;
+```
+
+| 0.4.4 | 0.5.0 |
+| --- | --- |
+| `item.raw['Field']` | `item.raw?['Field']`, with `JellyfinClient.keepRaw = true` |
+| `expect(model.raw, …)` in a test | set `JellyfinClient.keepRaw = true` in `setUpAll` |
+| `JellyfinItem(…, raw: {})` built in code | `raw` is optional: leave it out |
+| `publicInfo.raw['StartupWizardCompleted']`, `raw['LocalAddress']` | `startupWizardCompleted`, `localAddress` |
+| `source.raw['RequiresOpening']`, `['OpenToken']`, `['LiveStreamId']` | `requiresOpening`, `openToken`, `liveStreamId` |
+
+`JellyfinUserData.toJson()` writes the typed fields over `raw` when the
+map was kept, and sends the typed fields alone when it was not.
+`JellyfinItem.withUserData()` no longer needs `raw`.
+
+`keepRaw` holds for every client on the isolate, and the connection
+carries it to the background isolate a large answer is parsed on. A
+model you build with `fromJson()` follows it too. Events keep their
+`raw` frame either way, and so do `JellyfinServerConfiguration` and `JellyfinRemoteSearchResult`,
+whose map you edit or send back.
+
+## Removed
+
+| 0.4.x | 0.5.0 |
+| --- | --- |
+| `jf.lyrics.forItem(itemId: id)` | `jf.audio.lyrics(itemId: id)`: the same request |
+| `jf.liveTv.discoverTunersAlt()` | `jf.liveTv.discoverTuners()` |
+
+## Concurrent GETs
+
+A GET sent while the same GET is in flight, with the same URL, headers
+and token, no longer goes out again: it waits for the first one's
+answer, and each caller gets its own copy. Cancelling one caller leaves
+the others waiting. A write sends what follows it alone, so a read after
+a write never gets an answer from before it.
+
+Nothing changes for an app, apart from fewer requests. A test that
+counts requests to a fake server, or a fake that answers the same GET
+differently each time, can see one request where it saw two. Turn it
+off for the whole client, or for one call:
+
+```dart
+final jf = JellyfinClient(credentials: credentials, coalesceGets: false);
+await jf.request<Map<String, Object?>>('/path', coalesce: false);
+```
+
 # Migrating to 0.4.2
 
 0.4.2 removes and renames nothing: code written for 0.4.1 compiles as it

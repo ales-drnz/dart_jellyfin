@@ -1,3 +1,31 @@
+## [0.5.0] - undated
+
+### All platforms
+**Breaking**
+- A model's `raw` is a `Map<String, Object?>?` and is `null` unless `JellyfinClient.keepRaw` is on. 50 held pages of 1000 tracks took 772 MB with the map and take 58 MB without it. Code that reads `raw` fails to compile until it handles `null`. `JellyfinServerConfiguration` and `JellyfinRemoteSearchResult` keep a non-null `raw`, because that map is what you edit or send back. Events keep their frame.
+- `JellyfinUserData.toJson()` writes over `raw` only when `raw` was kept, so without `keepRaw` it sends the typed fields alone.
+- `lyrics.forItem()` and `liveTv.discoverTunersAlt()`, deprecated in 0.4.2, are gone: `audio.lyrics()` and `liveTv.discoverTuners()` send the same requests.
+- A GET sent while the same GET is in flight waits for that one's answer instead of going out again (see Added). A test that counts requests to a fake server sees one where it saw two.
+
+**Added**
+- `JellyfinClient.keepRaw`: whether models keep the JSON they were read from, for every client on the isolate. It reaches the background isolate a large answer is parsed on.
+- `JellyfinClient(coalesceGets:)`, on by default: concurrent callers of one GET, with the same URL, headers and token, share a single request. Each caller gets its own copy of the answer. Cancelling one caller leaves the others waiting, and the request is aborted only when every caller has cancelled. A write (`POST`, `PUT`, `DELETE`) sends what follows it alone, so a read after a write never gets an answer from before it. `false` sends every GET on its own. `request()` and `requestJson()` take `coalesce: false` for a single GET.
+- `JellyfinSystemInfo.localAddress` and `startupWizardCompleted`.
+- `JellyfinMediaSource.requiresOpening`, `openToken` and `liveStreamId`, for opening a live stream.
+
+**Changed**
+- An ISO timestamp in the shape Jellyfin sends is read without `DateTime.tryParse`: a page of tracks builds in about half the time (1000 tracks, AOT: 7.77 ms before, 4.00 ms after). Any other shape still goes through `DateTime.tryParse`.
+- `JellyfinItem.withUserData()` builds the item from its fields, so it also works on an item built in code.
+
+### Docs
+- The Raw requests topic has a section on `raw` and `keepRaw`.
+- The Client and sign-in topic's options table names `maxConnectionsPerHost` and `coalesceGets`, and says what cancelling a joined GET does.
+- The Playback negotiation and reporting topic opens a live stream with `openToken` and `liveStreamId`.
+
+### Tests and CI
+- The Node job runs the coalescing tests.
+- `keepRaw` is tested on the caller's isolate and on the background one.
+
 ## [0.4.4] - 14-12-2026
 
 ### All platforms
