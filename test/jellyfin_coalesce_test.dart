@@ -155,6 +155,40 @@ void main() {
     }
   });
 
+  test('a GET after a write does not join one from before it', () async {
+    final c = connect();
+    final before = c.request<Object?>('/Items');
+    await settle();
+    final write = c.request<Object?>('/Items', method: 'POST');
+    await settle();
+    final during = c.request<Object?>('/Items');
+    await settle();
+    gate.held[1].answer(null);
+    await write;
+    final after = c.request<Object?>('/Items');
+    await settle();
+    // before, the write, the GET asked during it, the GET after it.
+    expect(gate.held, hasLength(4));
+    gate.held[0].answer('old');
+    gate.held[2].answer('during');
+    gate.held[3].answer('new');
+    expect((await before).data, 'old');
+    expect((await during).data, 'during');
+    expect((await after).data, 'new');
+  });
+
+  test('coalesce: false sends that GET on its own', () async {
+    final c = connect();
+    unawaited(c.request<Object?>('/Items'));
+    unawaited(c.request<Object?>('/Items', coalesce: false));
+    unawaited(c.requestJson<Object?>('/Items', (j) => j, coalesce: false));
+    await settle();
+    expect(gate.held, hasLength(3));
+    for (final h in gate.held) {
+      h.answer(null);
+    }
+  });
+
   test('coalesceGets: false sends every GET', () async {
     final c = connect(coalesceGets: false);
     final a = c.request<Object?>('/Items');

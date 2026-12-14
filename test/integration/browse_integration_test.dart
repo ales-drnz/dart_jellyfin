@@ -126,14 +126,11 @@ void main() {
       expect(s.items, isA<List<JellyfinItem>>());
     });
 
-    test(
-      'audio.lyrics accepts a missing-lyrics response gracefully',
-      () async {
-        // Our seed uses ffmpeg-generated silence with no lyrics; the API
-        // should return null (or an empty payload) rather than throw.
-        final ly = await jf.audio.lyrics(itemId: trackId);
-        expect(ly, anyOf(isNull, isA<JellyfinLyrics>()));
-      },
-    );
+    test('audio.lyrics accepts a missing-lyrics response gracefully', () async {
+      // Our seed uses ffmpeg-generated silence with no lyrics; the API
+      // should return null (or an empty payload) rather than throw.
+      final ly = await jf.audio.lyrics(itemId: trackId);
+      expect(ly, anyOf(isNull, isA<JellyfinLyrics>()));
+    });
   }, skip: bootstrapSkipReason);
 }
