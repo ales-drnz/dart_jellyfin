@@ -1,3 +1,21 @@
+## [0.4.4] - undated
+
+### All platforms
+**Added**
+- `notifications.connect(idleTimeout:)`, 60 seconds by default: a socket on which nothing arrives for that long gets a `timeout` error and ends, and is closed. The server answers every `KeepAlive` at once, so the silence means it is gone; the stream stayed open for ever on a connection that died without a word. `null` turns the check off. A fake that implements `JellyfinNotificationsApi` must add the parameter.
+- `JellyfinUserData.raw`, `copyWith()` and `toJson()`.
+- `JellyfinItem.withUserData()`: the item with other user data, for an interface that shows a favourite, a played mark or a position before the server confirms it.
+
+**Changed**
+- `notifications.connect()` throws an `ArgumentError` through its future when `idleTimeout` is not longer than `keepAliveInterval`. A `keepAliveInterval` of 60 seconds or more now needs `idleTimeout: null`, or a longer one; the server closes a socket after 60 seconds without a keep-alive anyway.
+
+### Docs
+- The Events topic has a reconnection loop: it reads the state again after each `connect()`, since the gap is not replayed, and waits longer after each failure.
+
+### Tests and CI
+- The integration libraries read only the disk: the album cover is a `folder.jpg` the bootstrap writes, and MusicBrainz and TheAudioDb are off. The weekly run failed twice when MusicBrainz was busy, as the cover came from a real release the server had matched.
+- The `parentId` scoping test makes the library of another kind it needs, instead of using one another suite running alongside might have made.
+
 ## [0.4.3] - 14-11-2026
 
 ### All platforms
