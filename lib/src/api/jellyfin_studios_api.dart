@@ -25,6 +25,10 @@ class JellyfinStudiosApi {
 
   /// `GET /Studios` — list studios, optionally scoped to a parent
   /// library and filtered by item kind.
+  ///
+  /// [enableTotalRecordCount] `false` skips the count of every matching
+  /// row, a second query on the server for each page: pass it when paging
+  /// or when the total is not shown. `totalRecordCount` then reads `0`.
   Future<JellyfinQueryResult<JellyfinItem>> list({
     String? parentId,
     String? searchTerm,
@@ -40,6 +44,7 @@ class JellyfinStudiosApi {
     String? nameStartsWith,
     String? nameStartsWithOrGreater,
     String? nameLessThan,
+    bool enableTotalRecordCount = true,
   }) async {
     final qp = <String, Object?>{
       'startIndex': startIndex,
@@ -58,6 +63,7 @@ class JellyfinStudiosApi {
         nameStartsWith: nameStartsWith,
         nameStartsWithOrGreater: nameStartsWithOrGreater,
         nameLessThan: nameLessThan,
+        enableTotalRecordCount: enableTotalRecordCount,
       ),
     };
 

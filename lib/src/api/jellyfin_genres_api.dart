@@ -48,6 +48,10 @@ class JellyfinGenresApi {
   ///   with its name.
   ///
   /// So for music, pass the music library's id as [parentId].
+  ///
+  /// [enableTotalRecordCount] `false` skips the count of every matching
+  /// row, a second query on the server for each page: pass it when paging
+  /// or when the total is not shown. `totalRecordCount` then reads `0`.
   Future<JellyfinQueryResult<JellyfinItem>> list({
     String? parentId,
     String? searchTerm,
@@ -64,6 +68,7 @@ class JellyfinGenresApi {
     String? nameLessThan,
     List<JellyfinSortField> sortBy = const [],
     bool descending = false,
+    bool enableTotalRecordCount = true,
   }) async {
     final qp = <String, Object?>{
       'startIndex': startIndex,
@@ -83,6 +88,7 @@ class JellyfinGenresApi {
         nameStartsWith: nameStartsWith,
         nameStartsWithOrGreater: nameStartsWithOrGreater,
         nameLessThan: nameLessThan,
+        enableTotalRecordCount: enableTotalRecordCount,
       ),
     };
 

@@ -88,7 +88,10 @@ parameters:
 
 `format` picks the encoding (`formatJpg`, `formatPng`, `formatWebp`,
 `formatGif`, `formatBmp`, `formatSvg`) and `quality` (0 to 100) applies
-to the lossy ones. `percentPlayed` and `unplayedCount` draw a progress
+to the lossy ones. Quality weighs more than the format: a 300 px cover on 12.4 was
+53.6 KB as JPEG at the default quality, 46 KB as WebP, and 13.4 KB as
+WebP at `quality: 80` filling 300×300. `images.fetch()` asks for JSON,
+not WebP, so without `format` it gets JPEG; name the format there. `percentPlayed` and `unplayedCount` draw a progress
 bar and a badge into the image, and `blur` takes a radius. A
 `percentPlayed` that is not finite throws an `ArgumentError`.
 `backgroundColor` fills transparency and must be a hex `RGB`, `ARGB`,

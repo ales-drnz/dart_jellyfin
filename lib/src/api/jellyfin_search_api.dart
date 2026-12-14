@@ -31,6 +31,9 @@ class JellyfinSearchApi {
   /// [includeGenres], [includeStudios] and [includePeople] default to `false`
   /// to keep type-as-you-go results light. Set them to `true` to opt genre,
   /// studio and people hints back in.
+  ///
+  /// Without [limit] the server answers every match: on each keystroke
+  /// over a large library, pass one (20-30 fills a results list).
   Future<JellyfinQueryResult<JellyfinSearchHint>> hints({
     required String query,
     String? userId,

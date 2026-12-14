@@ -146,6 +146,12 @@ class JellyfinArtistsApi {
   /// it; [genreIds], [genres] and [years] narrow it to the artists with a
   /// track that matches.
   ///
+  /// [imageTypeLimit] and [enableImageTypes] trim the image tags and
+  /// blurhashes of each row.
+  /// [enableTotalRecordCount] `false` skips the count of every matching
+  /// row, a second query on the server for each page: pass it when paging
+  /// or when the total is not shown. `totalRecordCount` then reads `0`.
+  ///
   /// Jellyfin 12 marks `/Artists` obsolete in favour of `/Persons` ([list])
   /// and still answers it (12.4); a later Jellyfin may answer 404, a
   /// `notFound` error.
@@ -165,6 +171,9 @@ class JellyfinArtistsApi {
     String? nameStartsWith,
     bool enableUserData = true,
     bool enableImages = true,
+    int? imageTypeLimit,
+    List<String> enableImageTypes = const [],
+    bool enableTotalRecordCount = true,
   }) => _artistsRoute(
     '/Artists',
     parentId: parentId,
@@ -182,6 +191,9 @@ class JellyfinArtistsApi {
     nameStartsWith: nameStartsWith,
     enableUserData: enableUserData,
     enableImages: enableImages,
+    imageTypeLimit: imageTypeLimit,
+    enableImageTypes: enableImageTypes,
+    enableTotalRecordCount: enableTotalRecordCount,
   );
 
   /// `GET /Artists/AlbumArtists` — the `MusicArtist` items credited as
@@ -204,6 +216,9 @@ class JellyfinArtistsApi {
     String? nameStartsWith,
     bool enableUserData = true,
     bool enableImages = true,
+    int? imageTypeLimit,
+    List<String> enableImageTypes = const [],
+    bool enableTotalRecordCount = true,
   }) => _artistsRoute(
     '/Artists/AlbumArtists',
     parentId: parentId,
@@ -221,6 +236,9 @@ class JellyfinArtistsApi {
     nameStartsWith: nameStartsWith,
     enableUserData: enableUserData,
     enableImages: enableImages,
+    imageTypeLimit: imageTypeLimit,
+    enableImageTypes: enableImageTypes,
+    enableTotalRecordCount: enableTotalRecordCount,
   );
 
   Future<JellyfinQueryResult<JellyfinItem>> _artistsRoute(
@@ -240,6 +258,9 @@ class JellyfinArtistsApi {
     required String? nameStartsWith,
     required bool enableUserData,
     required bool enableImages,
+    required int? imageTypeLimit,
+    required List<String> enableImageTypes,
+    required bool enableTotalRecordCount,
   }) {
     final qp = <String, Object?>{
       'startIndex': startIndex,
@@ -256,6 +277,9 @@ class JellyfinArtistsApi {
         filters: filters,
         isFavorite: isFavorite,
         nameStartsWith: nameStartsWith,
+        imageTypeLimit: imageTypeLimit,
+        enableImageTypes: enableImageTypes,
+        enableTotalRecordCount: enableTotalRecordCount,
       ),
       if (genreIds.isNotEmpty) 'genreIds': genreIds,
       if (genres.isNotEmpty) 'genres': genres,

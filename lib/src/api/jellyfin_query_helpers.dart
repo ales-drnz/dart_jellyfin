@@ -70,6 +70,7 @@ Map<String, Object?> browseQuery({
   String? nameStartsWith,
   String? nameStartsWithOrGreater,
   String? nameLessThan,
+  bool enableTotalRecordCount = true,
 }) => {
   'userId': ?userId,
   'parentId': ?parentId,
@@ -89,4 +90,6 @@ Map<String, Object?> browseQuery({
   'nameStartsWith': ?nameStartsWith,
   'nameStartsWithOrGreater': ?nameStartsWithOrGreater,
   'nameLessThan': ?nameLessThan,
+  // The server counts unless told not to: sent only to turn it off.
+  if (!enableTotalRecordCount) 'enableTotalRecordCount': false,
 };
