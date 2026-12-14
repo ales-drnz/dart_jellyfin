@@ -278,6 +278,12 @@ class JellyfinClient {
   /// one server; `null`, the default, sets no cap. About 16 spares a grid
   /// of artwork over HTTPS a TLS handshake per image.
   ///
+  /// With [coalesceGets], on by default, a GET that is already in flight
+  /// with the same URL, headers and token is not sent again: the second
+  /// caller waits for the first answer and gets its own copy of it.
+  /// Cancelling one caller does not cancel the others. Pass `false` to
+  /// send every GET on its own.
+  ///
   /// Responses of [jsonIsolateThreshold] bytes or more are decoded, and
   /// for the typed calls parsed into models, on a background isolate.
   ///
@@ -289,6 +295,7 @@ class JellyfinClient {
     http.Client? httpClient,
     Duration connectTimeout = const Duration(seconds: 15),
     int? maxConnectionsPerHost,
+    bool coalesceGets = true,
     Duration receiveTimeout = const Duration(seconds: 30),
     int jsonIsolateThreshold = JellyfinConnection.defaultJsonIsolateThreshold,
     JellyfinRetryPolicy retryPolicy = JellyfinRetryPolicy.none,
@@ -298,6 +305,7 @@ class JellyfinClient {
          httpClient: httpClient,
          connectTimeout: connectTimeout,
          maxConnectionsPerHost: maxConnectionsPerHost,
+         coalesceGets: coalesceGets,
          receiveTimeout: receiveTimeout,
          jsonIsolateThreshold: jsonIsolateThreshold,
          retryPolicy: retryPolicy,
