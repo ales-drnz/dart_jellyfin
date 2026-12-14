@@ -100,7 +100,7 @@ Future<void> main(List<String> args) async {
     ),
   );
   final publicInfo = await client.system.publicInfo();
-  if (publicInfo.raw['StartupWizardCompleted'] != true) {
+  if (publicInfo.startupWizardCompleted != true) {
     _step('Running first-run wizard (admin: $username)');
     await _runFirstRunWizard(client, username, password);
   } else {

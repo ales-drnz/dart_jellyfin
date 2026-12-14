@@ -20,21 +20,19 @@ final class JellyfinNameIdPair {
   final String id;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a pair from already-parsed components.
-  const JellyfinNameIdPair({
-    required this.name,
-    required this.id,
-    required this.raw,
-  });
+  const JellyfinNameIdPair({required this.name, required this.id, this.raw});
 
   /// Decodes `{Name, Id}`; a missing value is `''`.
   factory JellyfinNameIdPair.fromJson(Map<String, Object?> json) =>
       JellyfinNameIdPair(
         name: asString(json['Name']) ?? '',
         id: asString(json['Id']) ?? '',
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -47,21 +45,19 @@ final class JellyfinNameValuePair {
   final String? value;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a pair from already-parsed components.
-  const JellyfinNameValuePair({
-    required this.name,
-    required this.raw,
-    this.value,
-  });
+  const JellyfinNameValuePair({required this.name, this.raw, this.value});
 
   /// Decodes `{Name, Value}`.
   factory JellyfinNameValuePair.fromJson(Map<String, Object?> json) =>
       JellyfinNameValuePair(
         name: asString(json['Name']) ?? '',
         value: asString(json['Value']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -106,13 +102,15 @@ final class JellyfinApiKey {
   final DateTime? dateLastActivity;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds an API key from already-parsed components.
   const JellyfinApiKey({
     required this.accessToken,
     required this.isActive,
-    required this.raw,
+    this.raw,
     this.appName,
     this.appVersion,
     this.deviceId,
@@ -137,7 +135,7 @@ final class JellyfinApiKey {
     dateCreated: asUtcDateTime(json['DateCreated']),
     dateRevoked: asUtcDateTime(json['DateRevoked']),
     dateLastActivity: asUtcDateTime(json['DateLastActivity']),
-    raw: json,
+    raw: kept(json),
   );
 }
 
@@ -156,7 +154,9 @@ final class JellyfinBackupOptions {
   final bool database;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds backup options from already-parsed components.
   const JellyfinBackupOptions({
@@ -164,7 +164,7 @@ final class JellyfinBackupOptions {
     required this.trickplay,
     required this.subtitles,
     required this.database,
-    required this.raw,
+    this.raw,
   });
 
   /// Decodes a `BackupOptionsDto`; a missing flag is `false`.
@@ -174,7 +174,7 @@ final class JellyfinBackupOptions {
         trickplay: json['Trickplay'] == true,
         subtitles: json['Subtitles'] == true,
         database: json['Database'] == true,
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -197,11 +197,13 @@ final class JellyfinBackupManifest {
   final JellyfinBackupOptions? options;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a manifest from already-parsed components.
   const JellyfinBackupManifest({
-    required this.raw,
+    this.raw,
     this.path,
     this.serverVersion,
     this.backupEngineVersion,
@@ -220,7 +222,7 @@ final class JellyfinBackupManifest {
       options: options is Map<String, Object?>
           ? JellyfinBackupOptions.fromJson(options)
           : null,
-      raw: json,
+      raw: kept(json),
     );
   }
 }
@@ -249,7 +251,9 @@ final class JellyfinMetadataOptions {
   final List<String> imageFetcherOrder;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds metadata options from already-parsed components.
   const JellyfinMetadataOptions({
@@ -259,7 +263,7 @@ final class JellyfinMetadataOptions {
     required this.metadataFetcherOrder,
     required this.disabledImageFetchers,
     required this.imageFetcherOrder,
-    required this.raw,
+    this.raw,
     this.itemType,
   });
 
@@ -274,7 +278,7 @@ final class JellyfinMetadataOptions {
     metadataFetcherOrder: asStringList(json['MetadataFetcherOrder']),
     disabledImageFetchers: asStringList(json['DisabledImageFetchers']),
     imageFetcherOrder: asStringList(json['ImageFetcherOrder']),
-    raw: json,
+    raw: kept(json),
   );
 }
 
@@ -290,13 +294,15 @@ final class JellyfinRepository {
   final bool enabled;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a repository from already-parsed components.
   const JellyfinRepository({
     required this.name,
     required this.enabled,
-    required this.raw,
+    this.raw,
     this.url,
   });
 
@@ -306,7 +312,7 @@ final class JellyfinRepository {
         name: asString(json['Name']) ?? '',
         url: asString(json['Url']),
         enabled: json['Enabled'] == true,
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -436,12 +442,14 @@ final class JellyfinBrandingOptions {
   final bool splashscreenEnabled;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds branding options from already-parsed components.
   const JellyfinBrandingOptions({
     required this.splashscreenEnabled,
-    required this.raw,
+    this.raw,
     this.loginDisclaimer,
     this.customCss,
   });
@@ -452,7 +460,7 @@ final class JellyfinBrandingOptions {
         loginDisclaimer: asString(json['LoginDisclaimer']),
         customCss: asString(json['CustomCss']),
         splashscreenEnabled: json['SplashscreenEnabled'] == true,
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -477,13 +485,15 @@ final class JellyfinConfigurationPage {
   final String? pluginId;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a page from already-parsed components.
   const JellyfinConfigurationPage({
     required this.name,
     required this.enableInMainMenu,
-    required this.raw,
+    this.raw,
     this.displayName,
     this.menuSection,
     this.menuIcon,
@@ -499,7 +509,7 @@ final class JellyfinConfigurationPage {
         menuSection: asString(json['MenuSection']),
         menuIcon: asString(json['MenuIcon']),
         pluginId: asString(json['PluginId']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -539,7 +549,9 @@ final class JellyfinChannelFeatures {
   final int? maxPageSize;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds channel features from already-parsed components.
   const JellyfinChannelFeatures({
@@ -552,7 +564,7 @@ final class JellyfinChannelFeatures {
     required this.mediaTypes,
     required this.contentTypes,
     required this.defaultSortFields,
-    required this.raw,
+    this.raw,
     this.name,
     this.maxPageSize,
   });
@@ -571,7 +583,7 @@ final class JellyfinChannelFeatures {
         contentTypes: asStringList(json['ContentTypes']),
         defaultSortFields: asStringList(json['DefaultSortFields']),
         maxPageSize: asInt(json['MaxPageSize']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -584,21 +596,19 @@ final class JellyfinDeviceOptions {
   final String? customName;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds device options from already-parsed components.
-  const JellyfinDeviceOptions({
-    required this.raw,
-    this.deviceId,
-    this.customName,
-  });
+  const JellyfinDeviceOptions({this.raw, this.deviceId, this.customName});
 
   /// Decodes a `DeviceOptionsDto`.
   factory JellyfinDeviceOptions.fromJson(Map<String, Object?> json) =>
       JellyfinDeviceOptions(
         deviceId: asString(json['DeviceId']),
         customName: asString(json['CustomName']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -615,13 +625,15 @@ final class JellyfinFileSystemEntry {
   final String? type;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds an entry from already-parsed components.
   const JellyfinFileSystemEntry({
     required this.name,
     required this.path,
-    required this.raw,
+    this.raw,
     this.type,
   });
 
@@ -631,7 +643,7 @@ final class JellyfinFileSystemEntry {
         name: asString(json['Name']) ?? '',
         path: asString(json['Path']) ?? '',
         type: asString(json['Type']),
-        raw: json,
+        raw: kept(json),
       );
 
   /// [type] is `Directory`.
@@ -645,14 +657,19 @@ final class JellyfinDefaultDirectoryBrowser {
   final String? path;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds the answer from already-parsed components.
-  const JellyfinDefaultDirectoryBrowser({required this.raw, this.path});
+  const JellyfinDefaultDirectoryBrowser({this.raw, this.path});
 
   /// Decodes `{Path}`.
   factory JellyfinDefaultDirectoryBrowser.fromJson(Map<String, Object?> json) =>
-      JellyfinDefaultDirectoryBrowser(path: asString(json['Path']), raw: json);
+      JellyfinDefaultDirectoryBrowser(
+        path: asString(json['Path']),
+        raw: kept(json),
+      );
 }
 
 /// The answer to `collection.create` (`CollectionCreationResult`).
@@ -661,17 +678,19 @@ final class JellyfinCollectionCreationResult {
   final String id;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds the result from already-parsed components.
-  const JellyfinCollectionCreationResult({required this.id, required this.raw});
+  const JellyfinCollectionCreationResult({required this.id, this.raw});
 
   /// Decodes `{Id}`.
   factory JellyfinCollectionCreationResult.fromJson(
     Map<String, Object?> json,
   ) => JellyfinCollectionCreationResult(
     id: asString(json['Id']) ?? '',
-    raw: json,
+    raw: kept(json),
   );
 }
 
@@ -694,12 +713,14 @@ final class JellyfinCountry {
   final String? threeLetterIsoRegionName;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a country from already-parsed components.
   const JellyfinCountry({
     required this.name,
-    required this.raw,
+    this.raw,
     this.displayName,
     this.twoLetterIsoRegionName,
     this.threeLetterIsoRegionName,
@@ -712,7 +733,7 @@ final class JellyfinCountry {
         displayName: asString(json['DisplayName']),
         twoLetterIsoRegionName: asString(json['TwoLetterISORegionName']),
         threeLetterIsoRegionName: asString(json['ThreeLetterISORegionName']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -734,13 +755,15 @@ final class JellyfinCulture {
   final List<String> threeLetterIsoLanguageNames;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a culture from already-parsed components.
   const JellyfinCulture({
     required this.name,
     required this.threeLetterIsoLanguageNames,
-    required this.raw,
+    this.raw,
     this.displayName,
     this.twoLetterIsoLanguageName,
     this.threeLetterIsoLanguageName,
@@ -758,7 +781,7 @@ final class JellyfinCulture {
         threeLetterIsoLanguageNames: asStringList(
           json['ThreeLetterISOLanguageNames'],
         ),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -777,12 +800,14 @@ final class JellyfinParentalRating {
   final int? subScore;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a rating from already-parsed components.
   const JellyfinParentalRating({
     required this.name,
-    required this.raw,
+    this.raw,
     this.value,
     this.score,
     this.subScore,
@@ -796,7 +821,7 @@ final class JellyfinParentalRating {
       value: asInt(json['Value']),
       score: asInt(score['score']),
       subScore: asInt(score['subScore']),
-      raw: json,
+      raw: kept(json),
     );
   }
 }

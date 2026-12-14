@@ -7,11 +7,12 @@
 /// Modelled directly on the OpenAPI spec at
 /// <https://api.jellyfin.org/openapi/jellyfin-openapi-stable.json> but
 /// hand-rolled so the package stays codegen-free. Fields are added on
-/// demand — `JellyfinItem.raw` keeps the full server payload around for
-/// anything not yet lifted onto a typed property.
+/// demand — with `JellyfinClient.keepRaw` on, `JellyfinItem.raw` keeps the
+/// full server payload around for anything not yet lifted onto a typed
+/// property.
 ///
 /// The admin, metadata, live TV and account answers keep the decoded body
-/// in `raw` too. Their field names follow the Jellyfin 12.4 API document,
+/// in `raw` too, on the same switch. Their field names follow the Jellyfin 12.4 API document,
 /// and their shapes were checked against a 12.4 server.
 library;
 

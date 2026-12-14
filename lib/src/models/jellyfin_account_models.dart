@@ -19,17 +19,19 @@ final class JellyfinStartupUser {
   final String? password;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a startup user from already-parsed components.
-  const JellyfinStartupUser({required this.raw, this.name, this.password});
+  const JellyfinStartupUser({this.raw, this.name, this.password});
 
   /// Decodes a `StartupUserDto`.
   factory JellyfinStartupUser.fromJson(Map<String, Object?> json) =>
       JellyfinStartupUser(
         name: asString(json['Name']),
         password: asString(json['Password']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -45,11 +47,13 @@ final class JellyfinForgotPasswordResult {
   final DateTime? pinExpirationDate;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds the result from already-parsed components.
   const JellyfinForgotPasswordResult({
-    required this.raw,
+    this.raw,
     this.action,
     this.pinFile,
     this.pinExpirationDate,
@@ -61,7 +65,7 @@ final class JellyfinForgotPasswordResult {
         action: asString(json['Action']),
         pinFile: asString(json['PinFile']),
         pinExpirationDate: asUtcDateTime(json['PinExpirationDate']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -74,13 +78,15 @@ final class JellyfinPinRedeemResult {
   final List<String> usersReset;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds the result from already-parsed components.
   const JellyfinPinRedeemResult({
     required this.success,
     required this.usersReset,
-    required this.raw,
+    this.raw,
   });
 
   /// Decodes a `PinRedeemResult`.
@@ -88,6 +94,6 @@ final class JellyfinPinRedeemResult {
       JellyfinPinRedeemResult(
         success: json['Success'] == true,
         usersReset: asStringList(json['UsersReset']),
-        raw: json,
+        raw: kept(json),
       );
 }

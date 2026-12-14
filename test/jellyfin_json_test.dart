@@ -14,6 +14,8 @@ import 'package:dart_jellyfin/src/jellyfin_parsing.dart';
 import 'package:test/test.dart';
 
 void main() {
+  setUpAll(() => JellyfinClient.keepRaw = true);
+
   group('asString', () {
     test('a string, a number and a boolean are text', () {
       expect(asString('a'), 'a');

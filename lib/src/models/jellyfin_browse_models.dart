@@ -57,7 +57,9 @@ final class JellyfinDisplayPreferences {
   final Map<String, String> customPrefs;
 
   /// Untouched response body for fields not lifted above.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a display-preferences DTO from already-parsed components.
   const JellyfinDisplayPreferences({
@@ -75,7 +77,7 @@ final class JellyfinDisplayPreferences {
     this.primaryImageHeight,
     this.primaryImageWidth,
     this.customPrefs = const {},
-    this.raw = const {},
+    this.raw,
   });
 
   /// A copy with the given fields replaced, to change one setting and send
@@ -139,7 +141,7 @@ final class JellyfinDisplayPreferences {
       primaryImageHeight: asInt(json['PrimaryImageHeight']),
       primaryImageWidth: asInt(json['PrimaryImageWidth']),
       customPrefs: cp is Map ? asStringMap(cp) : const {},
-      raw: json,
+      raw: kept(json),
     );
   }
 
@@ -195,13 +197,15 @@ final class JellyfinQueryFilters {
   final List<String> tags;
 
   /// Untouched response body for fields not lifted above.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a filters facet from already-parsed components.
   const JellyfinQueryFilters({
     this.genres = const [],
     this.tags = const [],
-    this.raw = const {},
+    this.raw,
   });
 
   /// Decodes a `/Items/Filters2` response.
@@ -209,7 +213,7 @@ final class JellyfinQueryFilters {
       JellyfinQueryFilters(
         genres: asObjectList(json['Genres'], JellyfinNameGuidPair.fromJson),
         tags: asStringList(json['Tags']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -228,7 +232,9 @@ final class JellyfinQueryFiltersLegacy {
   final List<int> years;
 
   /// Untouched response body for fields not lifted above.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a legacy filters facet from already-parsed components.
   const JellyfinQueryFiltersLegacy({
@@ -236,7 +242,7 @@ final class JellyfinQueryFiltersLegacy {
     this.tags = const [],
     this.officialRatings = const [],
     this.years = const [],
-    this.raw = const {},
+    this.raw,
   });
 
   /// Decodes a `/Items/Filters` response.
@@ -251,7 +257,7 @@ final class JellyfinQueryFiltersLegacy {
           for (final e in rawYears)
             if (asInt(e) != null) asInt(e)!,
       ],
-      raw: json,
+      raw: kept(json),
     );
   }
 }
@@ -275,7 +281,9 @@ final class JellyfinMovieRecommendation {
   final List<JellyfinItem> items;
 
   /// Untouched response body for fields not lifted above.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a recommendation bucket from already-parsed components.
   const JellyfinMovieRecommendation({
@@ -283,7 +291,7 @@ final class JellyfinMovieRecommendation {
     this.baselineItemName,
     this.recommendationType,
     this.items = const [],
-    this.raw = const {},
+    this.raw,
   });
 
   /// Decodes a recommendation entry, recursing into each `Items` element.
@@ -293,7 +301,7 @@ final class JellyfinMovieRecommendation {
         baselineItemName: asString(json['BaselineItemName']),
         recommendationType: asString(json['RecommendationType']),
         items: asObjectList(json['Items'], JellyfinItem.fromJson),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -342,13 +350,15 @@ final class JellyfinSearchHint {
   final String? primaryImageTag;
 
   /// Untouched response body for fields not lifted above.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a search hint from already-parsed components.
   const JellyfinSearchHint({
     required this.itemId,
     required this.artists,
-    required this.raw,
+    this.raw,
     this.name,
     this.matchedTerm,
     this.type,
@@ -380,7 +390,7 @@ final class JellyfinSearchHint {
         parentIndexNumber: asInt(json['ParentIndexNumber']),
         productionYear: asInt(json['ProductionYear']),
         primaryImageTag: asString(json['PrimaryImageTag']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -406,13 +416,15 @@ final class JellyfinView {
   final String? serverId;
 
   /// Untouched response body for fields not lifted above.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a view from already-parsed components.
   const JellyfinView({
     required this.id,
     required this.name,
-    required this.raw,
+    this.raw,
     this.collectionType,
     this.primaryImageTag,
     this.serverId,
@@ -427,7 +439,7 @@ final class JellyfinView {
       collectionType: asString(json['CollectionType']),
       primaryImageTag: tags is Map ? asString(tags['Primary']) : null,
       serverId: asString(json['ServerId']),
-      raw: json,
+      raw: kept(json),
     );
   }
 
@@ -487,7 +499,9 @@ final class JellyfinItemCounts {
   final int itemCount;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds item counts from already-parsed components.
   const JellyfinItemCounts({
@@ -501,7 +515,7 @@ final class JellyfinItemCounts {
     required this.boxSetCount,
     required this.bookCount,
     required this.itemCount,
-    required this.raw,
+    this.raw,
     this.audioBookCount,
     this.trailerCount = 0,
     this.programCount = 0,
@@ -523,7 +537,7 @@ final class JellyfinItemCounts {
         trailerCount: asInt(json['TrailerCount']) ?? 0,
         programCount: asInt(json['ProgramCount']) ?? 0,
         itemCount: asInt(json['ItemCount']) ?? 0,
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -536,13 +550,15 @@ final class JellyfinPlaylistUserPermission {
   final bool canEdit;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a permission from already-parsed components.
   const JellyfinPlaylistUserPermission({
     required this.userId,
     required this.canEdit,
-    required this.raw,
+    this.raw,
   });
 
   /// Decodes `{UserId, CanEdit}`.
@@ -550,7 +566,7 @@ final class JellyfinPlaylistUserPermission {
       JellyfinPlaylistUserPermission(
         userId: asString(json['UserId']) ?? '',
         canEdit: json['CanEdit'] == true,
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -569,14 +585,16 @@ final class JellyfinPlaylistInfo {
   final List<String> itemIds;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds the answer from already-parsed components.
   const JellyfinPlaylistInfo({
     required this.isPublic,
     required this.shares,
     required this.itemIds,
-    required this.raw,
+    this.raw,
   });
 
   /// Decodes `{OpenAccess, Shares, ItemIds}`.
@@ -590,6 +608,6 @@ final class JellyfinPlaylistInfo {
                 JellyfinPlaylistUserPermission.fromJson(share),
         ],
         itemIds: asStringList(json['ItemIds']),
-        raw: json,
+        raw: kept(json),
       );
 }

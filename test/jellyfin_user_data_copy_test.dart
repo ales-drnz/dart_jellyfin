@@ -28,20 +28,22 @@ Map<String, Object?> _item() => {
 };
 
 void main() {
+  setUpAll(() => JellyfinClient.keepRaw = true);
+
   group('JellyfinUserData', () {
     test('raw is the record as it came', () {
       final data = JellyfinItem.fromJson(_item()).userData!;
-      expect(data.raw['ItemId'], 'track1');
-      expect(data.raw['UnplayedItemCount'], 3);
+      expect(data.raw!['ItemId'], 'track1');
+      expect(data.raw!['UnplayedItemCount'], 3);
     });
 
-    test('one built in code has an empty raw', () {
+    test('one built in code has no raw', () {
       const data = JellyfinUserData(
         playCount: 0,
         isFavorite: false,
         played: false,
       );
-      expect(data.raw, isEmpty);
+      expect(data.raw, isNull);
       expect(data.toJson(), {
         'PlayCount': 0,
         'IsFavorite': false,
@@ -85,20 +87,20 @@ void main() {
       expect(shown.isFavorite, isTrue);
       expect(shown.userData!.played, isTrue);
       expect(shown.userData!.playCount, 2);
-      expect((shown.raw['UserData']! as Map)['IsFavorite'], true);
+      expect((shown.raw!['UserData']! as Map)['IsFavorite'], true);
       expect(shown.id, 'track1');
       expect(shown.name, 'Track 1');
       expect(shown.albumId, 'album1');
       expect(shown.runTimeTicks, 1800000000);
       // The item it came from is untouched.
       expect(item.isFavorite, isFalse);
-      expect((item.raw['UserData']! as Map)['IsFavorite'], false);
+      expect((item.raw!['UserData']! as Map)['IsFavorite'], false);
     });
 
     test('null takes the user data away', () {
       final shown = JellyfinItem.fromJson(_item()).withUserData(null);
       expect(shown.userData, isNull);
-      expect(shown.raw.containsKey('UserData'), isFalse);
+      expect(shown.raw!.containsKey('UserData'), isFalse);
       expect(shown.id, 'track1');
     });
 

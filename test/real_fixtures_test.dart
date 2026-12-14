@@ -24,6 +24,8 @@ JellyfinQueryResult<JellyfinItem> _items(String name) =>
     JellyfinQueryResult.fromJson(_map(name), JellyfinItem.fromJson);
 
 void main() {
+  setUpAll(() => JellyfinClient.keepRaw = true);
+
   test('albums with browseFields', () {
     final page = _items('items_albums_browse');
     final album = page.items.first;
@@ -70,7 +72,7 @@ void main() {
     expect(artist.songCount, 3);
     expect(artist.recursiveItemCount, 3);
     expect(artist.movieCount, 0);
-    expect(artist.raw.containsKey('ItemCounts'), isFalse);
+    expect(artist.raw!.containsKey('ItemCounts'), isFalse);
     final genre = _items('genres_music').items.first;
     expect(genre.albumCount, 1);
     expect(genre.songCount, 1);

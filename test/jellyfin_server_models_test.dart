@@ -12,6 +12,8 @@ import 'package:test/test.dart';
 import '_helpers/capturing_client.dart';
 
 void main() {
+  setUpAll(() => JellyfinClient.keepRaw = true);
+
   late CapturingAdapter adapter;
   late JellyfinClient client;
 
@@ -198,7 +200,7 @@ void main() {
       ('u2', false),
     );
     expect(info.itemIds, ['b5455b2dcaf64392527a5ae01dd1523f']);
-    expect(info.raw['OpenAccess'], isTrue);
+    expect(info.raw!['OpenAccess'], isTrue);
 
     expect(await client.playlists.info(playlistId: 'gone'), isNull);
   });

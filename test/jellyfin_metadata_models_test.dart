@@ -11,6 +11,8 @@ import 'package:test/test.dart';
 const Map<String, Object?> _empty = {};
 
 void main() {
+  setUpAll(() => JellyfinClient.keepRaw = true);
+
   group('metadata lookup and editing', () {
     test('JellyfinExternalIdInfo', () {
       final i = JellyfinExternalIdInfo.fromJson(const {
@@ -180,7 +182,7 @@ void main() {
       expect(series.metadataFetchers.single.name, 'TheMovieDb');
       expect(series.similarItemProviders.single.name, 'Local Genre/Tag');
       expect(series.supportedImageTypes, ['Primary', 'Backdrop']);
-      expect(series.raw['DefaultImageOptions'], isA<List<Object?>>());
+      expect(series.raw!['DefaultImageOptions'], isA<List<Object?>>());
       expect(
         JellyfinLibraryAvailableOptions.fromJson(_empty).typeOptions,
         isEmpty,

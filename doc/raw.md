@@ -68,3 +68,21 @@ await for (final chunk in res.stream) {
 headers arrive. Listen to `stream` once; cancelling the subscription
 closes the connection. A pause in the body longer than `receiveTimeout`
 fails the stream, unless you pass `stallTimeout: false`.
+
+## The `raw` map
+
+Every model has a `raw` field for what the server sent beyond its typed
+fields. It is `null` unless you ask for it:
+
+```dart
+JellyfinClient.keepRaw = true;
+final item = await jellyfin.items.byId(itemId: itemId);
+print(item?.raw?['ExternalUrls']);
+```
+
+`keepRaw` holds for every client on the isolate, and for the background
+isolate a large answer is parsed on; set it before the request whose
+models you want the map on. It is off by default because the map is the
+whole decoded body: a page of `JellyfinItem` that keeps it holds about ten
+times the memory of the typed fields alone. Events keep their `raw`
+frame either way, and so does `JellyfinServerConfiguration` and `JellyfinRemoteSearchResult`, whose map you edit or pick and send back.

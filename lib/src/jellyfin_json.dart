@@ -10,6 +10,8 @@
 /// page.
 library;
 
+export 'transport/raw_json.dart';
+
 /// A string, or the [Object.toString] of a number or a boolean. A JSON
 /// object or array is not a string: `null`.
 String? asString(Object? v) => switch (v) {

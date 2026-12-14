@@ -3,6 +3,7 @@
 // Use of this source code is governed by BSD 3-Clause license that can be found in the LICENSE file.
 
 /// @docImport '../api/jellyfin_images_api.dart';
+/// @docImport '../jellyfin_client.dart';
 library;
 
 import '../jellyfin_json.dart';
@@ -27,7 +28,7 @@ extension type const JellyfinPlaylistEntryId(String value) implements String {}
 
 /// Subset of `BaseItemDto`. Hand-rolled — the full DTO has 153 fields,
 /// here we lift only what music apps use today. Anything else lives in
-/// [JellyfinItem.raw].
+/// [JellyfinItem.raw] when [JellyfinClient.keepRaw] is on.
 ///
 /// {@category Library}
 final class JellyfinItem {
@@ -239,7 +240,9 @@ final class JellyfinItem {
   final Map<String, Map<int, JellyfinTrickplayInfo>> trickplay;
 
   /// Untouched response body for fields not lifted above.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds an item from already-parsed components.
   const JellyfinItem({
@@ -262,7 +265,7 @@ final class JellyfinItem {
     required this.imageTags,
     required this.backdropImageTags,
     required this.imageBlurHashes,
-    required this.raw,
+    this.raw,
     this.type,
     this.mediaType,
     this.collectionType,
@@ -307,11 +310,10 @@ final class JellyfinItem {
   @override
   String toString() => 'JellyfinItem(${type ?? 'item'} $id, $name)';
 
-  /// This item with [userData] in place of its own, and in [raw] too: for
-  /// an interface that shows a favourite, a played mark or a position
-  /// before the server confirms it. `null` takes the user data away.
-  /// The item is read again from [raw], so it must be one the server
-  /// sent: one built in code keeps only its user data.
+  /// This item with [userData] in place of its own, and in [raw] too when
+  /// it is kept: for an interface that shows a favourite, a played mark or
+  /// a position before the server confirms it. `null` takes the user data
+  /// away.
   ///
   /// ```dart
   /// final shown = item.withUserData(
@@ -320,12 +322,74 @@ final class JellyfinItem {
   ///   )).copyWith(isFavorite: true),
   /// );
   /// ```
-  JellyfinItem withUserData(JellyfinUserData? userData) =>
-      JellyfinItem.fromJson({
+  JellyfinItem withUserData(JellyfinUserData? userData) => JellyfinItem(
+    id: id,
+    name: name,
+    albumArtists: albumArtists,
+    artists: artists,
+    artistItems: artistItems,
+    albumArtistItems: albumArtistItems,
+    genreItems: genreItems,
+    people: people,
+    trickplay: trickplay,
+    playlistItemId: playlistItemId,
+    mediaSources: mediaSources,
+    mediaStreams: mediaStreams,
+    isFolder: isFolder,
+    hasLyrics: hasLyrics,
+    genres: genres,
+    tags: tags,
+    imageTags: imageTags,
+    backdropImageTags: backdropImageTags,
+    imageBlurHashes: imageBlurHashes,
+    raw: switch (raw) {
+      final raw? => {
         for (final e in raw.entries)
           if (e.key != 'UserData') e.key: e.value,
         'UserData': ?userData?.toJson(),
-      });
+      },
+      null => null,
+    },
+    type: type,
+    mediaType: mediaType,
+    collectionType: collectionType,
+    sortName: sortName,
+    originalTitle: originalTitle,
+    overview: overview,
+    parentId: parentId,
+    seriesId: seriesId,
+    seriesName: seriesName,
+    seasonId: seasonId,
+    seasonName: seasonName,
+    albumId: albumId,
+    album: album,
+    albumArtist: albumArtist,
+    indexNumber: indexNumber,
+    parentIndexNumber: parentIndexNumber,
+    productionYear: productionYear,
+    premiereDate: premiereDate,
+    dateCreated: dateCreated,
+    runTimeTicks: runTimeTicks,
+    container: container,
+    childCount: childCount,
+    recursiveItemCount: recursiveItemCount,
+    albumCount: albumCount,
+    songCount: songCount,
+    artistCount: artistCount,
+    musicVideoCount: musicVideoCount,
+    movieCount: movieCount,
+    seriesCount: seriesCount,
+    episodeCount: episodeCount,
+    trailerCount: trailerCount,
+    programCount: programCount,
+    albumPrimaryImageTag: albumPrimaryImageTag,
+    primaryImageAspectRatio: primaryImageAspectRatio,
+    normalizationGain: normalizationGain,
+    albumNormalizationGain: albumNormalizationGain,
+    userData: userData,
+    width: width,
+    height: height,
+  );
 
   /// Decodes a `BaseItemDto` payload, lifting the subset of fields used by music
   /// apps and stashing the rest in [raw].
@@ -409,7 +473,7 @@ final class JellyfinItem {
           : null,
       width: asInt(json['Width']),
       height: asInt(json['Height']),
-      raw: json,
+      raw: kept(json),
     );
   }
 
@@ -489,7 +553,9 @@ final class JellyfinTrickplayInfo {
   final int? bandwidth;
 
   /// The entry as the server sent it.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds trickplay info from already-parsed components.
   const JellyfinTrickplayInfo({
@@ -499,7 +565,7 @@ final class JellyfinTrickplayInfo {
     required this.tileHeight,
     required this.thumbnailCount,
     required this.interval,
-    required this.raw,
+    this.raw,
     this.bandwidth,
   });
 
@@ -513,7 +579,7 @@ final class JellyfinTrickplayInfo {
         thumbnailCount: asInt(json['ThumbnailCount']) ?? 0,
         interval: Duration(milliseconds: asInt(json['Interval']) ?? 0),
         bandwidth: asInt(json['Bandwidth']),
-        raw: json,
+        raw: kept(json),
       );
 
   /// Thumbnails in one tile image.
@@ -643,8 +709,21 @@ final class JellyfinMediaSource {
   /// Per-source media streams (audio/video/subtitle).
   final List<JellyfinMediaStream> mediaStreams;
 
+  /// Whether the source must be opened before it plays
+  /// (`RequiresOpening`), as a live TV channel must.
+  final bool requiresOpening;
+
+  /// The token to open it with (`OpenToken`).
+  final String? openToken;
+
+  /// The id of the live stream this source belongs to (`LiveStreamId`),
+  /// once it is open.
+  final String? liveStreamId;
+
   /// Untouched response body for fields not lifted above.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a media source from already-parsed components.
   const JellyfinMediaSource({
@@ -653,7 +732,7 @@ final class JellyfinMediaSource {
     required this.supportsDirectStream,
     required this.supportsTranscoding,
     required this.mediaStreams,
-    required this.raw,
+    this.raw,
     this.path,
     this.container,
     this.bitrate,
@@ -662,6 +741,9 @@ final class JellyfinMediaSource {
     this.transcodingUrl,
     this.transcodingSubProtocol,
     this.transcodingContainer,
+    this.requiresOpening = false,
+    this.openToken,
+    this.liveStreamId,
   });
 
   /// Decodes a `MediaSourceInfo` payload.
@@ -683,7 +765,10 @@ final class JellyfinMediaSource {
           json['MediaStreams'],
           JellyfinMediaStream.fromJson,
         ),
-        raw: json,
+        requiresOpening: json['RequiresOpening'] == true,
+        openToken: asString(json['OpenToken']),
+        liveStreamId: asString(json['LiveStreamId']),
+        raw: kept(json),
       );
 }
 
@@ -720,11 +805,13 @@ final class JellyfinMediaStream {
   final bool isDefault;
 
   /// Untouched response body for fields not lifted above.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a media stream from already-parsed components.
   const JellyfinMediaStream({
-    required this.raw,
+    this.raw,
     this.index,
     this.type,
     this.codec,
@@ -750,7 +837,7 @@ final class JellyfinMediaStream {
         bitDepth: asInt(json['BitDepth']),
         title: asString(json['Title']),
         isDefault: json['IsDefault'] == true,
-        raw: json,
+        raw: kept(json),
       );
 
   /// `true` when this stream carries audio.
@@ -798,8 +885,10 @@ final class JellyfinUserData {
   /// The user's own rating, when one was set (`Rating`).
   final double? rating;
 
-  /// The record as the server sent it; empty for one built in code.
-  final Map<String, Object?> raw;
+  /// The record as the server sent it; `null` for one built in code.
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a user-data record from already-parsed components.
   const JellyfinUserData({
@@ -811,7 +900,7 @@ final class JellyfinUserData {
     this.lastPlayedDate,
     this.key,
     this.rating,
-    this.raw = const {},
+    this.raw,
   });
 
   /// A copy with the given fields replaced, for an interface that shows a
@@ -842,7 +931,7 @@ final class JellyfinUserData {
   /// The record as a `UserItemDataDto`: [raw] with the fields above
   /// written over it, and those that are `null` left out.
   Map<String, Object?> toJson() => {
-    for (final e in raw.entries)
+    for (final e in raw?.entries ?? const <MapEntry<String, Object?>>[])
       if (!_userDataKeys.contains(e.key)) e.key: e.value,
     'PlaybackPositionTicks': ?playbackPositionTicks,
     'PlayCount': playCount,
@@ -876,7 +965,7 @@ final class JellyfinUserData {
         played: json['Played'] == true,
         key: asString(json['Key']),
         rating: asDouble(json['Rating']),
-        raw: json,
+        raw: kept(json),
       );
 }
 

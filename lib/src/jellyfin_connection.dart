@@ -19,6 +19,7 @@ import 'transport/jellyfin_retry_policy.dart';
 import 'transport/platform_io.dart'
     if (dart.library.js_interop) 'transport/platform_web.dart'
     as platform;
+import 'transport/raw_json.dart';
 
 /// What a connection and every scoped view of it share (see
 /// [JellyfinConnection.scoped]): the HTTP client, the server URL and the
@@ -405,12 +406,14 @@ final class JellyfinConnection {
     );
     final bytes = exchange.bytes;
     final gzipped = exchange.gzipped;
+    final keepRaw = keepRawJson;
     final R result;
     try {
       result = _offIsolate(exchange)
-          ? await platform.runOffIsolate(
-              () => parse(_jsonOf(gzipped ? platform.gunzip(bytes) : bytes)),
-            )
+          ? await platform.runOffIsolate(() {
+              keepRawJson = keepRaw;
+              return parse(_jsonOf(gzipped ? platform.gunzip(bytes) : bytes));
+            })
           : parse(_jsonOf(gzipped ? platform.gunzip(bytes) : bytes));
     } on JellyfinException {
       rethrow;

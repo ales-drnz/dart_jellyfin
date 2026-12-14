@@ -38,7 +38,9 @@ final class JellyfinPluginInfo {
   final String? status;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a plugin from already-parsed components.
   const JellyfinPluginInfo({
@@ -47,7 +49,7 @@ final class JellyfinPluginInfo {
     required this.version,
     required this.canUninstall,
     required this.hasImage,
-    required this.raw,
+    this.raw,
     this.description,
     this.configurationFileName,
     this.status,
@@ -64,7 +66,7 @@ final class JellyfinPluginInfo {
         canUninstall: json['CanUninstall'] == true,
         hasImage: json['HasImage'] == true,
         status: asString(json['Status']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -105,14 +107,16 @@ final class JellyfinPluginManifest {
   final bool autoUpdate;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a manifest from already-parsed components.
   const JellyfinPluginManifest({
     required this.guid,
     required this.name,
     required this.autoUpdate,
-    required this.raw,
+    this.raw,
     this.version,
     this.description,
     this.overview,
@@ -137,7 +141,7 @@ final class JellyfinPluginManifest {
         targetAbi: asString(json['targetAbi']),
         status: asString(json['status']),
         autoUpdate: json['autoUpdate'] == true,
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -168,12 +172,14 @@ final class JellyfinPackageVersion {
   final String? repositoryUrl;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a version from already-parsed components.
   const JellyfinPackageVersion({
     required this.version,
-    required this.raw,
+    this.raw,
     this.changelog,
     this.targetAbi,
     this.sourceUrl,
@@ -194,7 +200,7 @@ final class JellyfinPackageVersion {
         timestamp: asUtcDateTime(json['timestamp']),
         repositoryName: asString(json['repositoryName']),
         repositoryUrl: asString(json['repositoryUrl']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -226,13 +232,15 @@ final class JellyfinPackageInfo {
   final List<JellyfinPackageVersion> versions;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a package from already-parsed components.
   const JellyfinPackageInfo({
     required this.name,
     required this.versions,
-    required this.raw,
+    this.raw,
     this.guid,
     this.description,
     this.overview,
@@ -255,6 +263,6 @@ final class JellyfinPackageInfo {
           json['versions'],
           JellyfinPackageVersion.fromJson,
         ),
-        raw: json,
+        raw: kept(json),
       );
 }

@@ -63,12 +63,14 @@ final class JellyfinTimer {
   final JellyfinItem? programInfo;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a timer from already-parsed components.
   const JellyfinTimer({
     required this.id,
-    required this.raw,
+    this.raw,
     this.name,
     this.overview,
     this.channelId,
@@ -108,7 +110,7 @@ final class JellyfinTimer {
       programInfo: program is Map<String, Object?>
           ? JellyfinItem.fromJson(program)
           : null,
-      raw: json,
+      raw: kept(json),
     );
   }
 }
@@ -174,7 +176,9 @@ final class JellyfinSeriesTimer {
   final String? dayPattern;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a series timer from already-parsed components.
   const JellyfinSeriesTimer({
@@ -184,7 +188,7 @@ final class JellyfinSeriesTimer {
     required this.recordNewOnly,
     required this.skipEpisodesInLibrary,
     required this.days,
-    required this.raw,
+    this.raw,
     this.name,
     this.overview,
     this.channelId,
@@ -222,7 +226,7 @@ final class JellyfinSeriesTimer {
         skipEpisodesInLibrary: json['SkipEpisodesInLibrary'] == true,
         days: asStringList(json['Days']),
         dayPattern: asString(json['DayPattern']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -250,7 +254,9 @@ final class JellyfinLiveTvService {
   final List<String> tuners;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a service from already-parsed components.
   const JellyfinLiveTvService({
@@ -258,7 +264,7 @@ final class JellyfinLiveTvService {
     required this.isVisible,
     required this.hasUpdateAvailable,
     required this.tuners,
-    required this.raw,
+    this.raw,
     this.status,
     this.statusMessage,
     this.version,
@@ -274,7 +280,7 @@ final class JellyfinLiveTvService {
         isVisible: json['IsVisible'] == true,
         hasUpdateAvailable: json['HasUpdateAvailable'] == true,
         tuners: asStringList(json['Tuners']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -290,14 +296,16 @@ final class JellyfinLiveTvInfo {
   final List<String> enabledUsers;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds the info from already-parsed components.
   const JellyfinLiveTvInfo({
     required this.isEnabled,
     required this.services,
     required this.enabledUsers,
-    required this.raw,
+    this.raw,
   });
 
   /// Decodes a `LiveTvInfo`.
@@ -309,7 +317,7 @@ final class JellyfinLiveTvInfo {
           JellyfinLiveTvService.fromJson,
         ),
         enabledUsers: asStringList(json['EnabledUsers']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -322,17 +330,19 @@ final class JellyfinGuideInfo {
   final DateTime? endDate;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds the guide info from already-parsed components.
-  const JellyfinGuideInfo({required this.raw, this.startDate, this.endDate});
+  const JellyfinGuideInfo({this.raw, this.startDate, this.endDate});
 
   /// Decodes a `GuideInfo`.
   factory JellyfinGuideInfo.fromJson(Map<String, Object?> json) =>
       JellyfinGuideInfo(
         startDate: asUtcDateTime(json['StartDate']),
         endDate: asUtcDateTime(json['EndDate']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -352,12 +362,14 @@ final class JellyfinTunerChannelMapping {
   final String? providerChannelName;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a mapping from already-parsed components.
   const JellyfinTunerChannelMapping({
     required this.id,
-    required this.raw,
+    this.raw,
     this.name,
     this.providerChannelId,
     this.providerChannelName,
@@ -370,7 +382,7 @@ final class JellyfinTunerChannelMapping {
         name: asString(json['Name']),
         providerChannelId: asString(json['ProviderChannelId']),
         providerChannelName: asString(json['ProviderChannelName']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -390,14 +402,16 @@ final class JellyfinChannelMappingOptions {
   final String? providerName;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds the options from already-parsed components.
   const JellyfinChannelMappingOptions({
     required this.tunerChannels,
     required this.providerChannels,
     required this.mappings,
-    required this.raw,
+    this.raw,
     this.providerName,
   });
 
@@ -417,7 +431,7 @@ final class JellyfinChannelMappingOptions {
           JellyfinNameValuePair.fromJson,
         ),
         providerName: asString(json['ProviderName']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -454,14 +468,16 @@ final class JellyfinTunerHost {
   final String? userAgent;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a tuner host from already-parsed components.
   const JellyfinTunerHost({
     required this.importFavoritesOnly,
     required this.allowHwTranscoding,
     required this.allowStreamSharing,
-    required this.raw,
+    this.raw,
     this.id,
     this.type,
     this.url,
@@ -484,7 +500,7 @@ final class JellyfinTunerHost {
         allowHwTranscoding: json['AllowHWTranscoding'] == true,
         allowStreamSharing: json['AllowStreamSharing'] == true,
         userAgent: asString(json['UserAgent']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -530,7 +546,9 @@ final class JellyfinListingsProvider {
   final List<JellyfinNameValuePair> channelMappings;
 
   /// The decoded body; holds `Username` and `Password` when set.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a listings provider from already-parsed components.
   const JellyfinListingsProvider({
@@ -541,7 +559,7 @@ final class JellyfinListingsProvider {
     required this.kidsCategories,
     required this.movieCategories,
     required this.channelMappings,
-    required this.raw,
+    this.raw,
     this.id,
     this.type,
     this.listingsId,
@@ -569,6 +587,6 @@ final class JellyfinListingsProvider {
           json['ChannelMappings'],
           JellyfinNameValuePair.fromJson,
         ),
-        raw: json,
+        raw: kept(json),
       );
 }

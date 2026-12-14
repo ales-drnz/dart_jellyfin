@@ -28,17 +28,28 @@ final class JellyfinSystemInfo {
   /// Host operating system identifier.
   final String? operatingSystem;
 
+  /// The address the server publishes for itself (`LocalAddress`).
+  final String? localAddress;
+
+  /// Whether the first-run wizard is done (`StartupWizardCompleted`);
+  /// `false` on a new server, which then answers only the startup calls.
+  final bool? startupWizardCompleted;
+
   /// Untouched response body for fields not lifted above.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a system-info DTO from already-parsed components.
   const JellyfinSystemInfo({
-    required this.raw,
+    this.raw,
     this.id,
     this.serverName,
     this.version,
     this.productName,
     this.operatingSystem,
+    this.localAddress,
+    this.startupWizardCompleted,
   });
 
   /// Decodes the flat `/System/Info` payload.
@@ -49,7 +60,9 @@ final class JellyfinSystemInfo {
         version: asString(json['Version']),
         productName: asString(json['ProductName']),
         operatingSystem: asString(json['OperatingSystem']),
-        raw: json,
+        localAddress: asString(json['LocalAddress']),
+        startupWizardCompleted: asBool(json['StartupWizardCompleted']),
+        raw: kept(json),
       );
 }
 
@@ -62,13 +75,15 @@ final class JellyfinEndpointInfo {
   final bool isInNetwork;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds an endpoint info from already-parsed components.
   const JellyfinEndpointInfo({
     required this.isLocal,
     required this.isInNetwork,
-    required this.raw,
+    this.raw,
   });
 
   /// Decodes `{IsLocal, IsInNetwork}`.
@@ -76,7 +91,7 @@ final class JellyfinEndpointInfo {
       JellyfinEndpointInfo(
         isLocal: json['IsLocal'] == true,
         isInNetwork: json['IsInNetwork'] == true,
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -89,13 +104,15 @@ final class JellyfinUtcTime {
   final DateTime? responseTransmissionTime;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a server time from already-parsed components.
   const JellyfinUtcTime({
     required this.requestReceptionTime,
     required this.responseTransmissionTime,
-    required this.raw,
+    this.raw,
   });
 
   /// Decodes `{RequestReceptionTime, ResponseTransmissionTime}`.
@@ -105,7 +122,7 @@ final class JellyfinUtcTime {
         responseTransmissionTime: asUtcDateTime(
           json['ResponseTransmissionTime'],
         ),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -141,7 +158,9 @@ final class JellyfinScheduledTask {
   final JellyfinTaskResult? lastExecutionResult;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a task from already-parsed components.
   const JellyfinScheduledTask({
@@ -150,7 +169,7 @@ final class JellyfinScheduledTask {
     required this.name,
     required this.state,
     required this.isHidden,
-    required this.raw,
+    this.raw,
     this.currentProgressPercentage,
     this.category,
     this.description,
@@ -172,7 +191,7 @@ final class JellyfinScheduledTask {
       lastExecutionResult: last is Map<String, Object?>
           ? JellyfinTaskResult.fromJson(last)
           : null,
-      raw: json,
+      raw: kept(json),
     );
   }
 
@@ -204,12 +223,14 @@ final class JellyfinTaskResult {
   final String? name;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a task result from already-parsed components.
   const JellyfinTaskResult({
     required this.status,
-    required this.raw,
+    this.raw,
     this.startTime,
     this.endTime,
     this.errorMessage,
@@ -228,7 +249,7 @@ final class JellyfinTaskResult {
         key: asString(json['Key']),
         id: asString(json['Id']),
         name: asString(json['Name']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -259,12 +280,14 @@ final class JellyfinDevice {
   final DateTime? dateLastActivity;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a device from already-parsed components.
   const JellyfinDevice({
     required this.id,
-    required this.raw,
+    this.raw,
     this.name,
     this.customName,
     this.appName,
@@ -284,7 +307,7 @@ final class JellyfinDevice {
     lastUserName: asString(json['LastUserName']),
     lastUserId: asString(json['LastUserId']),
     dateLastActivity: asUtcDateTime(json['DateLastActivity']),
-    raw: json,
+    raw: kept(json),
   );
 }
 
@@ -315,14 +338,16 @@ final class JellyfinActivityLogEntry {
   final String? overview;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a log entry from already-parsed components.
   const JellyfinActivityLogEntry({
     required this.id,
     required this.name,
     required this.type,
-    required this.raw,
+    this.raw,
     this.date,
     this.itemId,
     this.userId,
@@ -341,6 +366,6 @@ final class JellyfinActivityLogEntry {
         userId: asString(json['UserId']),
         severity: asString(json['Severity']),
         overview: asString(json['Overview']),
-        raw: json,
+        raw: kept(json),
       );
 }

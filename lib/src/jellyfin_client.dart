@@ -2,6 +2,11 @@
 // All rights reserved.
 // Use of this source code is governed by BSD 3-Clause license that can be found in the LICENSE file.
 
+/// @docImport 'models/jellyfin_config_models.dart';
+/// @docImport 'models/jellyfin_item_models.dart';
+/// @docImport 'models/jellyfin_metadata_models.dart';
+library;
+
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -67,6 +72,7 @@ import 'jellyfin_exception.dart';
 import 'transport/jellyfin_cancel_token.dart';
 import 'transport/jellyfin_response.dart';
 import 'transport/jellyfin_retry_policy.dart';
+import 'transport/raw_json.dart';
 
 /// Stateful façade over the Jellyfin API.
 ///
@@ -82,6 +88,26 @@ import 'transport/jellyfin_retry_policy.dart';
 /// {@category Client and sign-in}
 /// {@category Raw requests}
 class JellyfinClient {
+  /// Whether the models built from here on keep the JSON they were read
+  /// from in their `raw` field. Off by default, and `raw` is then `null`.
+  ///
+  /// The typed fields cover what an app reads; `raw` is for a field the
+  /// models do not lift yet, or for looking at an answer while debugging.
+  /// Keeping it costs memory: a page of [JellyfinItem] holds the whole decoded
+  /// body beside its typed fields, about ten times what the fields alone
+  /// take. Turn it on before the request whose models you want it on.
+  ///
+  /// It applies to every client on this isolate, and to the background
+  /// isolate a large answer is parsed on. Events keep `raw` whatever it
+  /// says, and so do the models whose map goes back to the server as it
+  /// came: [JellyfinServerConfiguration] and [JellyfinRemoteSearchResult].
+  ///
+  /// ```dart
+  /// JellyfinClient.keepRaw = true;
+  /// ```
+  static bool get keepRaw => keepRawJson;
+  static set keepRaw(bool value) => keepRawJson = value;
+
   final JellyfinConnection _http;
 
   /// The client this one is a [withCancelToken] view of, or `null`.

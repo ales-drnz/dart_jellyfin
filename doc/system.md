@@ -34,7 +34,7 @@ final clock = await jellyfin.system.utcTime();        // for clock-skew correcti
 
 These return `JellyfinItemCounts`, `JellyfinEndpointInfo` and
 `JellyfinUtcTime`. Like every model, each keeps the decoded body in
-`raw`.
+`raw` when `JellyfinClient.keepRaw` is on.
 
 ### Server administration
 

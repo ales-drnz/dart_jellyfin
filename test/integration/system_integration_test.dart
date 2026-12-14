@@ -14,6 +14,8 @@ import '_fixture.dart';
 ///
 /// Run with: `dart test --tags integration`
 void main() {
+  setUpAll(() => JellyfinClient.keepRaw = true);
+
   group('Jellyfin system', () {
     late JellyfinClient jf;
 

@@ -31,13 +31,15 @@ final class JellyfinUser {
   final DateTime? lastActivityDate;
 
   /// Untouched response body for fields not lifted above.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a user DTO from already-parsed components.
   const JellyfinUser({
     required this.id,
     required this.name,
-    required this.raw,
+    this.raw,
     this.serverId,
     this.primaryImageTag,
     this.lastLoginDate,
@@ -55,7 +57,7 @@ final class JellyfinUser {
     primaryImageTag: asString(json['PrimaryImageTag']),
     lastLoginDate: asUtcDateTime(json['LastLoginDate']),
     lastActivityDate: asUtcDateTime(json['LastActivityDate']),
-    raw: json,
+    raw: kept(json),
   );
 }
 
@@ -72,14 +74,16 @@ final class JellyfinAuthResult {
   final String serverId;
 
   /// Untouched response body for fields not lifted above.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds an auth result from already-parsed components.
   const JellyfinAuthResult({
     required this.user,
     required this.accessToken,
     required this.serverId,
-    required this.raw,
+    this.raw,
   });
 
   /// Decodes the envelope `{User, AccessToken, ServerId}`. A missing `User`
@@ -92,7 +96,7 @@ final class JellyfinAuthResult {
           : const JellyfinUser(id: '', name: '', raw: <String, Object?>{}),
       accessToken: asString(json['AccessToken']) ?? '',
       serverId: asString(json['ServerId']) ?? '',
-      raw: json,
+      raw: kept(json),
     );
   }
 }

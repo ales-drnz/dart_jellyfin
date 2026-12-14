@@ -18,6 +18,8 @@ import '_fixture.dart';
 /// (one music library: one album, three tracks in two genres). Each test
 /// leaves the server as it found it.
 void main() {
+  setUpAll(() => JellyfinClient.keepRaw = true);
+
   group('Jellyfin music surface', () {
     late JellyfinClient jf;
     late String musicId;
@@ -399,7 +401,7 @@ void main() {
           final sessions = await jf.sessions.list(
             deviceId: jf.credentials.deviceId,
           );
-          attached = sessions.any((s) => s.raw['TranscodingInfo'] != null);
+          attached = sessions.any((s) => s.raw!['TranscodingInfo'] != null);
         }
         expect(
           attached,

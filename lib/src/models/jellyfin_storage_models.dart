@@ -26,12 +26,14 @@ final class JellyfinServerFile {
   final DateTime? dateModified;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a file from already-parsed components.
   const JellyfinServerFile({
     required this.name,
-    required this.raw,
+    this.raw,
     this.size,
     this.dateCreated,
     this.dateModified,
@@ -44,7 +46,7 @@ final class JellyfinServerFile {
         size: asInt(json['Size']),
         dateCreated: asUtcDateTime(json['DateCreated']),
         dateModified: asUtcDateTime(json['DateModified']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -66,12 +68,14 @@ final class JellyfinFolderStorage {
   final String? deviceId;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds folder storage from already-parsed components.
   const JellyfinFolderStorage({
     required this.path,
-    required this.raw,
+    this.raw,
     this.freeSpace,
     this.usedSpace,
     this.storageType,
@@ -86,7 +90,7 @@ final class JellyfinFolderStorage {
         usedSpace: asInt(json['UsedSpace']),
         storageType: asString(json['StorageType']),
         deviceId: asString(json['DeviceId']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -102,14 +106,16 @@ final class JellyfinLibraryStorage {
   final List<JellyfinFolderStorage> folders;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds library storage from already-parsed components.
   const JellyfinLibraryStorage({
     required this.id,
     required this.name,
     required this.folders,
-    required this.raw,
+    this.raw,
   });
 
   /// Decodes a `LibraryStorageDto`.
@@ -118,7 +124,7 @@ final class JellyfinLibraryStorage {
         id: asString(json['Id']) ?? '',
         name: asString(json['Name']) ?? '',
         folders: asObjectList(json['Folders'], JellyfinFolderStorage.fromJson),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -149,12 +155,14 @@ final class JellyfinSystemStorage {
   final List<JellyfinLibraryStorage> libraries;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds system storage from already-parsed components.
   const JellyfinSystemStorage({
     required this.libraries,
-    required this.raw,
+    this.raw,
     this.programDataFolder,
     this.webFolder,
     this.imageCacheFolder,
@@ -185,7 +193,7 @@ final class JellyfinSystemStorage {
         json['Libraries'],
         JellyfinLibraryStorage.fromJson,
       ),
-      raw: json,
+      raw: kept(json),
     );
   }
 }

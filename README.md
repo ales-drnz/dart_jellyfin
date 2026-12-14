@@ -26,7 +26,7 @@
 <td valign="middle" width="48"><img src="https://raw.githubusercontent.com/ales-drnz/svg-icons/main/png/package.png" width="32"></td>
 <td valign="middle" width="45%"><b>Pure Dart</b><br>no native plugin and no Flutter dependency. The main library also runs on the web; only <code>downloadToFile()</code> in <code>io.dart</code> needs <code>dart:io</code>.</td>
 <td valign="middle" width="48"><img src="https://raw.githubusercontent.com/ales-drnz/svg-icons/main/png/shield-check.png" width="32"></td>
-<td valign="middle" width="45%"><b>Typed models</b><br>every answer is a typed Dart object with a <code>raw</code> map, and item kinds, fields, sort keys and filters are <a href="https://pub.dev/documentation/dart_jellyfin/latest/topics/Library-topic.html">typed values</a>.</td>
+<td valign="middle" width="45%"><b>Typed models</b><br>every answer is a typed Dart object, with a <code>raw</code> map on request, and item kinds, fields, sort keys and filters are <a href="https://pub.dev/documentation/dart_jellyfin/latest/topics/Library-topic.html">typed values</a>.</td>
 </tr>
 <tr>
 <td valign="middle"><img src="https://raw.githubusercontent.com/ales-drnz/svg-icons/main/png/key-round.png" width="32"></td>

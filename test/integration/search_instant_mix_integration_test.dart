@@ -14,6 +14,8 @@ import '_fixture.dart';
 /// ([JellyfinSearchApi], [JellyfinInstantMixApi]) against a live
 /// server seeded by `bootstrap.dart`.
 void main() {
+  setUpAll(() => JellyfinClient.keepRaw = true);
+
   group('Jellyfin search + instant mix', () {
     late JellyfinClient jf;
     late JellyfinItem firstTrack;
@@ -39,7 +41,7 @@ void main() {
         expect(hints.items, isNotEmpty);
         // Every returned hint should be audio when restricted.
         for (final h in hints.items) {
-          final type = (h.raw['Type'] as String?) ?? '';
+          final type = (h.raw!['Type'] as String?) ?? '';
           expect(type, anyOf('Audio', isEmpty));
         }
       },
@@ -54,7 +56,7 @@ void main() {
           limit: 20,
         );
         for (final h in hints.items) {
-          expect(h.raw['Type'], isNot(equals('Audio')));
+          expect(h.raw!['Type'], isNot(equals('Audio')));
         }
       },
     );

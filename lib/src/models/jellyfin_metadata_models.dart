@@ -26,13 +26,15 @@ final class JellyfinExternalIdInfo {
   final String? type;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds an external id info from already-parsed components.
   const JellyfinExternalIdInfo({
     required this.name,
     required this.key,
-    required this.raw,
+    this.raw,
     this.type,
   });
 
@@ -42,7 +44,7 @@ final class JellyfinExternalIdInfo {
         name: asString(json['Name']) ?? '',
         key: asString(json['Key']) ?? '',
         type: asString(json['Type']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -153,7 +155,9 @@ final class JellyfinMetadataEditorInfo {
   final List<JellyfinNameValuePair> contentTypeOptions;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds editor info from already-parsed components.
   const JellyfinMetadataEditorInfo({
@@ -162,7 +166,7 @@ final class JellyfinMetadataEditorInfo {
     required this.cultures,
     required this.externalIdInfos,
     required this.contentTypeOptions,
-    required this.raw,
+    this.raw,
     this.contentType,
   });
 
@@ -184,7 +188,7 @@ final class JellyfinMetadataEditorInfo {
           json['ContentTypeOptions'],
           JellyfinNameValuePair.fromJson,
         ),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -218,12 +222,14 @@ final class JellyfinRemoteImage {
   final String? language;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a remote image from already-parsed components.
   const JellyfinRemoteImage({
     required this.url,
-    required this.raw,
+    this.raw,
     this.providerName,
     this.thumbnailUrl,
     this.type,
@@ -246,7 +252,7 @@ final class JellyfinRemoteImage {
         communityRating: asDouble(json['CommunityRating']),
         voteCount: asInt(json['VoteCount']),
         language: asString(json['Language']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -262,14 +268,16 @@ final class JellyfinRemoteImageResult {
   final List<String> providers;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a result from already-parsed components.
   const JellyfinRemoteImageResult({
     required this.images,
     required this.totalRecordCount,
     required this.providers,
-    required this.raw,
+    this.raw,
   });
 
   /// Decodes a `RemoteImageResult`.
@@ -279,7 +287,7 @@ final class JellyfinRemoteImageResult {
       images: images,
       totalRecordCount: asInt(json['TotalRecordCount']) ?? images.length,
       providers: asStringList(json['Providers']),
-      raw: json,
+      raw: kept(json),
     );
   }
 }
@@ -293,13 +301,15 @@ final class JellyfinImageProviderInfo {
   final List<String> supportedImages;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a provider from already-parsed components.
   const JellyfinImageProviderInfo({
     required this.name,
     required this.supportedImages,
-    required this.raw,
+    this.raw,
   });
 
   /// Decodes an `ImageProviderInfo`.
@@ -307,7 +317,7 @@ final class JellyfinImageProviderInfo {
       JellyfinImageProviderInfo(
         name: asString(json['Name']) ?? '',
         supportedImages: asStringList(json['SupportedImages']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -366,7 +376,9 @@ final class JellyfinRemoteSubtitle {
   final bool machineTranslated;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a remote subtitle from already-parsed components.
   const JellyfinRemoteSubtitle({
@@ -376,7 +388,7 @@ final class JellyfinRemoteSubtitle {
     required this.hearingImpaired,
     required this.aiTranslated,
     required this.machineTranslated,
-    required this.raw,
+    this.raw,
     this.name,
     this.providerName,
     this.language,
@@ -408,7 +420,7 @@ final class JellyfinRemoteSubtitle {
         hearingImpaired: json['HearingImpaired'] == true,
         aiTranslated: json['AiTranslated'] == true,
         machineTranslated: json['MachineTranslated'] == true,
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -428,14 +440,16 @@ final class JellyfinThemeMedia {
   final JellyfinQueryResult<JellyfinItem> soundtrackSongs;
 
   /// The decoded body. Each result also carries an `OwnerId`.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds theme media from already-parsed components.
   const JellyfinThemeMedia({
     required this.themeVideos,
     required this.themeSongs,
     required this.soundtrackSongs,
-    required this.raw,
+    this.raw,
   });
 
   /// Decodes an `AllThemeMediaResult`; a missing result is empty.
@@ -449,7 +463,7 @@ final class JellyfinThemeMedia {
       themeVideos: page('ThemeVideosResult'),
       themeSongs: page('ThemeSongsResult'),
       soundtrackSongs: page('SoundtrackSongsResult'),
-      raw: json,
+      raw: kept(json),
     );
   }
 }
@@ -463,13 +477,15 @@ final class JellyfinLibraryOptionInfo {
   final bool defaultEnabled;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds an option from already-parsed components.
   const JellyfinLibraryOptionInfo({
     required this.name,
     required this.defaultEnabled,
-    required this.raw,
+    this.raw,
   });
 
   /// Decodes a `LibraryOptionInfoDto`.
@@ -477,7 +493,7 @@ final class JellyfinLibraryOptionInfo {
       JellyfinLibraryOptionInfo(
         name: asString(json['Name']) ?? '',
         defaultEnabled: json['DefaultEnabled'] == true,
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -500,7 +516,9 @@ final class JellyfinLibraryTypeOptions {
   final List<String> supportedImageTypes;
 
   /// The decoded body; `DefaultImageOptions` is there.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds type options from already-parsed components.
   const JellyfinLibraryTypeOptions({
@@ -509,7 +527,7 @@ final class JellyfinLibraryTypeOptions {
     required this.imageFetchers,
     required this.similarItemProviders,
     required this.supportedImageTypes,
-    required this.raw,
+    this.raw,
   });
 
   /// Decodes a `LibraryTypeOptionsDto`.
@@ -529,7 +547,7 @@ final class JellyfinLibraryTypeOptions {
           JellyfinLibraryOptionInfo.fromJson,
         ),
         supportedImageTypes: asStringList(json['SupportedImageTypes']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -554,7 +572,9 @@ final class JellyfinLibraryAvailableOptions {
   final List<JellyfinLibraryTypeOptions> typeOptions;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds the options from already-parsed components.
   const JellyfinLibraryAvailableOptions({
@@ -564,7 +584,7 @@ final class JellyfinLibraryAvailableOptions {
     required this.lyricFetchers,
     required this.mediaSegmentProviders,
     required this.typeOptions,
-    required this.raw,
+    this.raw,
   });
 
   /// Decodes a `LibraryOptionsResultDto`; a missing list is empty.
@@ -581,7 +601,7 @@ final class JellyfinLibraryAvailableOptions {
         json['TypeOptions'],
         JellyfinLibraryTypeOptions.fromJson,
       ),
-      raw: json,
+      raw: kept(json),
     );
   }
 }
@@ -614,14 +634,16 @@ final class JellyfinVirtualFolder {
   final Map<String, Object?> libraryOptions;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a virtual folder from already-parsed components.
   const JellyfinVirtualFolder({
     required this.name,
     required this.locations,
     required this.libraryOptions,
-    required this.raw,
+    this.raw,
     this.collectionType,
     this.itemId,
     this.primaryImageItemId,
@@ -640,7 +662,7 @@ final class JellyfinVirtualFolder {
         refreshProgress: asDouble(json['RefreshProgress']),
         refreshStatus: asString(json['RefreshStatus']),
         libraryOptions: asObject(json['LibraryOptions']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -671,12 +693,14 @@ final class JellyfinImageInfo {
   final String? path;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds an image info from already-parsed components.
   const JellyfinImageInfo({
     required this.type,
-    required this.raw,
+    this.raw,
     this.index,
     this.tag,
     this.blurHash,
@@ -697,6 +721,6 @@ final class JellyfinImageInfo {
         height: asInt(json['Height']),
         size: asInt(json['Size']),
         path: asString(json['Path']),
-        raw: json,
+        raw: kept(json),
       );
 }

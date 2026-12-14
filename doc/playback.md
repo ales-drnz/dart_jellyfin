@@ -48,16 +48,16 @@ profile.
 
 ### Live streams
 
-A source with `RequiresOpening` in its `raw` map, such as a live TV
-channel, needs an explicit open and close:
+A source with `requiresOpening`, such as a live TV channel, needs an
+explicit open and close:
 
 ```dart
 final opened = await jellyfin.mediaInfo.openLiveStream(
-  openToken: source.raw['OpenToken'] as String,
+  openToken: source.openToken!,
   itemId: movie.id,
   deviceProfile: profile,
 );
-final liveStreamId = opened.mediaSources.first.raw['LiveStreamId'] as String;
+final liveStreamId = opened.mediaSources.first.liveStreamId!;
 // play, then:
 await jellyfin.mediaInfo.closeLiveStream(liveStreamId: liveStreamId);
 ```

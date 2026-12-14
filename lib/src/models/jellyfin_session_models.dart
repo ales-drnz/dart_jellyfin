@@ -87,7 +87,9 @@ final class JellyfinSession {
   final String? playlistItemId;
 
   /// Untouched response body for fields not lifted above.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a session from already-parsed components.
   const JellyfinSession({
@@ -97,7 +99,7 @@ final class JellyfinSession {
     required this.supportsRemoteControl,
     required this.playableMediaTypes,
     required this.supportedCommands,
-    required this.raw,
+    this.raw,
     this.userId,
     this.userName,
     this.client,
@@ -147,7 +149,7 @@ final class JellyfinSession {
         JellyfinQueueItem.fromJson,
       ),
       playlistItemId: asString(json['PlaylistItemId']),
-      raw: json,
+      raw: kept(json),
     );
   }
 
@@ -166,12 +168,14 @@ final class JellyfinQueueItem {
   final String? playlistItemId;
 
   /// The entry as the server sent it.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a queue entry from already-parsed components.
   const JellyfinQueueItem({
     required this.itemId,
-    required this.raw,
+    this.raw,
     this.playlistItemId,
   });
 
@@ -180,7 +184,7 @@ final class JellyfinQueueItem {
       JellyfinQueueItem(
         itemId: asString(json['Id']) ?? '',
         playlistItemId: asString(json['PlaylistItemId']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -202,7 +206,9 @@ final class JellyfinSyncPlayGroup {
   final DateTime? lastUpdatedAt;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a group from already-parsed components.
   const JellyfinSyncPlayGroup({
@@ -210,7 +216,7 @@ final class JellyfinSyncPlayGroup {
     required this.name,
     required this.state,
     required this.participants,
-    required this.raw,
+    this.raw,
     this.lastUpdatedAt,
   });
 
@@ -226,6 +232,6 @@ final class JellyfinSyncPlayGroup {
               if (p != null) '$p',
         ],
         lastUpdatedAt: asUtcDateTime(json['LastUpdatedAt']),
-        raw: json,
+        raw: kept(json),
       );
 }

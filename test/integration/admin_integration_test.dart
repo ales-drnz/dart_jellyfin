@@ -18,6 +18,8 @@ import '_fixture.dart';
 /// [JellyfinBrandingApi], [JellyfinDashboardApi],
 /// [JellyfinApiKeyApi], [JellyfinNotificationsApi]).
 void main() {
+  setUpAll(() => JellyfinClient.keepRaw = true);
+
   group('Jellyfin admin APIs', () {
     late JellyfinClient jf;
 

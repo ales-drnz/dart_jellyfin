@@ -91,7 +91,8 @@ for (final ch in channels.items) {
 }
 
 final channel = await jellyfin.liveTv.channel(channelId: channelId);
-// channel?.raw['CurrentProgram'] holds what is on now.
+// With JellyfinClient.keepRaw on, channel?.raw?['CurrentProgram']
+// holds what is on now.
 ```
 
 The channels route has no search: filter the answer by name.

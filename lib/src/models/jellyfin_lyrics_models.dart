@@ -203,10 +203,12 @@ final class JellyfinLyrics {
   final JellyfinLyricMetadata? metadata;
 
   /// Untouched response body for fields not lifted above.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a lyrics payload from already-parsed components.
-  const JellyfinLyrics({required this.lines, required this.raw, this.metadata});
+  const JellyfinLyrics({required this.lines, this.raw, this.metadata});
 
   /// Decodes `{Lyrics: [...], Metadata: {...}}`. Tolerates missing or
   /// non-list `Lyrics`.
@@ -217,7 +219,7 @@ final class JellyfinLyrics {
       metadata: meta is Map<String, Object?>
           ? JellyfinLyricMetadata.fromJson(meta)
           : null,
-      raw: json,
+      raw: kept(json),
     );
   }
 
@@ -250,12 +252,14 @@ final class JellyfinRemoteLyric {
   final JellyfinLyrics? lyrics;
 
   /// The decoded body.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a remote lyric from already-parsed components.
   const JellyfinRemoteLyric({
     required this.id,
-    required this.raw,
+    this.raw,
     this.providerName,
     this.lyrics,
   });
@@ -269,7 +273,7 @@ final class JellyfinRemoteLyric {
       lyrics: lyrics is Map<String, Object?>
           ? JellyfinLyrics.fromJson(lyrics)
           : null,
-      raw: json,
+      raw: kept(json),
     );
   }
 }

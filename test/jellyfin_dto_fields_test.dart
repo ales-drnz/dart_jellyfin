@@ -340,6 +340,8 @@ const _authResultJson = r'''
 ''';
 
 void main() {
+  setUpAll(() => JellyfinClient.keepRaw = true);
+
   group('JellyfinItem.fromJson', () {
     test('parses a fully-populated audio item', () {
       final item = JellyfinItem.fromJson(
@@ -419,8 +421,8 @@ void main() {
       expect(item.isFavorite, isTrue);
 
       // Raw is preserved
-      expect(item.raw['Etag'], '8b04da9f04d4cd2e4760ab3efdd0c0a6');
-      expect(item.raw['CanDownload'], isTrue);
+      expect(item.raw!['Etag'], '8b04da9f04d4cd2e4760ab3efdd0c0a6');
+      expect(item.raw!['CanDownload'], isTrue);
     });
 
     test('handles a minimal item without crashing on missing fields', () {
@@ -553,7 +555,8 @@ void main() {
       expect(info.version, '10.11.9');
       expect(info.productName, 'Jellyfin Server');
       expect(info.operatingSystem, 'Linux');
-      expect(info.raw['LocalAddress'], 'http://127.0.0.1:18096');
+      expect(info.localAddress, 'http://127.0.0.1:18096');
+      expect(info.raw!['LocalAddress'], 'http://127.0.0.1:18096');
     });
   });
 
@@ -753,7 +756,7 @@ void main() {
       expect(r.serverId, 'server-1');
       expect(r.user.id, 'user-abc');
       expect(r.user.name, 'admin');
-      expect(r.user.raw['HasPassword'], isTrue);
+      expect(r.user.raw!['HasPassword'], isTrue);
     });
   });
 

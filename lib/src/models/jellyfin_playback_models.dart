@@ -29,12 +29,14 @@ final class JellyfinPlaybackInfo {
   final String? errorCode;
 
   /// Untouched response body for fields not lifted above.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a playback-info DTO from already-parsed components.
   const JellyfinPlaybackInfo({
     required this.mediaSources,
-    required this.raw,
+    this.raw,
     this.playSessionId,
     this.errorCode,
   });
@@ -48,7 +50,7 @@ final class JellyfinPlaybackInfo {
         ),
         playSessionId: asString(json['PlaySessionId']),
         errorCode: asString(json['ErrorCode']),
-        raw: json,
+        raw: kept(json),
       );
 }
 
@@ -221,7 +223,9 @@ final class JellyfinMediaSegment {
   final int? endTicks;
 
   /// Untouched response body for fields not lifted above.
-  final Map<String, Object?> raw;
+  ///
+  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  final Map<String, Object?>? raw;
 
   /// Builds a media segment from already-parsed components.
   const JellyfinMediaSegment({
@@ -230,7 +234,7 @@ final class JellyfinMediaSegment {
     this.type,
     this.startTicks,
     this.endTicks,
-    this.raw = const {},
+    this.raw,
   });
 
   /// Segment start as a [Duration], or `null` when [startTicks] is absent.
@@ -247,6 +251,6 @@ final class JellyfinMediaSegment {
         type: asString(json['Type']),
         startTicks: asInt(json['StartTicks']),
         endTicks: asInt(json['EndTicks']),
-        raw: json,
+        raw: kept(json),
       );
 }

@@ -144,10 +144,11 @@ void main() {
     final info = _event<JellyfinScheduledTasksInfoEvent>(
       'scheduled_tasks_info_running',
     );
-    final last = info.tasks
-        .firstWhere((t) => t.key == 'AudioNormalization')
-        .lastExecutionResult!
-        .raw;
+    final last = (info.raw['Data']! as List)
+        .cast<Map<String, Object?>>()
+        .firstWhere(
+          (t) => t['Key'] == 'AudioNormalization',
+        )['LastExecutionResult'];
     final e = JellyfinEvent.fromFrame({
       'MessageType': 'ScheduledTaskEnded',
       'Data': last,
