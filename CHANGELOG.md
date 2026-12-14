@@ -1,4 +1,4 @@
-## [0.4.4] - undated
+## [0.4.4] - 14-12-2026
 
 ### All platforms
 **Added**
