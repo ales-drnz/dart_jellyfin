@@ -127,7 +127,7 @@ void main() {
     });
 
     test(
-      'lyrics.forItem accepts a missing-lyrics response gracefully',
+      'audio.lyrics accepts a missing-lyrics response gracefully',
       () async {
         // Our seed uses ffmpeg-generated silence with no lyrics; the API
         // should return null (or an empty payload) rather than throw.

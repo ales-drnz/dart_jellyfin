@@ -354,20 +354,6 @@ class JellyfinLiveTvApi {
     listOf(JellyfinTunerHost.fromJson),
   );
 
-  /// `GET /LiveTv/Tuners/Discvover` — typo-variant of [discoverTuners]
-  /// preserved upstream. Behaves identically.
-  @Deprecated(
-    'Use discoverTuners(), which asks the route without the typo and '
-    'answers the same. To be removed in a later release.',
-  )
-  Future<List<JellyfinTunerHost>> discoverTunersAlt({
-    bool newDevicesOnly = false,
-  }) => _http.requestJson(
-    '/LiveTv/Tuners/Discvover',
-    queryParameters: {'newDevicesOnly': newDevicesOnly},
-    listOf(JellyfinTunerHost.fromJson),
-  );
-
   // ─── Admin: listings providers ────────────────────────────────────
 
   /// `POST /LiveTv/ListingProviders` — add an EPG listings provider.

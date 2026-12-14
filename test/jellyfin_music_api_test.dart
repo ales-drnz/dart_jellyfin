@@ -55,7 +55,7 @@ void main() {
       ],
     };
 
-    test('forItem keeps cues and metadata', () async {
+    test('audio.lyrics keeps cues and metadata', () async {
       adapter.respond = (_) => CannedResponse.json(payload);
       final lyrics = (await client.audio.lyrics(itemId: 't1'))!;
       expect(adapter.path, '/Audio/t1/Lyrics');

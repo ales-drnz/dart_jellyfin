@@ -16,11 +16,8 @@ import 'jellyfin_query_helpers.dart';
 /// `/Audio/.../Lyrics` and `/Providers/Lyrics/{id}` — lyric upload,
 /// removal, and remote (provider) search/download.
 ///
-/// Wraps the `Lyrics` OpenAPI tag (6 operations). The read-side
-/// `GET /Audio/{id}/Lyrics` is also available via
-/// [JellyfinAudioApi.lyrics] for callers that already work in the
-/// audio sub-API; this sub-API focuses on the write and remote
-/// operations.
+/// Wraps the write and remote operations of the `Lyrics` OpenAPI tag.
+/// The read, `GET /Audio/{id}/Lyrics`, is [JellyfinAudioApi.lyrics].
 ///
 /// {@category Search and lyrics}
 class JellyfinLyricsApi {
@@ -28,24 +25,6 @@ class JellyfinLyricsApi {
 
   /// Wraps a [JellyfinConnection]; obtain through [JellyfinClient].
   JellyfinLyricsApi(this._http);
-
-  /// `GET /Audio/{itemId}/Lyrics` — fetch the currently-stored lyrics
-  /// for a track. Mirror of [JellyfinAudioApi.lyrics] for
-  /// `lyrics`-only call sites.
-  ///
-  /// Returns `null` on 404, matching [JellyfinAudioApi.lyrics]: Jellyfin
-  /// answers 404 both for a track without lyrics and for an id that names
-  /// no item.
-  @Deprecated(
-    'Use audio.lyrics(itemId:), the same request. '
-    'To be removed in a later release.',
-  )
-  Future<JellyfinLyrics?> forItem({required String itemId}) async {
-    return _http.requestJsonOrNull(
-      '/Audio/$itemId/Lyrics',
-      objectOf(JellyfinLyrics.fromJson),
-    );
-  }
 
   /// `POST /Audio/{itemId}/Lyrics?fileName={name}` — upload a lyric
   /// file body (e.g. `.lrc`) and attach it to the track.

@@ -28,6 +28,8 @@ const Map<String, String> jellyfinOperationsLeftOut = {
   'GET /Startup/FirstUser': 'deprecated: startup.firstUser',
   // The answer of a wrapped route.
   'POST /LiveTv/Programs': 'liveTv.programs sends the GET form',
+  'GET /LiveTv/Tuners/Discvover':
+      'the misspelt twin of /Discover: liveTv.discoverTuners',
   // Not wrapped yet.
   'GET /LiveTv/Timers/{timerId}': 'not wrapped: one timer',
   'POST /LiveTv/Timers/{timerId}': 'not wrapped: update a timer',
