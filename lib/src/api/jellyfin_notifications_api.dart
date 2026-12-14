@@ -15,6 +15,8 @@ import '../jellyfin_connection.dart';
 import '../jellyfin_error_type.dart';
 import '../jellyfin_events.dart';
 import '../jellyfin_exception.dart';
+import '../notifications/ws_connect_io.dart'
+    if (dart.library.js_interop) '../notifications/ws_connect_web.dart';
 
 /// `/socket` — server-push notifications stream.
 ///
@@ -56,7 +58,7 @@ import '../jellyfin_exception.dart';
 /// {@category Events and downloads}
 class JellyfinNotificationsApi {
   final JellyfinConnection _http;
-  final WebSocketChannel Function(Uri uri) _open;
+  final WebSocketChannel Function(Uri uri, Duration connectTimeout) _open;
 
   /// The open socket, or `null`.
   _Socket? _socket;
@@ -71,7 +73,10 @@ class JellyfinNotificationsApi {
   JellyfinNotificationsApi(
     this._http, {
     @visibleForTesting WebSocketChannel Function(Uri uri)? connector,
-  }) : _open = connector ?? WebSocketChannel.connect;
+  }) : _open = connector == null
+           ? ((uri, timeout) =>
+                 connectNotificationsSocket(uri, connectTimeout: timeout))
+           : ((uri, _) => connector(uri));
 
   /// True while a socket is open.
   bool get isConnected => _socket != null;
@@ -138,7 +143,7 @@ class JellyfinNotificationsApi {
     _connecting = true;
     WebSocketChannel? channel;
     try {
-      channel = _open(Uri.parse(wsUrl));
+      channel = _open(Uri.parse(wsUrl), connectTimeout);
       await channel.ready.timeout(connectTimeout);
     } catch (e, st) {
       // A channel that never opened still holds a socket attempt.
