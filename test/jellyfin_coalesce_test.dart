@@ -285,4 +285,39 @@ void main() {
     expect((await a).id, 's');
     expect((await b).id, 's');
   });
+
+  test(
+    'a GET sent alone keeps later GETs from joining one from before it',
+    () async {
+      final c = connect();
+      final before = c.request<Object?>('/a');
+      await settle();
+      final alone = c.request<Object?>('/b', coalesce: false);
+      await settle();
+      final after = c.request<Object?>('/a');
+      await settle();
+      // before, the GET sent alone, the GET after it.
+      expect(gate.held, hasLength(3));
+      gate.held[0].answer('old');
+      gate.held[1].answer(null);
+      gate.held[2].answer('new');
+      expect((await before).data, 'old');
+      await alone;
+      expect((await after).data, 'new');
+    },
+  );
+
+  test('the client\'s request() takes coalesce: false', () async {
+    final client = JellyfinClient(credentials: _credentials, httpClient: gate)
+      ..connect('http://server.test')
+      ..setSession(token: 't', userId: 'u');
+    addTearDown(client.close);
+    unawaited(client.request<Object?>('/a'));
+    unawaited(client.request<Object?>('/a', coalesce: false));
+    await settle();
+    expect(gate.held, hasLength(2));
+    for (final h in gate.held) {
+      h.answer(null);
+    }
+  });
 }

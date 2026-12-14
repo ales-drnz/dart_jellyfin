@@ -96,8 +96,9 @@ class JellyfinClient {
   /// The typed fields cover what an app reads; `raw` is for a field the
   /// models do not lift yet, or for looking at an answer while debugging.
   /// Keeping it costs memory: a page of [JellyfinItem] holds the whole decoded
-  /// body beside its typed fields, about ten times what the fields alone
-  /// take. Turn it on before the request whose models you want it on.
+  /// body beside its typed fields, about thirteen times what the fields alone
+  /// take. Turn it on before the request whose models you want it on, and
+  /// change it between requests, not while one is in flight.
   ///
   /// It applies to every client on this isolate, and to the background
   /// isolate a large answer is parsed on. Events keep `raw` whatever it
@@ -429,6 +430,12 @@ class JellyfinClient {
   ///
   /// The body is decoded per [responseType] (JSON by default). A `List`
   /// in [queryParameters] repeats the key once per element.
+  ///
+  /// A GET joins an identical one in flight unless [coalesce] is `false`
+  /// (or the client was built with `coalesceGets: false`). Pass `false`
+  /// for a GET that changes state on the server, or whose answer is good
+  /// for one use only: it is sent alone, and a GET asked for after it
+  /// does not join one from before it.
   Future<JellyfinResponse<T>> request<T>(
     String path, {
     String method = 'GET',
@@ -438,6 +445,7 @@ class JellyfinClient {
     bool absoluteUrl = false,
     JellyfinResponseType? responseType,
     JellyfinCancelToken? cancelToken,
+    bool coalesce = true,
   }) => _http.request<T>(
     path,
     method: method,
@@ -447,6 +455,7 @@ class JellyfinClient {
     absoluteUrl: absoluteUrl,
     responseType: responseType,
     cancelToken: cancelToken,
+    coalesce: coalesce,
   );
 
   /// Convenience for byte GETs (artwork, small files). The whole body is

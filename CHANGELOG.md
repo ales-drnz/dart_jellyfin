@@ -2,14 +2,14 @@
 
 ### All platforms
 **Breaking**
-- A model's `raw` is a `Map<String, Object?>?` and is `null` unless `JellyfinClient.keepRaw` is on. 50 held pages of 1000 tracks took 772 MB with the map and take 58 MB without it. Code that reads `raw` fails to compile until it handles `null`. `JellyfinServerConfiguration`, `JellyfinRemoteSearchResult`, `JellyfinUser` and `JellyfinSeriesTimer` keep a non-null `raw`, because that map is what you edit or send back. `keepRaw` counts as it was when the request started. Events keep their frame.
+- A model's `raw` is a `Map<String, Object?>?` and is `null` unless `JellyfinClient.keepRaw` is on. 50 held pages of 1000 tracks took 772 MB with the map and take 58 MB without it. Code that reads `raw` fails to compile until it handles `null`. `JellyfinServerConfiguration`, `JellyfinRemoteSearchResult`, `JellyfinUser` and `JellyfinSeriesTimer` keep a non-null `raw`, because that map is what you edit or send back. Change `keepRaw` between requests, not while one is in flight. Events keep their frame.
 - `JellyfinUserData.toJson()` writes over `raw` only when `raw` was kept, so without `keepRaw` it sends the typed fields alone.
 - `lyrics.forItem()` and `liveTv.discoverTunersAlt()`, deprecated in 0.4.2, are gone: `audio.lyrics()` and `liveTv.discoverTuners()` send the same requests.
 - A GET sent while the same GET is in flight waits for that one's answer instead of going out again (see Added). A test that counts requests to a fake server sees one where it saw two.
 
 **Added**
 - `JellyfinClient.keepRaw`: whether models keep the JSON they were read from, for every client on the isolate. It reaches the background isolate a large answer is parsed on.
-- `JellyfinClient(coalesceGets:)`, on by default: concurrent callers of one GET, with the same URL, headers and token, share a single request. Each caller gets its own copy of the answer. Cancelling one caller leaves the others waiting, and the request is aborted only when every caller has cancelled. A write (`POST`, `PUT`, `DELETE`) sends what follows it alone, so a read after a write never gets an answer from before it. `false` sends every GET on its own. `request()` and `requestJson()` take `coalesce: false` for a single GET.
+- `JellyfinClient(coalesceGets:)`, on by default: concurrent callers of one GET, with the same URL, headers and token, share a single request. Each caller gets its own copy of the answer. Cancelling one caller leaves the others waiting, and the request is aborted only when every caller has cancelled. A write (`POST`, `PUT`, `DELETE`) sends what follows it alone, so a read after a write never gets an answer from before it. `false` sends every GET on its own. `request(coalesce: false)` sends one GET alone, for a GET that changes state on the server or whose answer is good once: like a write, it keeps a GET asked for after it from joining one from before it.
 - `JellyfinSystemInfo.localAddress` and `startupWizardCompleted`.
 - `JellyfinMediaSource.requiresOpening`, `openToken` and `liveStreamId`, for opening a live stream.
 
