@@ -1,481 +1,260 @@
 # Migrating to 0.5.0
 
-0.5.0 turns `raw` off by default, removes what 0.4 deprecated, and
-sends identical GETs in flight once. Most apps change only their reads
-of `raw`.
+You need to change your code if it reads `raw`, or if it still calls a method that 0.4 marked as deprecated. The analyzer points out both.
 
-## `raw` is off by default
+## Turn on raw if you use it
 
-`raw` is `Map<String, Object?>?` on every model, and `null` unless
-`JellyfinClient.keepRaw` is on. The analyzer flags every read left. Read the
-typed field where there is one; otherwise turn the map on before the
-requests whose models need it, and leave the switch alone while one is
-in flight:
+Every model had a `raw` map with the whole JSON the server sent. It took most of the memory of a large library, so it is now `null` unless you ask for it. First see if the value you need has a field of its own. If it does not, turn `raw` on when your app starts:
 
 ```dart
 JellyfinClient.keepRaw = true;
 ```
 
-| 0.4.4 | 0.5.0 |
-| --- | --- |
-| `item.raw['Field']` | `item.raw?['Field']`, with `keepRaw` on |
-| `expect(model.raw, …)` in a test | `JellyfinClient.keepRaw = true` in `setUpAll` |
-| `JellyfinItem(…, raw: {})` | leave `raw` out |
-| `publicInfo.raw['StartupWizardCompleted']`, `['LocalAddress']` | `startupWizardCompleted`, `localAddress` |
-| `source.raw['RequiresOpening']`, `['OpenToken']`, `['LiveStreamId']` | `requiresOpening`, `openToken`, `liveStreamId` |
-
-The switch covers every client on the isolate and the background
-isolate a large page is parsed on, and `fromJson()` follows it too.
-The events, `JellyfinServerConfiguration`,
-`JellyfinRemoteSearchResult`, `JellyfinUser` and `JellyfinSeriesTimer`,
-whose map you edit or send back, keep `raw` either way.
-
-`JellyfinUserData.toJson()` without a kept `raw` sends the typed fields
-alone, and `JellyfinItem.withUserData()` no longer needs `raw`.
-
-## The deprecated members are gone
-
-| 0.4.x | 0.5.0 |
-| --- | --- |
-| `jf.lyrics.forItem(itemId: id)` | `jf.audio.lyrics(itemId: id)` |
-| `jf.liveTv.discoverTunersAlt()` | `jf.liveTv.discoverTuners()` |
-
-## Identical GETs share one request
-
-A GET asked for while the same GET is in flight, with the same URL,
-headers and token, waits for that answer; each caller gets its own
-copy, and cancelling one leaves the others waiting. A GET after a write
-never joins one from before it. An app sees fewer requests; a test that
-counts them on a fake server sees one where it saw two.
-
-Pass `coalesce: false` for a GET that changes state on the server: it
-goes alone, and like a write, the GETs after it do not join one from
-before it. Or turn joining off for the whole client:
+Then allow for `null` where you read it:
 
 ```dart
-final jf = JellyfinClient(credentials: credentials, coalesceGets: false);
-await jf.request<Map<String, Object?>>('/path', coalesce: false);
+item.raw['CustomRating']  // before
+item.raw?['CustomRating'] // after
+```
+
+Some fields that people read from `raw` now have a name of their own: `localAddress` and `startupWizardCompleted` on `JellyfinSystemInfo`, and `requiresOpening`, `openToken` and `liveStreamId` on `JellyfinMediaSource`.
+
+The events, and a few models that you edit and send back to the server, keep `raw` in any case.
+
+## Replace the methods that are gone
+
+| Before | Now |
+| :--- | :--- |
+| `jellyfin.lyrics.forItem(itemId: id)` | `jellyfin.audio.lyrics(itemId: id)` |
+| `jellyfin.liveTv.discoverTunersAlt()` | `jellyfin.liveTv.discoverTuners()` |
+
+## What behaves differently
+
+When two parts of your app ask for the same thing at the same time, the client sends one request and gives both the answer. You will only notice in tests that count requests. To send each one:
+
+```dart
+JellyfinClient(credentials: credentials, coalesceGets: false);
 ```
 
 # Migrating to 0.4.2
 
-0.4.2 removes and renames nothing: code written for 0.4.1 compiles as it
-is. It fixes defects, and some of the fixes change what a call does. Check
-the ones below against your code.
+Your code keeps building, unless a test has a class that implements `JellyfinNotificationsApi`. You need to act if your app catches the errors of a missing item or a missing user, or if it sends the token to other servers.
 
-## Calls that now throw
+## Check for null instead of catching notFound
 
-| Call | 0.4.1 | 0.4.2 |
-| --- | --- | --- |
-| `items.downloadUrl()`, `items.fileUrl()`, `plugins.imageUrl()`, `videos.attachmentUrl()` before `connect()` or `setSession()` | answered `null/…?ApiKey=` | throw a `state` error, as the other URL builders do |
-| `JellyfinClient(baseUrl: …)` and `connect()` with a URL that is not `http://` or `https://` with a host | failed at the first request | throw a `state` error at once |
-| `notifications.connect()` while another `connect()` is still opening | opened a second socket | throws a `state` error |
-| `notifications.connect()` to a server that never ends the handshake | waited for ever | throws a `timeout` error after `connectTimeout` (15 seconds) |
-| `user.authenticateWithQuickConnect()` answered without an `AccessToken` | returned an empty token | throws an `auth` error |
-| `playlists.create()`, `user.create()`, `user.currentUser()`, `quickConnect.initiate()` answered without the id | returned a model with an empty id | throw a `parse` error |
-
-## Calls that no longer throw
-
-| Call | 0.4.1 | 0.4.2 |
-| --- | --- | --- |
-| `playlists.byId()`, `liveTv.channel()`, `recording()`, `program()`, `scheduledTasks.byId()`, `devices.info()`, `syncPlay.group()`, `lyrics.previewRemote()` for an id the server does not know | threw a `notFound` error | answer `null`, as `items.byId()` does |
-| `items.list()`, `count()`, `byId()`, `resume()`, `root()`, `intros()`, `localTrailers()`, `specialFeatures()`, `latest()`, `library.userViews()`, `playlists.create()`, `items()`, `addItems()`, `audio.universalStreamUrl()` without a session user | threw a `state` error | leave `userId` out: the server acts for the token's user |
-
-Code that caught `isNotFound` around one of the first group now gets
-`null` instead; a `try`/`catch` kept around it still compiles and no
-longer runs. Code that relied on the `state` error to notice a missing
-sign-in should check `jf.isAuthenticated` itself: without a token the
-server answers `401`, an `auth` error.
-
-## Deprecated
-
-| 0.4.1 | 0.4.2 |
-| --- | --- |
-| `jf.lyrics.forItem(itemId: id)` | `jf.audio.lyrics(itemId: id)`: the same request |
-| `jf.liveTv.discoverTunersAlt()` | `jf.liveTv.discoverTuners()` |
-
-Both still work.
-
-## The token and other hosts
-
-`request()`, `requestBytes()`, `requestStream()` and `downloadToFile()`
-send the session token only to the connected server, its host and port.
-A full URL to another host — artwork on a CDN, a metadata provider — is
-requested without the `Authorization` header. If such a request must
-carry it, name it yourself:
+`items.byId()` has always answered `null` for an id that the server does not know. Now the other calls that read one thing do the same: `playlists.byId()`, `liveTv.channel()`, `recording()` and `program()`, `scheduledTasks.byId()`, `devices.info()`, `syncPlay.group()` and `lyrics.previewRemote()`.
 
 ```dart
-await jf.requestBytes(
+// before
+try {
+  show(await jellyfin.playlists.byId(playlistId: id));
+} on JellyfinException catch (error) {
+  if (error.isNotFound) showMessage('This playlist is gone');
+}
+
+// after
+final playlist = await jellyfin.playlists.byId(playlistId: id);
+if (playlist == null) showMessage('This playlist is gone');
+```
+
+## Check that the user is signed in
+
+Without a user, calls such as `items.list()`, `library.userViews()` and `playlists.create()` threw a `state` error. Now the server uses the owner of the token, and answers with an `auth` error if there is no token. If you relied on the old error, check `jellyfin.isAuthenticated` first.
+
+## Send the token to other servers yourself
+
+The token goes only to the server you are connected to. If you request a full URL on another host and it needs the token, add the header:
+
+```dart
+await jellyfin.request<Uint8List>(
   'https://other.example.com/file',
+  absoluteUrl: true,
+  responseType: JellyfinResponseType.bytes,
   extraHeaders: {'Authorization': myHeader},
 );
 ```
 
-`JellyfinException.path` and `message` read `REDACTED` where a URL had
-the value of `ApiKey` or `api_key`. Code that parsed the token back out
-of an exception no longer finds it; `body` and `cause` are unchanged.
+## What behaves differently
 
-## Values that changed
+- **Errors come sooner.** `items.downloadUrl()`, `items.fileUrl()`, `plugins.imageUrl()` and `videos.attachmentUrl()` throw a `state` error before you are connected, instead of giving a URL that cannot work. `connect()` does the same for a URL without `http://` or `https://`.
+- **Answers without an id or a token are errors.** This concerns `playlists.create()`, `user.create()`, `user.currentUser()` and Quick Connect.
+- **`notifications.connect()` gives up after 15 seconds.** Set `connectTimeout` for a slower server. A second `connect()` while the first is still opening throws a `state` error.
+- **`userData.update()` without data changes nothing.** To clear the favourite and the played mark, call `unmarkFavorite()` and `markUnplayed()`.
+- **`search.hints()` uses the signed-in user**, so it searches that user's libraries.
+- **`JellyfinClient.close()` also closes the notifications.**
+- **Error messages show `REDACTED`** in place of the token of a signed URL.
+- **Names in a URL are encoded for you.** Do not encode a font, a language or a plugin version before you pass it.
 
-- `userData.update(itemId: id)` with neither `userData` nor `raw` sends
-  an empty document. In 0.4.1 it sent `IsFavorite: false` and
-  `Played: false`: if you relied on it to clear them, pass a
-  `JellyfinUserData` that says so, or call `unmarkFavorite()` and
-  `markUnplayed()`.
-- `search.hints()` sends the session user when `userId` is not passed,
-  so the hints are those of the user's libraries.
-- A date the server never set comes as `null`, not as year 1:
-  `JellyfinSession.lastPlaybackCheckIn` is the one seen.
-- A model field typed as text is `null` when the server sent a JSON
-  object or array there; it was the value's `toString()`.
-- `JellyfinClient.close()` also closes the notifications socket.
-  `clearSession()` and `disconnect()` still leave it open.
-- A signed URL percent-encodes its token, and the calls that put a name
-  in the path — a font, a subtitle language, a session command, an API
-  key, a plugin version — encode it as one segment. Do not encode these
-  values before passing them.
-
-## Fakes and tests
-
-- The sub-API fields of `JellyfinClient` (`jf.items`, `jf.playlists`, …)
-  have no setter any more. A fake that implements `JellyfinClient` is not
-  affected.
-- `JellyfinNotificationsApi.connect()` has a new named parameter,
-  `connectTimeout`: a fake that implements the class must add it to its
-  own `connect()`, or it no longer compiles. Nothing else in 0.4.2 asks
-  a fake for a change.
-- `JellyfinUnknownEvent` has a new field, `isMalformed`, `false` unless
-  its constructor is told otherwise.
-- The integration suites run with `dart test -P integration
-  test/integration`. With a preset, `--tags integration` does not narrow
-  the run.
+If your tests have a class that implements `JellyfinNotificationsApi`, add `connectTimeout` to its `connect()`.
 
 # Migrating to 0.4.0
 
-0.4.0 targets Jellyfin 12.4 and needs a server from 12.0 on and Dart
-3.10. It removes every member deprecated in 0.3, moves `artists` to the
-people routes, and returns typed models where 0.3 returned maps. The
-analyzer names every call to change.
+You need Dart 3.10 and a Jellyfin server from 12.0 on. You need to change your code if it lists artists, reads answers that were maps, or uses something that 0.3 marked as deprecated. The analyzer points out most of it, but not that artists have new ids.
 
-## Dart and the server
+## Replace what is gone
 
-| 0.3.x | 0.4.0 |
-| --- | --- |
-| Dart `^3.5.0` | Dart `^3.10.0` |
-| Jellyfin 12.2 targeted | Jellyfin 12.4 targeted, 12.0 or later required |
-
-Use a server from 12.0 on: 12.0 fixed security advisories, disables the
-legacy authorization by default, and removed the `/emby` and
-`/mediabrowser` prefixes. The package sends only the `MediaBrowser`
-header and never used the prefixes.
-
-## Removed members
-
-| 0.3.x | 0.4.0 |
-| --- | --- |
-| `jf.musicGenres.list(parentId: music)` | `jf.genres.list(parentId: music)`: the same ids |
-| `jf.musicGenres.byName(name: n)` | `jf.genres.musicGenre(name: n, parentId: music)` |
-| `jf.trailers.list(…)` | `jf.items.list(includeItemTypes: [JellyfinItemKind.trailer], …)` |
-| `jf.tmdb.clientConfiguration()` | gone, with no replacement; `jf.request('/Tmdb/ClientConfiguration')` while 12.x serves it |
-| `instantMix.fromMusicGenre(name: n)`, `fromMusicGenreById(genreId: id)` | `instantMix.fromItem(itemId: id)` with the `MusicGenre` id |
-| `instantMix.fromArtistByName(name: n)` | `instantMix.fromArtist(artistId: id)` with the `MusicArtist` id |
-| `startup.configuration()`, `updateInitialConfiguration()`, `setRemoteAccess()` | `configuration.get()`, `update()`, `updateNamed(key: 'network', body: …)`; during the wizard, `jf.request('/Startup/Configuration', method: 'POST', data: …)` |
+| Before | Now |
+| :--- | :--- |
+| `musicGenres.list(parentId: id)` | `genres.list(parentId: id)` |
+| `musicGenres.byName(name: name)` | `genres.musicGenre(name: name, parentId: id)` |
+| `trailers.list()` | `items.list(includeItemTypes: [JellyfinItemKind.trailer])` |
+| `tmdb.clientConfiguration()` | `request('/Tmdb/ClientConfiguration')`, while the server still has it |
+| `instantMix.fromMusicGenre()`, `fromMusicGenreById()` | `instantMix.fromItem(itemId: genreId)` |
+| `instantMix.fromArtistByName()` | `instantMix.fromArtist(artistId: artistId)` |
+| `startup.configuration()` | `configuration.get()` |
+| `startup.updateInitialConfiguration()` | `configuration.update()` |
+| `startup.setRemoteAccess()` | `configuration.updateNamed(key: 'network', ...)` |
 | `startup.firstUserAlt()` | `startup.firstUser()` |
-| `liveTv.recordingGroups()`, `recordingsSeries()` | `liveTv.recordingFolders()`, `recordings()` |
+| `liveTv.recordingGroups()` | `liveTv.recordingFolders()` |
+| `liveTv.recordingsSeries()` | `liveTv.recordings()` |
 | `hls.stopEncoding()` | `playback.stopped()` |
 | `audio.lyricsRaw(itemId: id)` | `(await audio.lyrics(itemId: id))?.toLrc(enhanced: true)` |
-| `e.isRetriable`, `type.isRetriable` | `e.isNetworkFailure`, or `e.isTransient` to include 5xx and 429 |
-| `user.hasPassword`, `hasConfiguredPassword`, `hasConfiguredEasyPassword` | gone: Jellyfin 12 made them meaningless; `user.raw['HasPassword']` |
+| `error.isRetriable` | `error.isNetworkFailure`, or `error.isTransient` to include a busy server |
+| `user.hasPassword`, `hasConfiguredPassword`, `hasConfiguredEasyPassword` | Nothing: Jellyfin 12 no longer fills them |
 
-## Removed parameters
+During the setup wizard of a server, use `request('/Startup/Configuration', method: 'POST', data: ...)` in place of the `startup` methods.
 
-Each was ignored by the server, so removing it changes no request.
+These parameters are gone too. The server ignored most of them:
 
-| 0.3.x | 0.4.0 |
-| --- | --- |
-| `liveTv.channels(searchTerm: q)` | filter the answer by name |
-| `tvShows.nextUp(disableFirstEpisode: …)` | drop it |
-| `videos.streamUrl(maxStreamingBitrate: b)`, `hls.videoMasterUrl()`, `videoVariantUrl()`, `videoLiveUrl()` with it | `videoBitRate:` and `audioBitRate:` |
-| `subtitles.streamWithTicksUrl(segmentLength: n)` | `endPositionTicks:` |
-| `playback.start(playMethod: 'Transcode')` | `playback.start(method: JellyfinPlayMethod.transcode)` |
-| `playback.progress(playbackOrder: 'Shuffle', repeatMode: 'RepeatAll')` | `playback.progress(order: JellyfinPlaybackOrder.shuffle, repeat: JellyfinRepeatMode.all)` |
+| Before | Now |
+| :--- | :--- |
+| `liveTv.channels(searchTerm:)` | Filter the list by name |
+| `tvShows.nextUp(disableFirstEpisode:)` | Leave it out |
+| `maxStreamingBitrate:` in `videos.streamUrl()` and the video URLs of `hls` | `videoBitRate:` and `audioBitRate:` |
+| `subtitles.streamWithTicksUrl(segmentLength:)` | `endPositionTicks:` |
+| `playMethod: 'Transcode'` | `method: JellyfinPlayMethod.transcode` |
+| `playbackOrder: 'Shuffle'` | `order: JellyfinPlaybackOrder.shuffle` |
+| `repeatMode: 'RepeatAll'` | `repeat: JellyfinRepeatMode.all` |
 
-## Artists are people
+## Check where you list artists
 
-Jellyfin 12 stores music artists as people and marks `/Artists`,
-`/Artists/AlbumArtists` and `/Artists/{name}` obsolete, naming
-`/Persons` as their successor. `artists` now asks `/Persons`, as Jellyfin
-Web 12 does.
+Jellyfin 12 stores artists as people, so `artists.list()`, `albumArtists()` and `byName()` now return items of the type `Person`, with ids of their own. You can filter `items.list()` with these ids. But they give an empty instant mix, they have no MusicBrainz id, and they do not carry the favourites marked before.
 
-| 0.3.x | 0.4.0 |
-| --- | --- |
-| `artists.list()` → `/Artists` | `/Persons?personTypes=Artist` |
-| `artists.albumArtists()` → `/Artists/AlbumArtists` | `/Persons?personTypes=AlbumArtist` |
-| `artists.byName(name: n)` → `/Artists/{name}` | `/Persons?personTypes=Artist,AlbumArtist&searchTerm=n`, then `/Persons/{name}`: `null` unless an artist has that name, ignoring case |
-| `sortBy:`, `descending:`, `genres:`, `genreIds:`, `tags:`, `officialRatings:`, `years:`, `mediaTypes:`, `minCommunityRating:`, `includeItemTypes:`, `excludeItemTypes:` | gone: `/Persons` has none of them |
-| | `nameStartsWith:`, `nameStartsWithOrGreater:`, `nameLessThan:`, `enableImages:` |
+The two lists also lost `sortBy`, `descending`, `genres`, `genreIds`, `tags`, `officialRatings`, `years`, `mediaTypes`, `minCommunityRating`, `includeItemTypes` and `excludeItemTypes`.
 
-The answers are `Person` items, with ids of their own. A person id filters
-`items.list(artistIds:)` and `albumArtistIds:` like an artist id, and
-scoped by `parentId` the lists match what `/Artists` answered. But a
-person id seeds an empty instant mix and carries no MusicBrainz id. For
-an instant mix, a sorted list or provider ids, use the `MusicArtist`
-item:
+If you need any of this, use `musicArtists()`, added in 0.4.1. It returns the same artists as before, with their old ids:
 
 ```dart
-// From a track.
-final artistId = track.artistItems.first.id;
-
-// Or by listing them. From 0.4.1, artists.musicArtists() lists the
-// MusicArtist items of one library, sorted and filtered:
-final musicArtists = await jf.artists.musicArtists(
+final artists = await jellyfin.artists.musicArtists(
   parentId: musicLibraryId,
   sortBy: const [JellyfinSortField.sortName],
 );
-final mix = await jf.instantMix.fromArtist(artistId: musicArtists.items.first.id);
+final favourites = await jellyfin.artists.musicArtists(isFavorite: true);
 ```
 
-`items.list(includeItemTypes: const [JellyfinItemKind.musicArtist])` lists
-them too, but ignores `parentId`: it answers the artists of every
-library.
+Artist ids that your app has stored are of this kind, and keep working with `items.list()` and `instantMix`.
 
-An artist id stored by 0.3 is a `MusicArtist` id and keeps working with
-`items.list()` and `instantMix`.
+## Read models instead of maps
 
-### Favourites and user data
-
-Favourites, play counts and images belong to an item id, and a person's
-id is not its `MusicArtist` id. So:
-
-* `artists.list(isFavorite: true)` and `filters:` read the person's user
-  data. An artist marked favourite in 0.3 was marked on its `MusicArtist`
-  id, and drops out of these lists.
-* `userData.setFavorite()` and `images.url()` with a person id act on the
-  person, not on the `MusicArtist`.
-* `item.type` is `'Person'`, not `'MusicArtist'`.
-
-To keep 0.3 favourites, either list them from the `MusicArtist` items:
+67 methods that returned maps now return models: those for live TV, plugins, packages, backups, storage, logs, localization, server configuration, remote images and subtitles, and accounts. Replace the key with the field:
 
 ```dart
-final favourites = await jf.items.list(
-  includeItemTypes: const [JellyfinItemKind.musicArtist],
-  isFavorite: true,
-);
+final name = plugins.first['Name']; // before
+final name = plugins.first.name;    // after
 ```
 
-or move each one to its person, matched by name:
+For a value without a field, read `raw`. From 0.5.0 you have to turn it on. A few methods need more:
+
+| Method | What it returns now |
+| :--- | :--- |
+| `liveTv.timers()`, `seriesTimers()`, `videos.additionalParts()` | A `JellyfinQueryResult`: go through its `.items` |
+| `itemLookup.searchMovies()` and the other searches | Models: pass `result.raw` to `applySearchResult()` |
+| `subtitles.getRemote()` | The text of the subtitles |
+| `playlists.userAccess()` | A model, or `null` |
+
+`configuration.getNamed()`, `plugins.configuration()` and `liveTv.schedulesDirectCountries()` still return maps.
+
+## Add cases for the new events
+
+`JellyfinEvent` is sealed and has 11 new events, for SyncPlay, users, plugins, timers, server restarts and the activity log. A `switch` over it needs a case for each, or a `_` case. They used to arrive as `JellyfinUnknownEvent`, so replace the code that looked for them by name:
 
 ```dart
-for (final old in favourites.items) {
-  final person = await jf.artists.byName(name: old.name);
-  if (person == null) continue;
-  await jf.userData.setFavorite(itemId: person.id, isFavorite: true);
-}
+case JellyfinUnknownEvent(messageType: 'UserUpdated'): // before
+case JellyfinUserUpdatedEvent():                       // after
 ```
 
-## Typed answers
+## What behaves differently
 
-These return typed answers instead of maps. Each model keeps the server's
-map in `raw`, so `x['Name']` becomes `x.name`, or `x.raw['Name']` for a
-field the model does not lift. `subtitles.getRemote()` is the exception:
-it returns the subtitle text.
+- An answer of the wrong shape throws a `parse` error, and so does `collection.create()` without an id.
+- `images.url()` throws an `ArgumentError` for a `percentPlayed` that is not finite.
 
-| Method | 0.4.0 |
-| --- | --- |
-| `apiKey.list()` | `List<JellyfinApiKey>` |
-| `backup.list()`, `create()`, `manifest()` | `List<JellyfinBackupManifest>`, `JellyfinBackupManifest` |
-| `branding.configuration()` | `JellyfinBrandingOptions` |
-| `channels.features()`, `allFeatures()` | `JellyfinChannelFeatures`, a list of them |
-| `collection.create()` | `JellyfinCollectionCreationResult`: `created['Id']` becomes `created.id` |
-| `configuration.get()`, `defaultMetadataOptions()` | `JellyfinServerConfiguration`, `JellyfinMetadataOptions` |
-| `dashboard.configurationPages()` | `List<JellyfinConfigurationPage>` |
-| `devices.options()` | `JellyfinDeviceOptions` |
-| `environment.directoryContents()`, `drives()`, `defaultDirectoryBrowser()` | `List<JellyfinFileSystemEntry>`, `JellyfinDefaultDirectoryBrowser` |
-| `itemLookup.externalIdInfos()` | `List<JellyfinExternalIdInfo>` |
-| `itemLookup.searchMovies()` and the other eight `search…()` | `List<JellyfinRemoteSearchResult>`; pass `result.raw` to `applySearchResult()` |
-| `items.metadataEditorInfo()` | `JellyfinMetadataEditorInfo` |
-| `library.themeMedia()`, `availableOptions()` | `JellyfinThemeMedia`, `JellyfinLibraryAvailableOptions` |
-| `libraryStructure.list()` | `List<JellyfinVirtualFolder>` |
-| `liveTv.timers()`, `seriesTimers()` | `JellyfinQueryResult<JellyfinTimer>`, `JellyfinQueryResult<JellyfinSeriesTimer>` |
-| `liveTv.info()`, `guideInfo()` | `JellyfinLiveTvInfo`, `JellyfinGuideInfo` |
-| `liveTv.channelMappingOptions()`, `setChannelMapping()` | `JellyfinChannelMappingOptions`, `JellyfinTunerChannelMapping` |
-| `liveTv.addTunerHost()`, `discoverTuners()`, `discoverTunersAlt()` | `JellyfinTunerHost`, a list of them |
-| `liveTv.tunerHostTypes()`, `lineups()` | `List<JellyfinNameIdPair>` |
-| `liveTv.addListingProvider()`, `defaultListingProvider()` | `JellyfinListingsProvider` |
-| `liveTv.defaultTimer()` | `JellyfinSeriesTimer` |
-| `localization.countries()`, `cultures()`, `parentalRatings()` | `List<JellyfinCountry>`, `List<JellyfinCulture>`, `List<JellyfinParentalRating>` |
-| `localization.options()` | `List<JellyfinNameValuePair>` |
-| `packages.list()`, `byName()`, `repositories()` | `List<JellyfinPackageInfo>`, `JellyfinPackageInfo`, `List<JellyfinRepository>` |
-| `playlists.userAccess()` | `JellyfinPlaylistUserPermission?` |
-| `plugins.list()`, `manifest()` | `List<JellyfinPluginInfo>`, `JellyfinPluginManifest` |
-| `remoteImage.list()`, `providers()` | `JellyfinRemoteImageResult`, `List<JellyfinImageProviderInfo>` |
-| `startup.firstUser()` | `JellyfinStartupUser` |
-| `subtitles.searchRemote()`, `fallbackFonts()` | `List<JellyfinRemoteSubtitle>`, `List<JellyfinServerFile>` |
-| `subtitles.getRemote()` | `String?`: the subtitle text, not JSON |
-| `system.storage()`, `logs()` | `JellyfinSystemStorage`, `List<JellyfinServerFile>` |
-| `user.forgotPassword()`, `forgotPasswordPin()` | `JellyfinForgotPasswordResult`, `JellyfinPinRedeemResult` |
-| `user.authProviders()`, `passwordResetProviders()` | `List<JellyfinNameIdPair>` |
-| `userViews.groupingOptions()` | `List<JellyfinNameIdPair>` |
-| `videos.additionalParts()` | `JellyfinQueryResult<JellyfinItem>`: iterate `.items` |
-
-`configuration.getNamed()`, `plugins.configuration()` and
-`liveTv.schedulesDirectCountries()` still return maps: each answers a
-document whose shape depends on the key, the plugin or the provider.
-
-A single-object answer of the wrong shape now throws a `parse` error, as
-the lists already did. An empty answer is the model's defaults, except
-for `collection.create()`: an answer without an id throws a `parse`
-error.
-
-## Events and other changes
-
-- Frames that 0.3 surfaced as `JellyfinUnknownEvent` have their own
-  types: `SyncPlayCommand`, `SyncPlayGroupUpdate`, `UserUpdated`,
-  `UserDeleted`, `RestartRequired`, `ServerRestarting`,
-  `ServerShuttingDown`, the four timer frames, the five plugin frames and
-  `ActivityLogEntry`. A `switch` that matched them as
-  `JellyfinUnknownEvent(messageType: 'UserUpdated')` matches
-  `JellyfinUserUpdatedEvent()` instead.
-- `JellyfinEvent` is sealed, so the 11 new event classes break a
-  `switch` that lists every 0.3 event and has no `default` or `_` case.
-  Add the cases, or a `_` case for the events the app ignores.
-- `genres`, `images` and `notifications` gained `musicGenre()`,
-  `pathUrl()`, `startActivityLog()` and `stopActivityLog()`. A fake that
-  implements one of these sub-APIs must add them.
-- `item.raw['Trickplay']` is `item.trickplay`, typed by media source id
-  and width.
-- `images.url()` and `pathUrl()` throw `ArgumentError` for a
-  `percentPlayed` that is NaN or infinite.
+If your tests have a class that implements one of the sub-APIs, add the new members: `musicGenre()` to `genres`, `pathUrl()` to `images`, `startActivityLog()` and `stopActivityLog()` to `notifications`.
 
 # Migrating to 0.3.0
 
-0.3.0 replaces Dio with `package:http`, names every id, types the values of
-the list endpoints, and returns typed models where 0.2 returned maps. Most
-apps need the first four sections.
+Every app has something to change: ids are now named parameters, and lists take types instead of strings. The analyzer points out all of it.
 
-## The transport is package:http
+## Replace Dio
 
-`JellyfinClient` takes any `http.Client`, or none for the default
-`dart:io` one. Dio types are gone from the API.
+The package now uses `package:http`. If you never passed a `Dio` and never caught its errors, go on to the next section.
 
-| 0.2.x | 0.3.0 |
-| --- | --- |
-| `JellyfinClient(credentials: c, dio: myDio)` | `JellyfinClient(credentials: c, httpClient: myClient)` |
-| Dio's `Response<T>`, `ResponseType`, `CancelToken` | `JellyfinResponse<T>`, `JellyfinResponseType`, `JellyfinCancelToken` |
+| Before | Now |
+| :--- | :--- |
+| `JellyfinClient(dio: myDio)` | `JellyfinClient(httpClient: myClient)` |
+| `Response<T>`, `ResponseType`, `CancelToken` | `JellyfinResponse<T>`, `JellyfinResponseType`, `JellyfinCancelToken` |
 | `on DioException`, `JellyfinException.fromDio` | `on JellyfinException` |
-| `jf.fetchBytes(url)` | `jf.requestBytes(url)` |
-| `e.isRetriable` | `e.isNetworkFailure`, or `e.isTransient` to include 5xx and 429 |
+| `jellyfin.fetchBytes(url)` | `jellyfin.requestBytes(url)` |
 
-`res.data` keeps its shape: `jf.get<Map<String, Object?>>(path)` returns a
-`JellyfinResponse<Map<String, Object?>>`.
+In tests, pass a `MockClient` from `package:http/testing.dart` where you had an `HttpClientAdapter`.
 
-Tests that injected a Dio `HttpClientAdapter` inject an `http.Client`
-instead (`MockClient` from `package:http/testing.dart`, or a `BaseClient`
-subclass) and read `request.url`.
+## Name every id
 
-To cancel what a page started, use a view of the client:
+| Before | Now |
+| :--- | :--- |
+| `items.byId(id)` | `items.byId(itemId: id)` |
+| `playlists.delete(id)` | `playlists.delete(playlistId: id)` |
+| `userData.markFavorite(id)` | `userData.markFavorite(itemId: id)` |
+| `userData.setFavorite(id, true)` | `userData.setFavorite(itemId: id, isFavorite: true)` |
+| `musicGenres.byName('Rock')` | `musicGenres.byName(name: 'Rock')`, gone in 0.4.0 |
+| `lyrics.forItem(id)` | `audio.lyrics(itemId: id)` |
 
-```dart
-final token = JellyfinCancelToken();
-final albums = await jf.withCancelToken(token).items.list(
-  parentId: musicLibraryId,
-  includeItemTypes: const [JellyfinItemKind.musicAlbum],
-);
-token.cancel(); // every pending call of the view fails with isCancelled
-```
+The same goes for every other method. Only a request body on its own stays without a name.
 
-## Every id is a named parameter
+## Use types instead of strings
 
-Ids, names and keys were positional in some methods and named in others.
-All are named.
+The server answers a misspelled value with a wrong list and no error, so these values now have types:
 
-| 0.2.x | 0.3.0 |
-| --- | --- |
-| `jf.items.byId(id)` | `jf.items.byId(itemId: id)` |
-| `jf.playlists.delete(id)`, `byId(id)` | `jf.playlists.delete(playlistId: id)`, `byId(playlistId: id)` |
-| `jf.userData.markFavorite(id)` | `jf.userData.markFavorite(itemId: id)` |
-| `jf.userData.setFavorite(id, true)` | `jf.userData.setFavorite(itemId: id, isFavorite: true)` |
-| `jf.musicGenres.byName('Rock')` | `jf.musicGenres.byName(name: 'Rock')` |
-| `jf.lyrics.forItem(id)`, `jf.audio.lyrics(id)` | `jf.lyrics.forItem(itemId: id)`, `jf.audio.lyrics(itemId: id)` |
-
-The analyzer names every call to change. A method whose only argument is
-a request body keeps it positional.
-
-## Typed kinds, fields and sort keys
-
-The server answers a value it does not know with a wider result, so these
-parameters take types instead of strings.
-
-| 0.2.x | 0.3.0 |
-| --- | --- |
+| Before | Now |
+| :--- | :--- |
 | `includeItemTypes: ['MusicAlbum']` | `includeItemTypes: [JellyfinItemKind.musicAlbum]` |
-| `fields: ['Genres', 'ChildCount']` | `fields: [JellyfinItemField.genres, JellyfinItemField.childCount]` |
+| `fields: ['Genres']` | `fields: [JellyfinItemField.genres]` |
 | `sortBy: ['SortName']` | `sortBy: [JellyfinSortField.sortName]` |
 | `mediaTypes: ['Audio']` | `mediaTypes: [JellyfinMediaType.audio]` |
 | `filters: ['IsFavorite']` | `filters: [JellyfinItemFilter.isFavorite]` |
-| `List<String> fields = JellyfinItemsApi.musicFields` | `List<JellyfinItemField> fields = JellyfinItemsApi.musicFields` |
 
-`JellyfinItemKind.audio` and the other constants keep their names. A value
-the package does not list is `JellyfinItemKind('Kind')`.
+For a value that is not in the list, write `JellyfinItemKind('Kind')`. The ids of playlist entries have a type as well: turn a stored one into `JellyfinPlaylistEntryId(id)`.
 
-Playlist entry ids are a `JellyfinPlaylistEntryId`. `item.playlistItemId`
-already is one; a stored string becomes one with
-`JellyfinPlaylistEntryId(id)`.
+## Read models instead of maps
 
-## Typed answers
-
-| 0.2.x | 0.3.0 |
-| --- | --- |
-| `(await jf.library.counts())['SongCount']` | `(await jf.library.counts()).songCount` |
-| `system.endpointInfo()`, `utcTime()` → maps | `JellyfinEndpointInfo`, `JellyfinUtcTime` |
-| `scheduledTasks`, `devices`, `images.listItemImages`, `lyrics.searchRemote`, `syncPlay.list` and `group`, `playlists.users` → maps | typed models |
-| `activityLog.entries()` → list | a `JellyfinQueryResult` |
-| `scheduledTasks.byId(id)`, `devices.info(id)`, `syncPlay.group(id)` | `null` when there is no such item |
+| Before | Now |
+| :--- | :--- |
+| `(await library.counts())['SongCount']` | `(await library.counts()).songCount` |
 | `item.raw['PlaylistItemId']` | `item.playlistItemId` |
 | `item.raw['People']` | `item.people` |
-| `item.raw['RecursiveItemCount']`, `raw['AlbumCount']` | `item.recursiveItemCount`, `item.albumCount` |
+| `item.raw['RecursiveItemCount']`, `item.raw['AlbumCount']` | `item.recursiveItemCount`, `item.albumCount` |
 
-Each model keeps the server's map in `raw`. Maps and lists the API exposes
-are `Object?` instead of `dynamic`: `raw['a']['b']` becomes
-`(raw['a'] as Map<String, Object?>)['b']`.
+Some methods of `system`, `scheduledTasks`, `devices`, `activityLog`, `images`, `lyrics`, `syncPlay` and `playlists` return models in the same way. `activityLog.entries()` gives a `JellyfinQueryResult`, and `scheduledTasks.byId()`, `devices.info()` and `syncPlay.group()` give `null` for an unknown id.
 
-## Final classes
+The maps that are left hold `Object?` instead of `dynamic`, so a nested value needs a cast: `(raw['a'] as Map<String, Object?>)['b']`.
 
-Models, `JellyfinException`, `JellyfinCredentials` and
-`JellyfinNotification` are `final`: build a model with its `fromJson`
-instead of extending it. `JellyfinClient` and the sub-APIs stay open but
-gained members (`close`, `withCancelToken`, `requestStream`, new
-methods), so a fake that implements one must add them, or use
-`noSuchMethod`.
+## Replace URLs that you built by hand
 
-## Genres, streams and lyrics
+| Before | Now |
+| :--- | :--- |
+| `/Audio/{id}/stream?audioCodec=...` | `audio.transcodedStreamUrl()` |
+| `/Audio/{id}/main.m3u8?...` | `hls.audioVariantUrl()` |
+| `/Items/{id}/Images/Primary?maxWidth=...` | `images.url()` or `images.fetch()` |
 
-| 0.2.x | 0.3.0 |
-| --- | --- |
-| `musicGenres.list(parentId: music)` | `genres.list(parentId: music)`: the same ids |
-| `genres.list(includeItemTypes: […])` without `parentId` | add the music library's `parentId`: unscoped ids give an empty instant mix |
-| `playback.progress(playMethod: 'Transcode', repeatMode: 'RepeatAll')` | `playback.progress(method: JellyfinPlayMethod.transcode, repeat: JellyfinRepeatMode.all)` |
-| a hand-built `/Audio/{id}/stream?audioCodec=…&maxStreamingBitrate=…` | `jf.audio.transcodedStreamUrl(itemId: id, audioCodec: 'aac', container: 'm4a', audioBitRate: …, playSessionId: …)` |
-| a hand-built `/Audio/{id}/main.m3u8?…&container=ts` | `jf.hls.audioVariantUrl(itemId: id, segmentContainer: 'ts', …)` |
-| a hand-built `/Items/{id}/Images/Primary?maxWidth=…` | `jf.images.url(itemId: id, maxWidth: 512, maxHeight: 512)` or `images.fetch(…)` |
-| `audio.lyricsRaw(id)` | `(await audio.lyrics(itemId: id))?.toLrc(enhanced: true)` |
+For a genre that you use in an instant mix, call `genres.list()` with the `parentId` of the music library. Without it, the mix is empty.
 
-The old `musicGenres.list()`, the playback strings and `lyricsRaw()` still
-work and are deprecated.
+## What behaves differently
 
-## Behavior changes
+- **An answer of the wrong shape throws** a `parse` error, instead of giving an empty list.
+- **Changes to a playlist may wait.** `playlists.rename()`, `update()` and `delete()` leave a second after a change to the entries, because the server would lose them.
+- **`images.url(backgroundColor:)` throws** an `ArgumentError` for a value that is not a hex colour.
+- **`request()` gives `null` for an empty answer**, instead of an empty string.
+- **Models are `final`.** Create them with `fromJson` instead of extending them.
 
-- A list or object answer of the wrong shape throws a `parse` error
-  instead of returning an empty result.
-- `playlists.rename()`, `update()` and `delete()` wait until a second has
-  passed since this client last changed that playlist's entries.
-- `images.url(backgroundColor:)` throws `ArgumentError` for a value that
-  is not a hex colour.
-- `JellyfinItemsApi.musicFields` no longer lists `AlbumPrimaryImageTag`;
-  the server sends it on every track.
-- In `request()`, a JSON string asked for as a `String` is decoded, an
-  empty answer without a JSON content type is `null`, not `""`, a
-  `List<int>` body is sent as bytes, and query values that are not
-  strings are form-encoded.
-- The wait for the response headers is bounded by `connectTimeout` plus
-  `receiveTimeout`. An injected client brings its own connect timeout.
+If your tests have a class that implements `JellyfinClient` or one of the sub-APIs, add the new members.
+
+`isRetriable`, `musicGenres.list()`, `audio.lyricsRaw()` and the playback parameters that take strings still work in 0.3 and are gone in 0.4.0. The chapter above has their replacements.

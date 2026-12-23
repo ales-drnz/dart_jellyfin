@@ -1,398 +1,281 @@
-Browse the libraries: items, kinds, fields and filters, artists, genres, people, facets, collections and plugin channels.
+This page shows how to read what is on the server: the libraries of a user, the albums, tracks and artists in them, and the filters and home rows that a music or video app needs. Nearly everything goes through one call, `items.list()`, so start there. The last sections cover collections and channels, which few apps use.
 
-## Library browsing
+## Finding the libraries
 
-### Libraries
+A Jellyfin server holds several libraries, for example one for music and one for films. Ask for the ones that the user can see:
 
 ```dart
-final views = await jellyfin.library.userViews();
-for (final v in views) {
-  print('${v.collectionType ?? '?'}: ${v.name}');
+final libraries = await jellyfin.library.userViews();
+final music = libraries.where((library) => library.isMusic).firstOrNull;
+if (music == null) {
+  showMessage('There is no music library on this server');
+  return;
 }
-final music = views.firstWhere((v) => v.isMusic);
 ```
 
-A view's `id` is the `parentId` that scopes the calls below to one
-library. `collectionType` is one of `music`, `movies`, `tvshows`,
-`musicvideos`, `photos`, `books`, `livetv`, `homevideos`, `boxsets`,
-`playlists` or `folders`; `isMusic`, `isMovies`, `isTvShows` and
-`isPhotos` test the common ones.
+Keep `music.id`. You pass it as `parentId` in most of the calls on this page, to stay inside that library. Without it, you get results from all of them.
 
-`userViews.list()` reads the same views with options: hidden libraries,
-channel and plugin content, and preset views. `groupingOptions()` lists
-the ways the server offers to group them.
+A user can have more than one music library, so a real app should let them choose. `library.collectionType` tells you the kind of the others, and there are `isMovies`, `isTvShows` and `isPhotos` for the common ones.
 
-```dart
-final all = await jellyfin.userViews.list(
-  includeHidden: true,
-  includeExternalContent: false,
-  presetViews: const ['music', 'tvshows'],
-);
-final options = await jellyfin.userViews.groupingOptions();
-```
-
-### Listing items
-
-`items.list()` is the general browse call. It takes the `/Items`
-parameters and returns a `JellyfinQueryResult<JellyfinItem>` with
-`items`, `totalRecordCount` and `startIndex`:
+## Listing albums
 
 ```dart
 final page = await jellyfin.items.list(
   parentId: music.id,
   includeItemTypes: const [JellyfinItemKind.musicAlbum],
-  sortBy: const [JellyfinSortField.productionYear, JellyfinSortField.sortName],
-  descending: true,
-  startIndex: 50, // the second page
-  limit: 50,
-  searchTerm: 'pink',
-  filters: const [JellyfinItemFilter.isFavorite],
-  genreIds: [genreId],
+  sortBy: const [JellyfinSortField.sortName],
   fields: JellyfinItemsApi.browseFields,
-);
-print('${page.items.length} of ${page.totalRecordCount}');
-```
-
-Every filter that takes several values is a list: `ids`,
-`excludeItemIds`, `genreIds`, `artistIds`, `albumArtistIds`,
-`contributingArtistIds`, `albumIds`, `studioIds`, `personIds`, `tags`,
-`officialRatings`, the name-based `genres`, `artists`, `albums` and
-`studios`, and `years` (a `List<int>`). Pass the list as it is: each
-value travels as its own query parameter, so a genre or tag that holds a
-comma or a pipe arrives intact. Prefer the id filters to the name
-filters: ids come from `filter.facets()` (see Filter facets below) and
-survive a rename.
-
-A few rules of the route:
-
-- `descending` applies only together with `sortBy`.
-- `parentId` scopes albums and tracks to a library, but not artists:
-  with `JellyfinItemKind.musicArtist` and a library's id, `/Items`
-  answers the artists of every library. List one library's artists with
-  `artists`, or its `MusicArtist` items with `artists.musicArtists()`
-  (see Artists below).
-- `enableTotalRecordCount` (on by default) makes the server count the
-  whole result. Pass `false` when you page until a short page and never
-  show a total; `totalRecordCount` then counts only the page.
-
-### Item kinds, sort keys and filters
-
-`includeItemTypes`, `excludeItemTypes`, `fields`, `sortBy`, `mediaTypes`
-and `filters` take typed values instead of strings:
-
-| Type | Parameter | Examples |
-| :--- | :--- | :--- |
-| `JellyfinItemKind` | `includeItemTypes`, `excludeItemTypes` | `audio`, `musicAlbum`, `musicArtist`, `playlist`, `movie`, `series`, `episode`, `boxSet` |
-| `JellyfinItemField` | `fields` | `genres`, `people`, `mediaSources`, `overview`, `recursiveItemCount` |
-| `JellyfinSortField` | `sortBy` | `sortName`, `productionYear`, `dateCreated`, `datePlayed`, `random` |
-| `JellyfinMediaType` | `mediaTypes` | `audio`, `video`, `photo`, `book` |
-| `JellyfinItemFilter` | `filters` | `isFavorite`, `isPlayed`, `isUnplayed`, `isResumable` |
-
-The server ignores a value it does not know and answers a wider result,
-so a typo in a string would list everything. With the typed values a
-typo does not compile. Each type holds one constant per value of the
-Jellyfin API document, and reads as the wire string. A value the package
-does not list yet is one constructor away:
-
-```dart
-final items = await jellyfin.items.list(
-  includeItemTypes: const [JellyfinItemKind('NewKind')],
-);
-```
-
-### Fields
-
-`fields` defaults to empty, the server's own selection. Two presets cover
-the common cases:
-
-| Preset | Fields | Use for |
-| :--- | :--- | :--- |
-| `JellyfinItemsApi.browseFields` | `Genres`, `DateCreated`, `ChildCount`, `SortName`, `PrimaryImageAspectRatio` | Grids and lists of albums, artists, playlists, genres |
-| `JellyfinItemsApi.musicFields` | `Overview`, `Genres`, `MediaSources`, `MediaStreams`, `ProviderIds`, `PrimaryImageAspectRatio`, `SortName`, `DateCreated`, `ChildCount`, `ParentId`, `Path`, `OriginalTitle` | A queue or a track info sheet, where media sources and streams are read |
-
-`MediaSources` and `MediaStreams` make most of a track's size, so ask
-for `musicFields` only where you read them. Neither preset is a default,
-because `/Items` also serves video and photo libraries.
-
-Image tags are not fields: the server sends them on every item, so
-covers work with either preset. `enableImages: false` drops `ImageTags`.
-
-Some typed members of `JellyfinItem` need their field:
-
-| Member | Field | Holds |
-| :--- | :--- | :--- |
-| `genreItems` | `genres` | Each genre's id and name (`JellyfinNameGuidPair`), the ids `genreIds` and `instantMix.fromItem()` take |
-| `people` | `people` | `JellyfinItemPerson`s: name, id, role, a `type` such as `'Composer'`, image tag |
-| `recursiveItemCount` | `recursiveItemCount` | Items below a folder, at any depth |
-| `albumCount`, `songCount`, `artistCount`, `movieCount`, `seriesCount`, `episodeCount`, … | `itemCounts` | Counts of an artist, genre or person |
-
-Others come without a field: `albumArtistItems` (album artists with
-ids), `playlistItemId`, `normalizationGain` and `albumNormalizationGain`
-(in dB, from the "Audio Normalization" task), `artworkItemId` and
-`artworkVersion`. The last two give the id whose cover to show, a
-track's own or its album's, and the image tag to put in a cache key:
-
-```dart
-final coverId = track.artworkItemId;
-if (coverId != null) {
-  final url = jellyfin.images.url(
-    itemId: coverId,
-    tag: track.artworkVersion, // changes when the cover does
-    maxWidth: 512,
-    maxHeight: 512,
-  );
-}
-```
-
-### Counting items
-
-`count()` takes the narrowing parameters of `list()`, without paging,
-sorting and fields, and returns the total without the items:
-
-```dart
-final albumCount = await jellyfin.items.count(
-  parentId: music.id,
-  includeItemTypes: const [JellyfinItemKind.musicAlbum],
-  genreIds: [genreId],
-);
-```
-
-### Single item and related items
-
-```dart
-final item = await jellyfin.items.byId(itemId: '12345');
-if (item != null) {
-  print('${item.name} ${item.mediaSources.firstOrNull?.bitrate}');
-}
-
-// Continue listening or watching, and recently added.
-final resume = await jellyfin.items.resume(
-  mediaTypes: const [JellyfinMediaType.audio],
-  limit: 10,
-);
-final latest = await jellyfin.items.latest(
-  parentId: music.id,
-  includeItemTypes: const [JellyfinItemKind.musicAlbum],
-  limit: 10,
-);
-
-// Related items.
-final similar = await jellyfin.library.similarAlbums(itemId: album.id, limit: 12);
-final path = await jellyfin.library.ancestors(itemId: track.id);
-```
-
-`byId()` returns `null` when the server answers 404. `resume()` returns a
-`JellyfinQueryResult<JellyfinItem>`, `latest()` a plain
-`List<JellyfinItem>`.
-
-`library` has `similarItems()`, `similarAlbums()`, `similarArtists()`,
-`similarMovies()`, `similarShows()` and `similarTrailers()`, plus
-`themeSongs()`, `themeVideos()` and `themeMedia()`. `items` has
-`specialFeatures()`, `localTrailers()` and `intros()`, and
-`downloadUrl()` and `fileUrl()` for the original file.
-
-### Artists
-
-Jellyfin 12 stores music artists as people, and marks the `/Artists`
-routes obsolete. `artists` asks `/Persons`, as Jellyfin Web does for its
-Artists and Album Artists tabs. Each artist comes once, by name, and
-`parentId` scopes the list to a library:
-
-```dart
-// Artists credited on at least one album: the Artists tab.
-final albumArtists = await jellyfin.artists.albumArtists(
-  parentId: musicLibraryId,
-  nameStartsWith: 'A',
-  limit: 100,
-);
-
-// Artists credited on a track.
-final trackArtists = await jellyfin.artists.list(
-  parentId: musicLibraryId,
-  searchTerm: 'beat',
   limit: 50,
 );
 
-// Null when no artist or album artist has that name.
-final aphex = await jellyfin.artists.byName(name: 'Aphex Twin');
+for (final album in page.items) {
+  print('${album.name} by ${album.albumArtist}');
+}
+print('${page.totalRecordCount} albums in all');
+```
 
-// The artist's albums: a person id filters like an artist id.
-final albums = await jellyfin.items.list(
+`includeItemTypes` says what you are looking for. Albums, tracks, films, series and playlists are all items, and all of them arrive as a `JellyfinItem`. Change the kind and the same call lists something else.
+
+### Choosing how much to ask for
+
+The server leaves out many details unless you name them in `fields`. Two ready-made lists cover most screens:
+
+- `JellyfinItemsApi.browseFields` is for grids and lists. It adds genres, the date added and the number of tracks.
+- `JellyfinItemsApi.musicFields` is for a queue or a screen with the details of a track. It adds the files behind each track, with their format and bitrate.
+
+Use the second one only where you show those details, because it makes the answer much larger.
+
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/library.svg" width="100%" alt="items.list takes 37 item kinds, 9 filters, 30 sort keys, a page and 49 fields, and gives a JellyfinQueryResult with items, totalRecordCount and startIndex. Bars show the JSON of one track: 3.2 KB with musicFields, 1.2 KB with browseFields"></picture>
+
+If a property of an item is empty when you expected a value, it probably needs a field. The [JellyfinItem](https://pub.dev/documentation/dart_jellyfin/latest/dart_jellyfin/JellyfinItem-class.html) reference says which one.
+
+### Loading the next page
+
+A library can have thousands of albums, so load them a page at a time. To get the next page, repeat the call with `startIndex`, the number of items to skip:
+
+```dart
+final next = await jellyfin.items.list(
+  parentId: music.id,
   includeItemTypes: const [JellyfinItemKind.musicAlbum],
-  albumArtistIds: [aphex!.id],
+  sortBy: const [JellyfinSortField.sortName],
+  startIndex: albums.length,
+  limit: 50,
+  enableTotalRecordCount: false, // the total is known already
 );
 ```
 
-`artists.byName()` answers only artists and album artists, matching the
-name whatever its case. `persons.byName()` answers any person, an actor
-too.
+To go through a whole library, for example to fill a local database, use `JellyfinPaging`, which asks for the pages by itself. [Errors and paging](https://pub.dev/documentation/dart_jellyfin/latest/topics/Errors%20and%20paging-topic.html) shows how.
 
-`totalRecordCount` counts every match, not the page. User data belongs to
-the `Person` item: `isFavorite:` and `filters:` read the person's
-favourite and played state, and an artist marked favourite through its
-`MusicArtist` id does not show up.
-
-The answers are `Person` items. Their ids filter `items.list()`, but seed
-an empty instant mix, and carry no MusicBrainz id. For those, use the
-`MusicArtist` item: a track's `artistItems` and `albumArtistItems`, or
-`artists.musicArtists()` and `artists.musicAlbumArtists()`. They ask the
-obsolete `GET /Artists` and `/Artists/AlbumArtists`, which Jellyfin 12.4
-still answers and which are the only routes that list one library's
-`MusicArtist` items: `items.list(includeItemTypes:
-[JellyfinItemKind.musicArtist])` ignores `parentId`. They sort with
-`sortBy`, narrow by `genreIds`, `genres` and `years`, and `isFavorite:`
-and `filters:` read the artist's own user data:
+### Showing the cover
 
 ```dart
-final musicArtists = await jellyfin.artists.musicArtists(
-  parentId: musicLibraryId,
-  sortBy: const [JellyfinSortField.sortName],
-  isFavorite: true,
+final coverId = album.artworkItemId;
+final cover = coverId == null
+    ? null
+    : jellyfin.images.url(
+        itemId: coverId,
+        tag: album.artworkVersion,
+        maxWidth: 512,
+        maxHeight: 512,
+      );
+```
+
+This works for tracks too: one without a picture of its own gives you the cover of its album. [User data and images](https://pub.dev/documentation/dart_jellyfin/latest/topics/User%20data%20and%20images-topic.html) has more about sizes and formats.
+
+## Listing the tracks of an album
+
+```dart
+final tracks = await jellyfin.items.list(
+  albumIds: [album.id],
+  includeItemTypes: const [JellyfinItemKind.audio],
+  sortBy: const [
+    JellyfinSortField.parentIndexNumber, // the disc
+    JellyfinSortField.indexNumber, // the track
+  ],
+  fields: JellyfinItemsApi.musicFields,
+);
+
+for (final track in tracks.items) {
+  print('${track.indexNumber}. ${track.name}');
+}
+```
+
+To play one, turn its id into a URL as [Audio streaming and HLS](https://pub.dev/documentation/dart_jellyfin/latest/topics/Audio%20streaming%20and%20HLS-topic.html) explains.
+
+If you only have an id, for example from a saved queue, `items.byId()` reads that one item with all its details. It returns `null` if the item is no longer on the server.
+
+## Listing artists
+
+```dart
+final artists = await jellyfin.artists.albumArtists(
+  parentId: music.id,
   limit: 100,
 );
-final mix = await jellyfin.instantMix.fromArtist(
-  artistId: musicArtists.items.first.id,
-);
 ```
 
-A later Jellyfin may drop `/Artists`; the call then fails with a
-`notFound` error.
+This gives the artists who have at least one album, which is what an Artists tab usually shows. `artists.list()` also includes those who only appear on a single track. Both answer in order of name, and `nameStartsWith: 'B'` jumps to a letter.
 
-### Genres
-
-Jellyfin keeps two items for each genre name: a generic `Genre` and, for
-music, a `MusicGenre`, with different ids. Both ids filter
-`items.list(genreIds:)`, but only the music-genre id seeds an
-instant mix. See the [Search and lyrics](https://pub.dev/documentation/dart_jellyfin/latest/topics/Search%20and%20lyrics-topic.html) topic.
-
-Scope `genres.list()` with the music library's `parentId`: those ids are
-the ones an instant mix accepts. Without `parentId` it answers the
-generic genres, whatever `includeItemTypes` says.
+When the user opens an artist, use the id to list their music:
 
 ```dart
-final musicGenres = await jellyfin.genres.list(
-  parentId: musicLibraryId,
-  sortBy: const [JellyfinSortField.sortName],
-);
-
-// Name lookups: the music genre, and the generic one.
-final ambient = await jellyfin.genres.musicGenre(
-  name: 'Ambient',
-  parentId: musicLibraryId,
-);
-final action = await jellyfin.genres.byName(name: 'Action');
-```
-
-`genres.musicGenre()` finds a music genre by its name, ignoring case, in
-a music library; it replaces `/MusicGenres/{name}`, which
-Jellyfin 12 marks obsolete. `genres.byName()` takes no `parentId` and
-answers the generic genre.
-
-### People, studios and years
-
-`persons`, `studios` and `years` list one kind of entity each, as
-`JellyfinItem`s, and look one up by name or year:
-
-```dart
-final actors = await jellyfin.persons.list(
-  personTypes: const ['Actor'],
-  searchTerm: 'cumberbatch',
-  limit: 20,
-);
-final one = await jellyfin.persons.byName(name: 'Benedict Cumberbatch');
-
-final studios = await jellyfin.studios.list(parentId: movieLibraryId);
-final pixar = await jellyfin.studios.byName(name: 'Pixar');
-
-final years = await jellyfin.years.list(
-  parentId: musicLibraryId,
+final albums = await jellyfin.items.list(
+  parentId: music.id,
   includeItemTypes: const [JellyfinItemKind.musicAlbum],
+  albumArtistIds: [artist.id],
   sortBy: const [JellyfinSortField.productionYear],
   descending: true,
 );
-final y1999 = await jellyfin.years.byYear(year: 1999);
 ```
 
-`persons.list(appearsInItemId:)` lists the people credited on one item,
-such as a movie's cast. `nameStartsWith`, `nameStartsWithOrGreater` and
-`nameLessThan` drive an alphabet picker on `persons`, `studios` and
-`genres`.
+For the tracks, ask for `JellyfinItemKind.audio` and pass `artistIds` instead.
 
-### Filter facets
+### An artist has two ids
 
-Ask the server which values exist in a library, to fill filter chips:
+Jellyfin 12 keeps each artist twice: as a person, like an actor or a director, and as a music artist. The calls above answer with the person. That id is right for listing music, but an instant mix made from it is empty, and a favourite set on one of the two does not show on the other.
+
+If your app has mixes or favourite artists, use the music artist everywhere. You find its id in the `artistItems` and `albumArtistItems` of a track, or you can list them:
+
+```dart
+final favourites = await jellyfin.artists.musicArtists(
+  parentId: music.id,
+  sortBy: const [JellyfinSortField.sortName],
+  isFavorite: true,
+);
+```
+
+`musicAlbumArtists()` does the same for artists with an album. These two calls can also sort, and filter by genre and year. The drawback is that Jellyfin considers their address on the server obsolete. Version 12.4 still answers, but a later one may reply with a `notFound` error.
+
+Genres have the same trap. `genres.list()` gives the ids that work everywhere only if you pass the `parentId` of the music library.
+
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/ids.svg" width="100%" alt="A table of four pairs of calls. artists.list gives a Person id and genres.list a Genre id: both filter items.list, neither seeds a mix. artists.musicArtists gives a MusicArtist id and genres.list with parentId a MusicGenre id: both do both"></picture>
+
+Do not use `items.list()` for artists. It ignores `parentId` for them and answers with the artists of every library.
+
+## Filtering and sorting
+
+`items.list()` has a parameter for each thing you can filter by, and you can combine them:
+
+```dart
+final result = await jellyfin.items.list(
+  parentId: music.id,
+  includeItemTypes: const [JellyfinItemKind.musicAlbum],
+  genreIds: [genre.id],
+  years: const [1996, 1997],
+  filters: const [JellyfinItemFilter.isFavorite],
+  sortBy: const [JellyfinSortField.random],
+  limit: 50,
+);
+```
+
+Where there is a choice between ids and names, such as `genreIds` and `genres`, prefer the ids, because they stay the same when someone corrects a name. The [list](https://pub.dev/documentation/dart_jellyfin/latest/dart_jellyfin/JellyfinItemsApi/list.html) reference has all the parameters.
+
+If you only need the number, for example to write "12 albums" on a button, `items.count()` takes the same filters and does not download the items.
+
+### Offering only the filters that exist
+
+Before you draw a row of filter chips, ask the server which genres and tags the library really has:
 
 ```dart
 final facets = await jellyfin.filter.facets(
-  parentId: musicLibraryId,
+  parentId: music.id,
   includeItemTypes: const [JellyfinItemKind.musicAlbum],
 );
-for (final g in facets.genres) {
-  print('${g.id} ${g.name}');
+
+for (final genre in facets.genres) {
+  addChip(genre.name, genreId: genre.id);
 }
+```
 
-final legacy = await jellyfin.filter.legacy(
-  parentId: movieLibraryId,
+`filter.legacy()` is an older call that you still need for the years and the age ratings. It gives the genres by name only.
+
+### Genres on a page of their own
+
+```dart
+final genres = await jellyfin.genres.list(
+  parentId: music.id,
+  sortBy: const [JellyfinSortField.sortName],
+);
+```
+
+The answer contains items, so you can show a picture for each. To find one genre by its name, use `genres.musicGenre(name: 'Ambient', parentId: music.id)`.
+
+## Filling a home screen
+
+```dart
+final recentlyAdded = await jellyfin.items.latest(
+  parentId: music.id,
+  includeItemTypes: const [JellyfinItemKind.musicAlbum],
+  limit: 12,
+);
+
+final resume = await jellyfin.items.resume(
+  mediaTypes: const [JellyfinMediaType.video],
+  limit: 12,
+);
+
+final similar = await jellyfin.library.similarAlbums(
+  itemId: album.id,
+  limit: 12,
+);
+```
+
+`latest()` returns the newest items. `resume()` returns what the user has left halfway, for a "Continue watching" row, or "Continue listening" with audiobooks. `similarAlbums()` suits the bottom of an album page, and there are versions for artists, films and series.
+
+[Search and lyrics](https://pub.dev/documentation/dart_jellyfin/latest/topics/Search%20and%20lyrics-topic.html) covers suggestions and instant mixes, which can fill other rows.
+
+## People, studios and years
+
+In a video app, the cast of a film is a list of people:
+
+```dart
+final cast = await jellyfin.persons.list(
+  appearsInItemId: movie.id,
+  personTypes: const ['Actor'],
+);
+
+final films = await jellyfin.items.list(
   includeItemTypes: const [JellyfinItemKind.movie],
+  personIds: [cast.items.first.id],
 );
-print(legacy.years);           // [1999, 2001, 2024, ...]
-print(legacy.officialRatings); // ['PG-13', 'R', ...]
 ```
 
-`facets()` answers genres with ids and tags. Pass the chosen ids to
-`items.list(genreIds:)`. `legacy()` answers genres and tags by name, plus
-the years and official ratings that `facets()` leaves out.
+`studios` and `years` work in the same way. Each has a `list()`, and a call to look one up: `studios.byName()` and `years.byYear()`.
 
-### Collections
+## Collections
 
-Collections are `BoxSet` items, so `items.list(includeItemTypes:
-[JellyfinItemKind.boxSet])` lists them. `collection` edits them:
+A collection groups items by hand, such as the films of a saga. To list them, call `items.list()` with `JellyfinItemKind.boxSet`. To make and change one:
 
 ```dart
-final created = await jellyfin.collection.create(
-  name: 'Best of 2024',
-  ids: [albumA, albumB],
+final collection = await jellyfin.collection.create(
+  name: 'Best of 2026',
+  ids: [firstAlbum.id, secondAlbum.id],
 );
-final collectionId = created.id;
 
-await jellyfin.collection.addItems(collectionId: collectionId, ids: [albumC]);
-await jellyfin.collection.removeItems(collectionId: collectionId, ids: [albumA]);
-
-// Every collection an item belongs to, for an "Included in" row.
-final includedIn = await jellyfin.library.collections(itemId: album.id);
+await jellyfin.collection.addItems(
+  collectionId: collection.id,
+  ids: [thirdAlbum.id],
+);
+await jellyfin.collection.removeItems(
+  collectionId: collection.id,
+  ids: [firstAlbum.id],
+);
 ```
 
-`create()` throws a `parse` error when the answer holds no id. Removing
-an item from a collection leaves the item in the library.
+The server lets a user do this only if they have permission to manage collections. Removing an item takes it out of the collection and leaves it in the library.
 
-## Channels
+`library.collections(itemId: album.id)` goes the other way, and tells you which collections an item is in.
 
-Channels are content sources that plugins provide, such as podcasts or
-online radio; for TV channels, see the [TV, movies and live TV](https://pub.dev/documentation/dart_jellyfin/latest/topics/TV,%20movies%20and%20live%20TV-topic.html) topic. Each channel
-holds a tree of items, browsed like a library.
+## Channels from plugins
 
-### Listing channels
+Plugins can add sources such as podcasts or online radio, which Jellyfin calls channels. TV channels are something else, and are in [TV, movies and live TV](https://pub.dev/documentation/dart_jellyfin/latest/topics/TV,%20movies%20and%20live%20TV-topic.html).
 
 ```dart
-final channels = await jellyfin.channels.list(supportsLatestItems: true);
-```
+final channels = await jellyfin.channels.list();
 
-### Items, latest and features
-
-```dart
 final episodes = await jellyfin.channels.items(
-  channelId: channelId,
-  sortBy: const [JellyfinSortField.dateCreated],
-  descending: true,
+  channelId: channels.items.first.id,
   limit: 50,
 );
-
-final latest = await jellyfin.channels.latest(channelIds: [channelA, channelB], limit: 20);
-
-final features = await jellyfin.channels.features(channelId: channelId);
-print(features.supportsContentDownloading);
-final allFeatures = await jellyfin.channels.allFeatures();
 ```
 
-`items(folderId:)` opens a folder of the channel. `allFeatures()`
-answers the features of every channel in one call.
+A channel can contain folders. Pass the id of one as `folderId` to open it. `channels.latest()` lists what is new in all of them, and `channels.features()` tells what a channel supports.

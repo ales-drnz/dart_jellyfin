@@ -1,102 +1,133 @@
-Create playlists, add, remove and move their entries, and share them with other users.
+This page shows how to list the playlists of a user, change what is in them and share them. A playlist belongs to the user who is signed in when you create it.
 
-## Creating a playlist
+## Listing the playlists
+
+A playlist is an item like an album or a track, so you list them with `items.list()`:
 
 ```dart
-final playlist = await jellyfin.playlists.create(
-  name: 'My Mix',
-  mediaType: 'Audio', // 'Audio', 'Video', 'Photo' or 'Book'
-  itemIds: const ['12345', '12346'],
-  isPublic: true, // private by default
+final playlists = await jellyfin.items.list(
+  includeItemTypes: const [JellyfinItemKind.playlist],
+  sortBy: const [JellyfinSortField.sortName],
+  fields: JellyfinItemsApi.browseFields,
 );
 ```
 
-## Listing entries
+Then read the entries of the one that the user opens:
 
 ```dart
 final entries = await jellyfin.playlists.items(
   playlistId: playlist.id,
   fields: JellyfinItemsApi.musicFields,
-  limit: 100,
 );
-final same = await jellyfin.playlists.byId(playlistId: playlist.id);
+
+for (final track in entries.items) {
+  print('${track.name} by ${track.albumArtist}');
+}
 ```
 
-`fields` defaults to the server's own selection. Playlists hold video as
-readily as audio, so pass `musicFields` when you read media sources.
+`musicFields` adds the format and the bitrate of each track. Leave it out if you do not show them. For a long playlist, use `startIndex` and `limit` to read a page at a time.
 
-## Adding, removing and moving entries
+## Creating a playlist
+
+```dart
+final playlist = await jellyfin.playlists.create(
+  name: 'Night drive',
+  itemIds: [firstTrack.id, secondTrack.id],
+);
+```
+
+A new playlist is private and holds audio. Pass `isPublic: true` to let everyone on the server open it, or `mediaType: 'Video'` for films.
+
+## Changing the entries
+
+Adding takes the ids of the tracks, and puts them at the end:
 
 ```dart
 await jellyfin.playlists.addItems(
   playlistId: playlist.id,
-  itemIds: const ['99999', '99998'],
-);
-
-// Remove and move by entry id, read from playlists.items().
-final entries = await jellyfin.playlists.items(playlistId: playlist.id);
-final entryIds = [
-  for (final item in entries.items)
-    if (item.playlistItemId case final id?) id,
-];
-await jellyfin.playlists.removeItems(
-  playlistId: playlist.id,
-  entryIds: entryIds.take(2).toList(),
-);
-await jellyfin.playlists.moveItem(
-  playlistId: playlist.id,
-  playlistItemId: entryIds.last,
-  newIndex: 0,
+  itemIds: [track.id],
 );
 ```
 
-An entry id is a `JellyfinPlaylistEntryId`, so an item id does not fit
-where an entry id belongs. It reads as a `String`; wrap a stored one with
-`JellyfinPlaylistEntryId(id)`.
-
-The server gives each entry the id of its item. With a track listed
-twice, removing its entry removes every copy and moving it moves the
-first: the server has no way to address one copy of a duplicate.
-
-## Renaming, updating and deleting
+Removing and moving take the id of the entry instead, which you find in `playlistItemId`. Only items that come from `playlists.items()` have one:
 
 ```dart
-await jellyfin.playlists.rename(playlistId: playlist.id, name: 'New name');
-await jellyfin.playlists.update(playlistId: playlist.id, isPublic: false);
+final entryId = entries.items[oldIndex].playlistItemId;
+if (entryId == null) return;
+
+await jellyfin.playlists.moveItem(
+  playlistId: playlist.id,
+  playlistItemId: entryId,
+  newIndex: 0,
+);
+
+await jellyfin.playlists.removeItems(
+  playlistId: playlist.id,
+  entryIds: [entryId],
+);
+```
+
+The entry id has a type of its own, `JellyfinPlaylistEntryId`, so the analyzer stops you if you pass the id of a track by mistake.
+
+### When a track is in the playlist twice
+
+The server gives both copies the same entry id, so it cannot tell them apart. You may want to warn the user before removing one of them.
+
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/entries.svg" width="100%" alt="Three states of a playlist. It starts as A, B, A, C; moveItem(A, 3) moves the first copy of A, giving B, A, C, A; removeItems with the id of A then removes both copies and leaves B and C, because both copies have the same playlistItemId"></picture>
+
+If your app lets the user edit the whole playlist, send the finished list instead. `update` replaces every entry with the ids you pass:
+
+```dart
+await jellyfin.playlists.update(
+  playlistId: playlist.id,
+  ids: [for (final track in edited) track.id],
+);
+```
+
+## Renaming and deleting
+
+```dart
+await jellyfin.playlists.rename(playlistId: playlist.id, name: 'Late night');
 await jellyfin.playlists.delete(playlistId: playlist.id);
 ```
 
-`update()` also takes `name` and `ids`, the whole new list of entries.
+These calls can take up to a second longer when they follow a change to the entries. The server saves such a change shortly after it has answered, and a new name that arrives in the meantime is lost. The package waits for you, so there is nothing to add in your app.
 
-`info()` reads back what `byId()` does not carry: whether the playlist is
-public, the users it is shared with and the ids of its entries.
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/settle.svg" width="100%" alt="On an axis of 1.2 s, renameSettle holds rename() until 1 s after the last entry write. Red points mark renames sent at once, which were lost; bars show when none was lost any more: from 0.5 s on with 12.2 and from 0.1 s on with 12.4"></picture>
 
-```dart
-final info = await jellyfin.playlists.info(playlistId: playlist.id);
-print(info?.isPublic);
-```
-
-The server saves an entry change a moment after it answers. A rename sent
-in that moment is lost, though the server reports success, and a delete
-leaves the playlist file on disk for the next library scan. So
-`rename()`, `update()` and `delete()` wait until
-`JellyfinPlaylistsApi.renameSettle` (1 second) has passed since this
-client last changed that playlist's entries. With no recent entry write
-they are sent at once. Writes from another app or another
-`JellyfinClient` are not tracked.
+It only knows about changes made through the same `JellyfinClient`. A change from another app can still get in the way.
 
 ## Sharing
 
-```dart
-final access = await jellyfin.playlists.users(playlistId: playlist.id);
-for (final a in access) {
-  print('${a.userId} canEdit=${a.canEdit}');
-}
+To open a playlist to everyone, or make it private again:
 
+```dart
+await jellyfin.playlists.update(playlistId: playlist.id, isPublic: true);
+```
+
+You can also share it with one person, and decide whether they may change it:
+
+```dart
 await jellyfin.playlists.setUserAccess(
   playlistId: playlist.id,
-  userId: friendId,
+  userId: friend.id,
   canEdit: true,
 );
-await jellyfin.playlists.removeUserAccess(playlistId: playlist.id, userId: friendId);
+
+await jellyfin.playlists.removeUserAccess(
+  playlistId: playlist.id,
+  userId: friend.id,
+);
+```
+
+For a screen that shows how things stand, `info` tells whether the playlist is public and who it is shared with:
+
+```dart
+final info = await jellyfin.playlists.info(playlistId: playlist.id);
+if (info != null) {
+  print(info.isPublic ? 'Public' : 'Private');
+  for (final share in info.shares) {
+    print('${share.userId} ${share.canEdit ? 'can edit' : 'can listen'}');
+  }
+}
 ```

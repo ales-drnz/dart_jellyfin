@@ -1,78 +1,93 @@
-Follow the server's pushed events and download a file to disk.
+The server can tell your app when something changes, so you do not have to ask again and again. The first part of this page shows how to listen to it. The second part, which does not depend on the first, is about downloading files to disk.
 
-## Notifications and typed events
-
-<img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/diagrams/events.png" width="100%" alt="Socket frames become a JellyfinNotification, and events() decodes them into the sealed JellyfinEvent subtypes">
-
-The server pushes changes over a WebSocket: user data, library changes,
-sessions, scheduled tasks and remote-control commands for this client.
-
-### Connecting
+## Listening to the server
 
 ```dart
 final socket = await jellyfin.notifications.connect();
 
-final subscription = socket.events().listen((event) {
+socket.events().listen((event) {
   switch (event) {
     case JellyfinUserDataChangedEvent(:final changes):
-      for (final c in changes) {
-        print('${c.itemId} favorite=${c.isFavorite} played=${c.played}');
+      for (final change in changes) {
+        updateHeart(change.itemId, isFavorite: change.isFavorite);
       }
-    case JellyfinLibraryChangedEvent(:final itemsUpdated, :final itemsRemoved):
-      print('re-read $itemsUpdated, drop $itemsRemoved');
-    case JellyfinPlaystateEvent(:final command, :final seekPosition):
-      print('remote asks: $command $seekPosition');
+    case JellyfinLibraryChangedEvent():
+      reloadLibrary();
     case _:
   }
-});
+}, onError: (Object e) {}, onDone: showOffline); // the connection is closed
+```
 
-// Later:
-await subscription.cancel();
+Connect after the user has signed in.
+
+The events are of different classes, and you handle those you need. Always end the `switch` with `case _:`, because a new version of the package can add a class.
+
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/events.svg" width="100%" alt="Five message types on the left and their classes on the right: LibraryChanged, UserDataChanged, Play, SyncPlayCommand, and any unknown one as JellyfinUnknownEvent. Below, startSessions, startScheduledTasks and startActivityLog send frames only at changes"></picture>
+
+To stop listening:
+
+```dart
 await jellyfin.notifications.close();
 ```
 
-`connect()` needs the server and the session, and returns a broadcast
-stream of `JellyfinNotification` frames (`messageType`, `data`, `raw`).
-`events()` on the stream, or `event` on one frame, decodes them into the
-sealed `JellyfinEvent` type. Keep a `case _:` in a `switch` on it: a
-release that types a new frame adds a subclass, and a `switch` without
-one stops compiling. The client sends a keep-alive every
-`keepAliveInterval` (30 seconds by default). Call `close()` before
-connecting again: a `connect()` while a socket is open, or still
-opening, throws a `state` error.
+This ends the stream. Do it when the user signs out too, since `clearSession()` leaves the connection open.
 
-`connect()` waits for the handshake at most `connectTimeout` (15 seconds
-by default) and then throws a `timeout` error. The stream ends when the
-socket does, whoever closed it — the server, the network or `close()` —
-and nothing reconnects it: call `connect()` again from the stream's
-`onDone`. `JellyfinClient.close()` closes the socket too;
-`clearSession()` and `disconnect()` leave it open.
+### The events you may need
 
-A connection can also die without a word: a laptop that slept, a phone
-that changed network. The server answers every keep-alive at once, so
-when nothing arrives for `idleTimeout` (60 seconds by default, and longer
-than `keepAliveInterval`) the stream gets a `timeout` error and ends.
-`idleTimeout: null` waits forever.
+| Event | When it arrives |
+| :--- | :--- |
+| `JellyfinUserDataChangedEvent` | A favourite, a play count, a position or a rating of this user changed |
+| `JellyfinLibraryChangedEvent` | Items were added, changed or removed. It can come half a minute after the change |
+| `JellyfinPlayEvent`, `JellyfinPlaystateEvent`, `JellyfinGeneralCommandEvent` | Another device is controlling your app |
+| `JellyfinSyncPlayCommandEvent`, `JellyfinSyncPlayGroupUpdateEvent` | Something happened in the SyncPlay group |
+| `JellyfinRefreshProgressEvent` | A library is being scanned, with the percentage |
+| `JellyfinTimerEvent` | A live TV recording was planned or cancelled |
+| `JellyfinServerRestartingEvent`, `JellyfinServerShuttingDownEvent` | The server is about to go away |
 
-### Reconnecting
+The [JellyfinEvent](https://pub.dev/documentation/dart_jellyfin/latest/dart_jellyfin/JellyfinEvent-class.html) reference lists them all. A message that the package does not know arrives as `JellyfinUnknownEvent`, with its content in `raw`. [Sessions and SyncPlay](https://pub.dev/documentation/dart_jellyfin/latest/topics/Sessions%20and%20SyncPlay-topic.html) explains the events for remote control and groups.
 
-What happened while the socket was down is not replayed: read again
-what the app shows, then listen. A loop that does both, and waits longer
-after each failure:
+### Events you have to ask for
+
+The server sends the list of sessions, the progress of its tasks and the activity log only to those who want them:
 
 ```dart
-Future<void> follow(JellyfinClient jf, void Function(JellyfinEvent) on) async {
+jellyfin.notifications.startSessions();
+
+socket.events().listen((event) {
+  if (event case JellyfinSessionsEvent(:final sessions)) {
+    showPlaying(sessions.where((s) => s.nowPlayingItem != null));
+  }
+}, onError: (Object e) {}, onDone: showOffline);
+```
+
+When the user leaves that screen, call `stopSessions()` if `jellyfin.notifications.isConnected` is still true. `startScheduledTasks()` and `startActivityLog()` work in the same way, for an administrator.
+
+## When the connection is lost
+
+The package does not reconnect by itself. When the connection is lost, the stream of events ends, and it is up to you to connect again. If the server just went silent, the stream gives a `timeout` error first. The stream also ends when you call `close()` yourself.
+
+Sometimes a connection dies without a sign, for instance when a phone changes network. The client notices, because it sends the server a short message every 30 seconds and expects an answer.
+
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/socket.svg" width="100%" alt="You send a KeepAlive at 30, 60 and 90 s; the server answers the first and is lost at 32 s. A chart shows the seconds since the last frame: back to 0 at each frame, then up to idleTimeout, 60 s, where the stream gets a timeout error and ends"></picture>
+
+This loop keeps your app connected for as long as the user is signed in:
+
+```dart
+Future<void> followServer() async {
   var wait = const Duration(seconds: 1);
-  while (jf.token != null) {
+
+  while (jellyfin.token != null) {
     try {
-      final socket = await jf.notifications.connect();
+      await jellyfin.user.currentUser(); // throws if the token is no longer valid
+      final socket = await jellyfin.notifications.connect();
       wait = const Duration(seconds: 1);
-      await reloadWhatTheAppShows(); // the gap is not replayed
+
+      unawaited(refreshScreen());
       await for (final event in socket.events()) {
-        on(event);
+        handleEvent(event);
       }
     } on JellyfinException catch (e) {
-      if (e.type == JellyfinErrorType.auth) rethrow; // sign in again
+      if (!e.isTransient) rethrow; // signed out, or the client is closed
     }
     await Future<void>.delayed(wait);
     if (wait < const Duration(minutes: 1)) wait *= 2;
@@ -80,85 +95,80 @@ Future<void> follow(JellyfinClient jf, void Function(JellyfinEvent) on) async {
 }
 ```
 
-`connect()` reads the base URL and the token when it is called, so a
-session renewed in between is the one the next socket uses. Subscriptions
-(`startSessions()` and the like) belong to one socket: send them again
-after each `connect()`.
+Three details make it work:
 
-### Typed events
+- What happened while you were away is not sent later. `refreshScreen` stands for your own code that reads again what the user is looking at. It should handle its own errors.
+- The wait grows after each failure, up to about a minute, so a server that is off is not flooded with attempts.
+- A refused connection does not say why. The call to `currentUser` does, so the loop ends when the user has to sign in again.
 
-| Event | `MessageType` | Holds |
-| :--- | :--- | :--- |
-| `JellyfinUserDataChangedEvent` | `UserDataChanged` | The user id and a `JellyfinUserDataChange` for each item (favorite, played, play count, position, last played); a track's change also carries its album |
-| `JellyfinLibraryChangedEvent` | `LibraryChanged` | Items added, updated and removed, folders added to and removed from, sent in batches some seconds after the change |
-| `JellyfinSessionsEvent` | `Sessions` | The `JellyfinSession` list, after `startSessions()` |
-| `JellyfinPlayEvent`, `JellyfinPlaystateEvent`, `JellyfinGeneralCommandEvent` | `Play`, `Playstate`, `GeneralCommand` | Remote-control commands sent to this session |
-| `JellyfinRefreshProgressEvent` | `RefreshProgress` | A library refresh's item id and progress |
-| `JellyfinScheduledTasksInfoEvent`, `JellyfinScheduledTaskEndedEvent` | `ScheduledTasksInfo`, `ScheduledTaskEnded` | The `JellyfinScheduledTask` list after `startScheduledTasks()`, and a finished run |
-| `JellyfinKeepAliveEvent` | `KeepAlive`, `ForceKeepAlive` | Keep-alive; `ForceKeepAlive` carries the server's timeout |
-| `JellyfinSyncPlayCommandEvent` | `SyncPlayCommand` | The group's `Unpause`, `Pause`, `Stop` or `Seek`, with when to act and the position |
-| `JellyfinSyncPlayGroupUpdateEvent` | `SyncPlayGroupUpdate` | The group update's type and data: the joined group, a user who joined or left, the new state |
-| `JellyfinUserUpdatedEvent`, `JellyfinUserDeletedEvent` | `UserUpdated`, `UserDeleted` | The `JellyfinUser` after the change, or the deleted user's id |
-| `JellyfinRestartRequiredEvent`, `JellyfinServerRestartingEvent`, `JellyfinServerShuttingDownEvent` | `RestartRequired`, `ServerRestarting`, `ServerShuttingDown` | Nothing: the server's state |
-| `JellyfinTimerEvent` | `TimerCreated`, `TimerCancelled`, `SeriesTimerCreated`, `SeriesTimerCancelled` | The live TV timer's id and program id |
-| `JellyfinPluginInstallationEvent`, `JellyfinPluginUninstalledEvent` | `PackageInstalling`, `PackageInstallationCompleted`, `PackageInstallationFailed`, `PackageInstallationCancelled`, `PackageUninstalled` | The plugin's id, name and version, or the removed `JellyfinPluginInfo` |
-| `JellyfinActivityLogEvent` | `ActivityLogEntry` | New `JellyfinActivityLogEntry` items, after `startActivityLog()` |
-| `JellyfinUnknownEvent` | Anything else | `messageType` and the whole frame in `raw` |
+If you use `startSessions()` or one of the others, call it again after each `connect()`.
 
-Decoding never throws: a frame whose `Data` has an unexpected shape
-becomes a `JellyfinUnknownEvent` too. Remote-control commands reach the
-socket of the session that owns the token, the device that signed in.
+### Changing how soon a loss is noticed
 
-### Subscriptions
-
-Sessions, scheduled tasks and the activity log are sent only on request:
+By default the stream ends after 60 seconds of silence. To know sooner, shorten both times. `idleTimeout` must be the longer one:
 
 ```dart
-jellyfin.notifications.startSessions(); // every 2 seconds by default
-jellyfin.notifications.startScheduledTasks(interval: const Duration(seconds: 5)); // admin
-jellyfin.notifications.startActivityLog(); // admin
-
-socket.events().listen((event) {
-  if (event case JellyfinSessionsEvent(:final sessions)) {
-    print('${sessions.where((s) => s.isPlaying).length} playing');
-  }
-});
-
-jellyfin.notifications.stopSessions();
-jellyfin.notifications.stopScheduledTasks();
-jellyfin.notifications.stopActivityLog();
+final socket = await jellyfin.notifications.connect(
+  keepAliveInterval: const Duration(seconds: 10),
+  idleTimeout: const Duration(seconds: 25),
+);
 ```
 
-`send(messageType:, data:)` sends any other message the server accepts.
+## Downloading a file
 
-## Downloads
-
-### Downloading to a file
-
-`downloadToFile()` is an extension in `package:dart_jellyfin/io.dart`,
-kept out of the main library so that one stays usable on the web:
+`downloadToFile` writes a file to disk as it arrives, so even a long film takes little memory. It needs a second import, because browsers have no files to write to:
 
 ```dart
 import 'package:dart_jellyfin/dart_jellyfin.dart';
 import 'package:dart_jellyfin/io.dart';
 
-Future<void> saveTrack(JellyfinClient jellyfin, JellyfinItem track) async {
-  final token = JellyfinCancelToken();
+Future<void> saveTrack(JellyfinItem track, String path) async {
   final (url, _) = jellyfin.audio.directStreamUrl(itemId: track.id);
-  final written = await jellyfin.downloadToFile(
-    url,
-    '/music/${track.id}', // the original file, as stored on the server
-    cancelToken: token,   // token.cancel() stops it and removes the file
-    onProgress: (received, total) => print('$received / ${total ?? '?'}'),
-  );
-  print('$written bytes');
+
+  try {
+    await jellyfin.downloadToFile(
+      url,
+      path,
+      resume: true,
+      onProgress: (received, total) {
+        if (total != null) showProgress(received / total);
+      },
+      progressInterval: const Duration(milliseconds: 200),
+    );
+  } on JellyfinException catch (e) {
+    if (!e.isCancelled) showError(e.message);
+  }
 }
 ```
 
-The body goes to `<path>.part` as it arrives, at the pace the disk
-takes, and is renamed to the target only once complete. The target holds
-either the whole file or what was there before: a failure, a stall past
-`receiveTimeout` or a cancellation removes the partial file and throws a
-`JellyfinException`. `onProgress` gets the total when the server sent a
-`Content-Length`. For a smaller copy, download a
-transcoded file URL. See the [Audio streaming and HLS](https://pub.dev/documentation/dart_jellyfin/latest/topics/Audio%20streaming%20and%20HLS-topic.html) topic.
+The file appears at `path` only when it is complete. Until then the data is in a temporary file next to it, so your app never mistakes half a track for a whole one. If there was a file at `path` already, it stays until the new one is ready.
+
+This downloads the original file. For a smaller copy, use a URL from `transcodedStreamUrl`, which [Audio streaming and HLS](https://pub.dev/documentation/dart_jellyfin/latest/topics/Audio%20streaming%20and%20HLS-topic.html) explains.
+
+`onProgress` is called for every piece of data that arrives, which can be hundreds of times a second. `progressInterval` keeps your interface from redrawing that often. `total` is `null` when the server does not say how large the file is.
+
+### Resuming
+
+Without `resume`, a download that fails or is cancelled leaves nothing behind, and the next one starts from the beginning. With `resume: true`, if the connection drops or you cancel, the part that arrived is kept in `<path>.part`, and the next call with the same path goes on from there. If the server answers with an error, that part is deleted.
+
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/download.svg" width="100%" alt="One bar of 40 MB: a first call with resume leaves track.flac.part when the connection drops at 17.6 MB, the second asks for the rest with Range: bytes=17600000-. 206 adds the rest, 200 writes from 0, 416 starts over, 404 deletes the part and throws"></picture>
+
+The client checks that the file on the server is still the same, and starts again if it is not. Do not run two resumable downloads to the same path at once.
+
+### Pausing and cancelling
+
+```dart
+final token = JellyfinCancelToken();
+
+final download = jellyfin.downloadToFile(
+  url,
+  path,
+  resume: true,
+  cancelToken: token,
+);
+
+// When the user taps pause:
+token.cancel();
+```
+
+`download` then ends with an exception whose `isCancelled` is true. To go on, call `downloadToFile` again with a new token. If the user gives up instead, delete what was kept, which is `<path>.part` and the small `<path>.part.validator` beside it.

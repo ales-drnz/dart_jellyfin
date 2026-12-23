@@ -1,93 +1,122 @@
-For a route the sub-APIs do not cover, call it directly. These calls use
-the same HTTP client, headers, retry policy and `JellyfinException`
-translation as the sub-APIs.
+The package has a method for nearly everything the server can do. When it does not have the one you need, you can call the server yourself. You keep the URL of the server, the token, the retries and the exceptions of the client, so you only write the part that is different.
 
-## Raw request
+## Calling any endpoint
+
+Suppose you want the channels that broadcast sport. The server can filter them, but `liveTv.channels()` has no parameter for it:
 
 ```dart
 final response = await jellyfin.request<Map<String, Object?>>(
-  '/Items',
-  queryParameters: {
-    'userId': jellyfin.userId,
-    'includeItemTypes': 'Audio',
-    'recursive': true,
-    'limit': 0,
-  },
+  '/LiveTv/Channels',
+  queryParameters: {'userId': jellyfin.userId, 'isSports': true},
 );
-final total = response.data?['TotalRecordCount'];
+
+final rows = response.data?['Items'] as List<Object?>? ?? const [];
+final channels = [
+  for (final row in rows) JellyfinItem.fromJson(row! as Map<String, Object?>),
+];
 ```
 
-`request()` returns a `JellyfinResponse<T>` with `data`, `statusCode`,
-`headers` and `uri`. It takes `method` (`'POST'`, `'DELETE'`),
-`extraHeaders`, `data`, `absoluteUrl` and `cancelToken`; a `List` in
-`queryParameters` repeats the key once for each value. An `extraHeaders`
-entry replaces the header of the same name, whatever its case, and an
-empty value removes it: `{'Authorization': ''}` sends no `Authorization`
-header. `responseType` picks the decoding: `JellyfinResponseType.json`
-(the default: JSON when the server says so, text otherwise), `plain`
-(UTF-8 text) or `bytes` (a `Uint8List`). `get()`, `post()` and `delete()` are shorthands.
+The path starts from the URL of your server. `response.data` is the answer as Dart maps and lists, and the type between the angle brackets says which of them you expect. If the server sends something else, the call throws. The models have a `fromJson`, so you can turn the answer into the classes you already use.
+
+The same works for a plugin that adds endpoints of its own to the server. The [documentation of the Jellyfin API](https://api.jellyfin.org) lists the standard ones with their parameters.
+
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/raw.svg" width="100%" alt="request sends any method to a path and decodes the body, requestBytes gets a full URL into memory, requestStream hands the body over as it arrives. A table of options follows: coalesce: false, extraHeaders and JellyfinClient.keepRaw, false by default"></picture>
+
+### Sending data
 
 ```dart
-final m3u8 = await jellyfin.request<String>(
-  '/Audio/${track.id}/main.m3u8',
+await jellyfin.post<void>(
+  '/MyPlugin/Settings',
+  data: {'Enabled': true},
+);
+```
+
+Maps and lists are sent as JSON. `get`, `post` and `delete` are short forms of `request`, which also takes a `method` for anything else.
+
+As with every other call, only `GET` requests are repeated by a retry policy. Errors are the usual `JellyfinException`, described in [Errors and paging](https://pub.dev/documentation/dart_jellyfin/latest/topics/Errors%20and%20paging-topic.html).
+
+### Answers that are not JSON
+
+An answer that is not JSON arrives as text. If you want the text even when the server calls it JSON, say so:
+
+```dart
+final response = await jellyfin.request<String>(
+  '/MyPlugin/Report',
   responseType: JellyfinResponseType.plain,
 );
-print(m3u8.data);
 ```
 
-## Raw bytes
+### Requests that must not be shared
+
+When two identical `GET` requests are made at the same time, the client sends only one. That is wrong for the rare endpoint that changes something on the server, or gives an answer that is good only once. For those, add `coalesce: false`:
 
 ```dart
-final response = await jellyfin.requestBytes(
-  '/Items/${item.id}/Download',
-  absoluteUrl: false,
+final response = await jellyfin.request<Map<String, Object?>>(
+  '/MyPlugin/OneTimeCode',
+  coalesce: false,
 );
+```
+
+### Changing the headers
+
+`extraHeaders` adds a header, or replaces the one with the same name. An empty value removes it: with `{'Authorization': ''}` the request goes out without saying who you are.
+
+## Getting a small file
+
+```dart
+final response = await jellyfin.requestBytes(imageUrl);
 final bytes = response.data;
 ```
 
-`requestBytes()` holds the whole body in memory, which suits artwork and
-small files. Its `url` is absolute by default, for a URL a builder made;
-with `absoluteUrl: false` it is a path on the server. The session token
-goes in the `Authorization` header to the connected server only (its
-host and port): a full URL to any other host is requested without it,
-unless `extraHeaders` names an `Authorization` of its own. For media, stream
-the body (see Streamed body below) or write it to disk with `downloadToFile()`, in the [Events and downloads](https://pub.dev/documentation/dart_jellyfin/latest/topics/Events%20and%20downloads-topic.html) topic.
+`requestBytes` holds the whole file in memory, which is fine for an image. It expects a full URL, like those the package builds. For a path on your server, add `absoluteUrl: false`.
 
-## Streamed body
+The token is sent only to your own server. A URL on any other host is requested without it, so you can load artwork from another site safely.
+
+## Reading a large file as it arrives
 
 ```dart
 final (url, _) = jellyfin.audio.directStreamUrl(itemId: track.id);
-final res = await jellyfin.requestStream(url);
-print('${res.contentLength} bytes, ${res.contentType}');
-await for (final chunk in res.stream) {
-  sink.add(chunk);
+final response = await jellyfin.requestStream(url);
+
+print('${response.contentLength} bytes of ${response.contentType}');
+await for (final chunk in response.stream) {
+  analyser.add(chunk);
 }
 ```
 
-`requestStream()` returns a `JellyfinStreamedResponse` as soon as the
-headers arrive. Listen to `stream` once; cancelling the subscription
-closes the connection. A pause in the body longer than `receiveTimeout`
-fails the stream, unless you pass `stallTimeout: false`.
+Use this when you want to process the data on the way. To save it to disk, `downloadToFile` does more for you, and [Events and downloads](https://pub.dev/documentation/dart_jellyfin/latest/topics/Events%20and%20downloads-topic.html) explains it.
 
-## The `raw` map
+Always listen to `stream`, even if you then stop early, because the connection stays open until you do. If the data stops for longer than the `receiveTimeout` of the client, the stream fails. Pass `stallTimeout: false` for a source that can be silent for minutes.
 
-Every model has a `raw` field for what the server sent beyond its typed
-fields. It is `null` unless you ask for it:
+## Reading a field the package does not have
+
+The models have fields for what most apps use. The server often sends more, and you can keep all of it:
 
 ```dart
 JellyfinClient.keepRaw = true;
-final item = await jellyfin.items.byId(itemId: itemId);
-print(item?.raw?['ExternalUrls']);
+
+final album = await jellyfin.items.byId(itemId: albumId);
+final links = album?.raw?['ExternalUrls'];
 ```
 
-`keepRaw` holds for every client on the isolate, and for the background
-isolate a large answer is parsed on; set it before the request whose
-models you want the map on, and change it between requests, not while
-one is in flight. It is off by default because the map is the whole
-decoded body: a page of `JellyfinItem` that keeps it holds about
-thirteen times the memory of the typed fields alone. Events keep their
-`raw` frame either way, and so do `JellyfinServerConfiguration`,
-`JellyfinRemoteSearchResult`, `JellyfinUser` and `JellyfinSeriesTimer`,
-whose map you edit or pick and send back. `items.updateMetadata()`
-replaces the whole item: read it with `keepRaw` on and send its `raw`
-with your changes.
+Every model has a `raw` map, which is `null` unless you turn this on. The names in it are the server's own.
+
+It is off by default because of memory: an item with its `raw` takes about thirteen times as much. It applies to every client in your app. If you need it in one place only, you can turn it on before that request and off after the answer.
+
+### Editing what the server sent
+
+Some calls replace a whole object on the server, and clear what you leave out. Start from `raw`, so that nothing gets lost:
+
+```dart
+JellyfinClient.keepRaw = true;
+
+final item = await jellyfin.items.byId(itemId: itemId);
+if (item != null) {
+  await jellyfin.items.updateMetadata(
+    itemId: item.id,
+    body: {...item.raw!, 'Overview': newOverview},
+  );
+}
+```
+
+A few models exist to be edited and sent back, and always have their `raw`: `JellyfinUser`, `JellyfinServerConfiguration`, `JellyfinSeriesTimer` and `JellyfinRemoteSearchResult`. The events have it as well.

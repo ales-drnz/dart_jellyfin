@@ -1,111 +1,98 @@
-Build stream URLs for audio, direct or transcoded, and the HLS playlists for audio and video.
+This page shows how to turn a track into a URL that an audio player can open. For most apps the first section is enough. The others are for downloads, and for apps that want to control how the server converts the music.
 
-## Audio streaming
+The methods here build a URL and do not contact the server. The URL already contains the token, so the player needs no headers. It also means that anyone who has the URL can use the account, so keep it out of your logs.
 
-These methods build URLs and fetch nothing. Hand the URL to your audio
-engine (mpv, AVPlayer, ExoPlayer). The token travels in the URL as
-`ApiKey`, so segment requests need no extra headers.
+## Playing a track
 
-### Universal stream URL
+```dart
+final playSessionId = const Uuid().v4(); // from package:uuid
 
-The server decides between direct play and transcoding from what the
-client accepts:
+final url = jellyfin.audio.universalStreamUrl(
+  itemId: track.id,
+  containers: const ['mp3', 'flac', 'm4a', 'ogg', 'opus', 'wav'],
+  audioCodec: 'aac',
+  playSessionId: playSessionId,
+);
+await player.open(url);
+```
+
+In `containers`, list the kinds of file that your player can open. If the track is one of them, the server sends the file as it is. If not, it converts the track while it plays, which is called transcoding, to the codec in `audioCodec`.
+
+`playSessionId` is an id that you make up for this playback. Use the same one in your reports, and the server will know which conversion to stop when the user stops. [Playback negotiation and reporting](https://pub.dev/documentation/dart_jellyfin/latest/topics/Playback%20negotiation%20and%20reporting-topic.html) explains how to send them.
+
+### Using less data
+
+On a mobile network, set a limit in bits per second. A track above it is converted to fit:
 
 ```dart
 final url = jellyfin.audio.universalStreamUrl(
   itemId: track.id,
-  containers: const ['mp3', 'aac', 'flac', 'ogg', 'opus'],
-  maxStreamingBitrate: 320000,
   audioCodec: 'aac',
-  transcodingProtocol: 'hls', // or 'http'
-  transcodingContainer: 'ts',
-  playSessionId: 'my-uuid',
+  maxStreamingBitrate: 192000,
+  playSessionId: playSessionId,
 );
 ```
 
-Other parameters: `mediaSourceId`, `audioBitRate`, `maxAudioChannels`,
-`transcodingAudioChannels`, `maxAudioSampleRate`, `maxAudioBitDepth`,
-`startTimeTicks`.
+A converted track arrives as HLS, a playlist of short pieces that the player fetches one after the other. If your player cannot read HLS, pass `transcodingProtocol: 'http'`, and `'mp3'` as both `transcodingContainer` and `audioCodec`.
 
-### Direct stream URL
-
-The file as it is stored, with no transcoding:
+## Getting the original file
 
 ```dart
-final (url, ext) = jellyfin.audio.directStreamUrl(
-  itemId: track.id,
-  container: 'flac',
-  playSessionId: 'my-uuid',
-);
+final (url, _) = jellyfin.audio.directStreamUrl(itemId: track.id);
 ```
 
-`isStatic` (on by default) serves the stored file. `ext` echoes
-`container`, for naming a file.
+This always gives the file as it is stored, whatever its format. Use it when your player can open anything, or to download the original. The second value repeats the `container` you pass, in case you want it for the name of a file.
 
-### Transcoded file URL
-
-A progressive transcode: one seekable file at a set bitrate, not HLS
-segments. Use it to download a smaller copy:
+## Downloading a smaller copy
 
 ```dart
-final (url, ext) = jellyfin.audio.transcodedStreamUrl(
+final (url, extension) = jellyfin.audio.transcodedStreamUrl(
   itemId: track.id,
   audioCodec: 'aac',
   container: 'm4a',
   audioBitRate: 192000,
-  playSessionId: 'download-${track.id}',
+  playSessionId: const Uuid().v4(),
 );
+
+await jellyfin.downloadToFile(url, '${folder.path}/${track.id}.$extension');
 ```
 
-`audioBitRate` sets the bitrate, in bits per second. The container must
-hold the codec. The server reuses a running transcode of the same item
-for the same device and play session, whatever the other parameters
-say, so give each download its own `playSessionId`.
+The server converts the track into one ordinary file, which you can save and open later. The container must be able to hold the codec: `m4a` goes with `aac`, and `mp3` with `mp3`.
 
-## HLS playlists
+Give each download a `playSessionId` of its own. The server looks at it to decide whether a conversion is already running, and with the same one you could receive a copy with the old settings.
 
-<img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/diagrams/hls_playlists.png" width="100%" alt="HLS: the master playlist lists the variant playlist, which lists the segments; DeviceId and PlaySessionId ride every URL">
+`downloadToFile` comes from `package:dart_jellyfin/io.dart`, and [Events and downloads](https://pub.dev/documentation/dart_jellyfin/latest/topics/Events%20and%20downloads-topic.html) describes it.
 
-Audio and video each have a `master.m3u8`, with every bandwidth variant,
-and a `main.m3u8` with one. Use the master when the player picks the
-quality, the variant when you already did.
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/streaming.svg" width="100%" alt="Three builders side by side. universalStreamUrl lets the server give the file or an HLS transcode in ts segments, directStreamUrl gives the original with Static=true, transcodedStreamUrl gives one file in the codec, container and bit rate that you ask for"></picture>
 
-The playlist URLs carry the token as `ApiKey` and, as `DeviceId`, the
-device id of the credentials. The server files the transcode under that
-device and `playSessionId`, and the playback reports (see the [Playback negotiation and reporting](https://pub.dev/documentation/dart_jellyfin/latest/topics/Playback%20negotiation%20and%20reporting-topic.html) topic)
-reach it through the same pair.
+## Building HLS playlists yourself
 
-### Audio master and variant
+You need this if you want HLS every time, or a say in how the pieces are made. With `audioVariantUrl` you choose the quality:
 
 ```dart
-final masterUrl = jellyfin.hls.audioMasterUrl(
-  itemId: track.id,
-  maxStreamingBitrate: 320000,
-  audioCodec: 'aac',
-  playSessionId: 'my-uuid',
-);
-final mainUrl = jellyfin.hls.audioVariantUrl(
+final url = jellyfin.hls.audioVariantUrl(
   itemId: track.id,
   audioCodec: 'aac',
   audioBitRate: 256000,
-  segmentContainer: 'mp4', // 'ts' or 'mp4'
-  segmentLength: 6,        // seconds
-  minSegments: 1,          // segments ready before the server answers
-  enableAutoStreamCopy: false, // both false: always transcode
+  segmentContainer: 'mp4',
+  enableAutoStreamCopy: false,
   allowAudioStreamCopy: false,
-  playSessionId: 'my-uuid',
+  playSessionId: playSessionId,
 );
 ```
 
-Also typed: `audioSampleRate`, `maxAudioBitDepth`, `audioChannels`,
-`maxAudioChannels`, `startTimeTicks`, `breakOnNonKeyFrames` and `context`
-(`Streaming` or `Static`). `params` adds any other query parameter as it
-is.
+The two `false` values force a conversion. Without them, the server may pass the music through unchanged when the format already fits.
 
-### Video master and variant
+`audioMasterUrl` takes the same parameters and gives a playlist that can hold several qualities, among which the player chooses. The player reads either of them by itself, so you never need the URL of a single piece.
+
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/hls.svg" width="100%" alt="Three steps: hls.audioMasterUrl gives master.m3u8 with the variants, hls.audioVariantUrl gives main.m3u8 with the segments of one variant, then the player fetches the segments. An example of 60 s of music is cut every 6 s into 10 segments"></picture>
+
+### Video
+
+`hls.videoMasterUrl` and `hls.videoVariantUrl` do the same for video:
 
 ```dart
-final masterUrl = jellyfin.hls.videoMasterUrl(
+final url = jellyfin.hls.videoMasterUrl(
   itemId: movie.id,
   videoCodec: 'h264',
   audioCodec: 'aac',
@@ -113,38 +100,22 @@ final masterUrl = jellyfin.hls.videoMasterUrl(
   audioBitRate: 192000,
   maxWidth: 1920,
   maxHeight: 1080,
-  subtitleStreamIndex: 3,
-  subtitleMethod: 'Hls',
+  playSessionId: playSessionId,
 );
 ```
 
-`videoVariantUrl()` takes the same parameters. Cap a video transcode
-with `videoBitRate` and `audioBitRate`: the video routes do not read
-`maxStreamingBitrate`.
+It is usually better to let the server prepare this URL from a description of your player. [Video and subtitles](https://pub.dev/documentation/dart_jellyfin/latest/topics/Video%20and%20subtitles-topic.html) shows how. For a live TV channel there is `hls.videoLiveUrl`, whose playlist keeps growing.
 
-### Segments, live and stopping a transcode
+The [JellyfinHlsApi](https://pub.dev/documentation/dart_jellyfin/latest/dart_jellyfin/JellyfinHlsApi-class.html) reference has the remaining options, such as the length of the pieces.
 
-The player walks the playlist, so segment URLs are rarely needed. They
-are there for cache warming or debugging:
+## Stopping a conversion
+
+A conversion keeps the server busy until it knows that nobody needs it. When playback ends, or the user skips the track, tell it:
 
 ```dart
-final segmentUrl = jellyfin.hls.videoSegmentUrl(
-  itemId: movie.id,
-  playlistId: 'main',
-  segmentId: 0,
-  container: 'ts',
+await jellyfin.playback.stopped(
+  itemId: track.id,
+  position: player.position,
+  playSessionId: playSessionId,
 );
 ```
-
-For a live TV channel the server keeps the playlist growing. Use the live
-variant:
-
-```dart
-final liveUrl = jellyfin.hls.videoLiveUrl(
-  itemId: channelId,
-  videoCodec: 'h264',
-  audioCodec: 'aac',
-);
-```
-
-`playback.stopped()` (see the [Playback negotiation and reporting](https://pub.dev/documentation/dart_jellyfin/latest/topics/Playback%20negotiation%20and%20reporting-topic.html) topic) ends a transcode.

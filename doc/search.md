@@ -1,140 +1,151 @@
-Search the server, read its suggestions and instant mixes, and read, upload and find lyrics.
+This page covers three things that help people find and enjoy music: a search box, mixes and suggestions made by the server, and lyrics.
 
-## Search, suggestions and instant mix
+## Searching as the user types
 
-### Search hints
+`search.hints()` is made for a search box. It looks through all the libraries, unless you pass a `parentId`, and returns short results, enough to draw a list:
 
 ```dart
-final hints = await jellyfin.search.hints(
-  query: 'pink floyd',
-  includeItemTypes: const [
-    JellyfinItemKind.musicAlbum,
-    JellyfinItemKind.musicArtist,
-    JellyfinItemKind.audio,
-  ],
-  limit: 30,
-);
-for (final h in hints.items) {
-  print('${h.type}: ${h.name}');
+JellyfinCancelToken? pending;
+
+Future<void> onQueryChanged(String query) async {
+  pending?.cancel();
+  if (query.trim().isEmpty) return showResults([]);
+
+  final token = pending = JellyfinCancelToken();
+  try {
+    final hints = await jellyfin.withCancelToken(token).search.hints(
+      query: query,
+      includeItemTypes: const [
+        JellyfinItemKind.musicArtist,
+        JellyfinItemKind.musicAlbum,
+        JellyfinItemKind.audio,
+      ],
+      limit: 30,
+    );
+    showResults(hints.items);
+  } on JellyfinException catch (e) {
+    if (!e.isCancelled) showError(e.message);
+  }
 }
 ```
 
-`hints()` returns a `JellyfinQueryResult<JellyfinSearchHint>`, a flat
-list with `itemId`, `name`, `matchedTerm`, `type`, `mediaType`, run time
-and a `primaryImageTag` for `images.url()`, in the [User data and images](https://pub.dev/documentation/dart_jellyfin/latest/topics/User%20data%20and%20images-topic.html) topic.
-For search with the full item filters, use `items.list(searchTerm:)`.
+The token drops the previous search when a new letter arrives, so an old answer can never replace a newer one. Always set a `limit`, because without it the server sends every match.
 
-### Suggestions
+Each result has a `name`, a `type` that tells an album from a track, and the `itemId` to open it with. For the picture, pass `itemId` and `primaryImageTag` to `images.url()`.
 
-`suggestions.list()` answers a flat feed of items the server picks for
-the user, of any kind:
+`hints` looks at media and artists. If your app also shows genres, studios or people, turn them on.
+
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/search.svg" width="100%" alt="A table of switches for search.hints(): this library turns on includeArtists and includeMedia and leaves includeGenres, includeStudios and includePeople off, while the server alone has all five on. Without a limit every match comes back"></picture>
+
+### Searching inside a library
+
+When you need complete items, or want to combine the search with filters and sorting, use `items.list()` with a `searchTerm`:
 
 ```dart
-final picks = await jellyfin.suggestions.list(
-  mediaType: const [JellyfinMediaType.audio],
-  type: const [JellyfinItemKind.musicAlbum, JellyfinItemKind.audio],
-  limit: 30,
+final albums = await jellyfin.items.list(
+  parentId: music.id,
+  includeItemTypes: const [JellyfinItemKind.musicAlbum],
+  searchTerm: query,
+  filters: const [JellyfinItemFilter.isFavorite],
 );
 ```
 
-For movie rows grouped by reason, see the [TV, movies and live TV](https://pub.dev/documentation/dart_jellyfin/latest/topics/TV,%20movies%20and%20live%20TV-topic.html) topic.
+The [Library](https://pub.dev/documentation/dart_jellyfin/latest/topics/Library-topic.html) guide explains the other parameters.
 
-### Instant mix
+## Playing an instant mix
 
-The server builds a list of related tracks from a seed: a song, an
-album, an artist, a playlist or a music genre.
+An instant mix is a list of tracks that go well with the one you start from. It is what you need for a "Start radio" button:
 
 ```dart
 final mix = await jellyfin.instantMix.fromItem(itemId: track.id, limit: 50);
-for (final item in mix.items) {
-  print('${item.name} - ${item.albumArtist}');
-}
-
-final fromSong = await jellyfin.instantMix.fromSong(songId: track.id);
-final fromAlbum = await jellyfin.instantMix.fromAlbum(albumId: album.id);
-final fromArtist = await jellyfin.instantMix.fromArtist(artistId: artist.id);
-final fromList = await jellyfin.instantMix.fromPlaylist(playlistId: playlist.id);
-
-// A genre seeds a mix by its music-genre id.
-final rock = await jellyfin.genres.musicGenre(
-  name: 'Rock',
-  parentId: musicLibraryId,
-);
-final fromGenre = await jellyfin.instantMix.fromItem(itemId: rock!.id);
+playQueue(mix.items);
 ```
 
-Each call returns a `JellyfinQueryResult<JellyfinItem>`. Take a genre's
-id from a track's `genreItems`, from `genres.list(parentId:
-musicLibraryId)` or from `genres.musicGenre()` (see
-the [Library](https://pub.dev/documentation/dart_jellyfin/latest/topics/Library-topic.html) topic): a generic genre id answers an empty mix.
-`fromArtist()` takes a `MusicArtist` id, from a track's `artistItems`:
-the `Person` ids that `artists` answers give an empty mix too.
+`fromItem` accepts a track, an album, an artist, a playlist or a genre. The other methods do the same for one kind each, so you can use this one everywhere.
 
-## Lyrics
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/mix.svg" width="100%" alt="Five methods of instantMix on the left, each with its route: fromSong, fromAlbum, fromArtist, fromPlaylist and fromItem, which also takes a MusicGenre. All of them lead to the same result on the right, a JellyfinQueryResult with a page of tracks"></picture>
 
-### Reading lyrics
+If a mix comes back empty, look at the id. Jellyfin keeps artists and genres under two ids, and only one of them makes a mix. For an artist, take the id from the `artistItems` of a track. For a genre, take it from `genreItems`, or from `genres.list()` with the `parentId` of the music library.
+
+The mix of an artist is built from their genres. If no track shares those genres, it is empty even when the id is right.
+
+## Showing suggestions
+
+```dart
+final suggestions = await jellyfin.suggestions.list(
+  type: const [JellyfinItemKind.musicAlbum],
+  limit: 12,
+);
+```
+
+The server picks the items for the user who is signed in. For films there are also rows with a reason, such as "Because you watched", in [TV, movies and live TV](https://pub.dev/documentation/dart_jellyfin/latest/topics/TV,%20movies%20and%20live%20TV-topic.html).
+
+## Showing lyrics
 
 ```dart
 final lyrics = await jellyfin.audio.lyrics(itemId: track.id);
 if (lyrics == null) {
-  // no lyrics
-} else if (lyrics.hasCues) {
-  print(lyrics.toLrc(enhanced: true)); // enhanced LRC, a time for each word
+  showMessage('No lyrics for this track');
 } else if (lyrics.isSynced) {
-  print(lyrics.toLrc()); // LRC, a time for each line
+  showSyncedLyrics(lyrics.lines);
 } else {
-  print(lyrics.toPlainText());
+  showText(lyrics.toPlainText());
 }
 ```
 
-`JellyfinLyrics` holds the `lines`, each with `startTicks` (in
-100-nanosecond units), `start` as a `Duration`, `text` and `cues`:
-word-level `JellyfinLyricCue`s with their own start and end. `metadata`
-holds the file's tags (`JellyfinLyricMetadata`: artist, album, title,
-offset) when the server sends them. `toLrc(enhanced: true)` writes the
-lines that have cues in enhanced LRC and the others as plain LRC.
+You can tell beforehand whether it is worth asking: `track.hasLyrics` is true when the server has them.
 
-`lyrics()` returns `null` on a 404, which the server answers both for a
-track without lyrics and for an id that names no item.
-
-No route serves the original `.lrc` or `.txt` file: the lyrics route
-answers the parsed lyrics as JSON. Rebuild a file with `toLrc()` or
-`toPlainText()`.
-
-### Uploading and deleting
+Synced lyrics have a time on each line. To highlight the one being sung, look for the last line that has already started:
 
 ```dart
-final bytes = await File('track.lrc').readAsBytes();
+int currentLine(List<JellyfinLyricLine> lines, Duration position) =>
+    lines.lastIndexWhere((line) {
+      final start = line.start;
+      return start != null && start <= position;
+    });
+```
+
+The result is -1 before the first line. Some lyrics have a time for each word too. In that case `lyrics.hasCues` is true, and each line has its words in `cues`.
+
+### Saving them to a file
+
+LRC is the usual format for synced lyrics, and many players read it. The server does not hand out the original file, but you can write one again:
+
+```dart
+await File('track.lrc').writeAsString(lyrics.toLrc(enhanced: lyrics.hasCues));
+```
+
+With `enhanced: true` the words keep their times as well. Some players do not understand that form, so leave it out if the file is for others.
+
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/lyrics.svg" width="100%" alt="A waveform from 12.00 to 13.10 s with Hello until 12.40 and world after it, and the whole line below. The same line written by toLrc(enhanced: true) with a time per word, by toLrc() with one per line, and by toPlainText() with none"></picture>
+
+## Adding lyrics to the server
+
+These calls change what every user sees, so they need a user with permission to manage lyrics.
+
+If you have a file, upload it:
+
+```dart
 final uploaded = await jellyfin.lyrics.upload(
   itemId: track.id,
   fileName: 'track.lrc',
-  body: bytes,
+  body: await File('track.lrc').readAsBytes(),
 );
-
-await jellyfin.lyrics.delete(itemId: track.id);
 ```
 
-The server picks the parser from the file extension, and `upload()`
-returns the lyrics as it parsed them.
+The server reads the format from the end of `fileName`. Show the lyrics that `upload` returns, because reading them again straight away may still answer that there are none.
 
-### Remote search and download
-
-With a lyrics provider plugin on the server:
+If the server has a plugin that finds lyrics, you can search with it and attach the result that the user picks:
 
 ```dart
-final hits = await jellyfin.lyrics.searchRemote(itemId: track.id);
-for (final hit in hits) {
-  print('${hit.providerName}: ${hit.id} (${hit.lyrics?.lines.length} lines)');
-}
+final found = await jellyfin.lyrics.searchRemote(itemId: track.id);
 
-final preview = await jellyfin.lyrics.previewRemote(lyricId: hits.first.id);
-final attached = await jellyfin.lyrics.downloadRemote(
-  itemId: track.id,
-  lyricId: hits.first.id,
-);
+if (found.isNotEmpty) {
+  await jellyfin.lyrics.downloadRemote(
+    itemId: track.id,
+    lyricId: found.first.id,
+  );
+}
 ```
 
-Each hit is a `JellyfinRemoteLyric` with `id`, `providerName` and the
-lyrics as `JellyfinLyrics` when the provider sent them. `previewRemote()`
-fetches a result without attaching it; `downloadRemote()` attaches it to
-the track.
+`lyrics.previewRemote()` reads a result without attaching it, and `lyrics.delete()` removes the lyrics of a track.

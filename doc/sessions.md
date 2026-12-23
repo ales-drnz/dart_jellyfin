@@ -1,213 +1,239 @@
-List the sessions, make this client a cast target, control other sessions, and play together with SyncPlay.
+Every device signed in to a Jellyfin server has a session. Through the sessions your app can show what is playing around the house, control another device, or let other devices control it. The last part covers SyncPlay, which keeps several devices playing the same thing together.
 
-## Sessions and remote control
-
-`sessions` lists the clients connected to the server, registers this
-client as a cast target and sends commands to other sessions. Commands
-sent to this client arrive as notifications. See the [Events and downloads](https://pub.dev/documentation/dart_jellyfin/latest/topics/Events%20and%20downloads-topic.html) topic.
-
-### Listing sessions
+## Seeing what is playing
 
 ```dart
-final sessions = await jellyfin.sessions.list();
-for (final s in sessions) {
-  print('${s.userName} on ${s.deviceName} (${s.client}): ${s.nowPlayingItem?.name}');
+final sessions = await jellyfin.sessions.list(activeWithinSeconds: 300);
+
+for (final session in sessions) {
+  final item = session.nowPlayingItem;
+  if (item != null) {
+    print('${session.userName} is playing ${item.name} on ${session.deviceName}');
+  }
 }
+```
 
-// Sessions the current user may control, active in the last 30 seconds.
-final controllable = await jellyfin.sessions.list(
+`activeWithinSeconds` leaves out the devices that have been silent for longer, here for five minutes. A session shows what is playing only if its app reports it. [Playback negotiation and reporting](https://pub.dev/documentation/dart_jellyfin/latest/topics/Playback%20negotiation%20and%20reporting-topic.html) explains how yours can do that.
+
+To keep the list up to date, let the server send it to you each time something changes. [Events and downloads](https://pub.dev/documentation/dart_jellyfin/latest/topics/Events%20and%20downloads-topic.html) shows how.
+
+## Playing on another device
+
+First find the devices that the user may control. Your own app can be among them, so leave it out:
+
+```dart
+final sessions = await jellyfin.sessions.list(
   controllableByUserId: jellyfin.userId,
-  activeWithinSeconds: 30,
+  activeWithinSeconds: 300,
 );
+
+final targets = [
+  for (final session in sessions)
+    if (session.supportsMediaControl &&
+        session.deviceId != jellyfin.credentials.deviceId)
+      session,
+];
 ```
 
-A session's `nowPlayingQueue` lists its queue as `JellyfinQueueItem`s:
-item ids and entry ids. Jellyfin 12 removed the queue's full items, so
-fetch them with `items.list(ids:)`. The session's `playlistItemId` names
-the entry playing now. It is a queue entry id, a plain `String`, not the
-`JellyfinPlaylistEntryId` of a playlist's entries.
-
-### Registering this client as a cast target
-
-Once this client posts its capabilities, other Jellyfin clients list it
-as a cast target:
+When the user picks one, send it the items to play:
 
 ```dart
-await jellyfin.sessions.postCapabilities(
-  playableMediaTypes: const [JellyfinMediaType.audio, JellyfinMediaType.video],
-  supportedCommands: const [
-    'Play', 'PlayState', // accept play and playstate commands
-    JellyfinGeneralCommand.setVolume,
-    JellyfinGeneralCommand.mute,
-    JellyfinGeneralCommand.unmute,
-    JellyfinGeneralCommand.toggleMute,
-    JellyfinGeneralCommand.setAudioStreamIndex,
-    JellyfinGeneralCommand.setSubtitleStreamIndex,
-  ],
-  supportsMediaControl: true,
-);
-```
-
-`supportedCommands` takes `GeneralCommandType` values. Pause, stop, seek
-and track skips are not among them: they arrive as
-playstate commands (see below), which the `PlayState`
-capability turns on. `postFullCapabilities()` posts the whole body as a
-map.
-
-When the user signs out, call `sessions.reportSessionEnded()` so the
-server drops the session.
-
-### Playing on a remote session
-
-```dart
-final target = sessions.firstWhere((s) => s.supportsMediaControl);
 await jellyfin.sessions.play(
   sessionId: target.id,
-  itemIds: const ['12345', '12346'],
-  playCommand: JellyfinPlayCommand.playShuffle,
+  itemIds: [for (final track in album) track.id],
 );
 ```
 
-`playCommand` defaults to `JellyfinPlayCommand.playNow`, which replaces
-the queue. The others are `playNext`, `playLast`, `playInstantMix` and
-`playShuffle`.
+The other device gets the ids and fetches the music itself, so your app can close without stopping it.
 
-### Playstate commands
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/cast.svg" width="100%" alt="Messages between your app, the server and a TV. The TV connects its socket and posts its capabilities; your app lists the sessions, calls play and sendPlaystateCommand; the server passes them on as JellyfinPlayEvent and JellyfinPlaystateEvent"></picture>
+
+By default the new items replace the queue of the other device. Pass a `playCommand` to add them to it instead:
+
+```dart
+await jellyfin.sessions.play(
+  sessionId: target.id,
+  itemIds: [track.id],
+  playCommand: JellyfinPlayCommand.playNext,
+);
+```
+
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/playcmd.svg" width="100%" alt="The queue A B C D with B playing. With X and Y, playNow leaves X Y, playNext gives A B X Y C D, playLast gives A B C D X Y. playInstantMix starts a mix seeded from X and Y, playShuffle plays them shuffled. playNow is the default"></picture>
+
+### Pausing, skipping and seeking
 
 ```dart
 await jellyfin.sessions.sendPlaystateCommand(
   sessionId: target.id,
   command: JellyfinPlaystateCommand.pause,
 );
+
 await jellyfin.sessions.sendPlaystateCommand(
   sessionId: target.id,
   command: JellyfinPlaystateCommand.seek,
-  seekPositionTicks: 1200000000, // 2 minutes
+  seekPositionTicks: const Duration(minutes: 2).inMicroseconds * 10,
 );
 ```
 
-`JellyfinPlaystateCommand` has `stop`, `pause`, `unpause`, `playPause`,
-`nextTrack`, `previousTrack`, `seek`, `rewind` and `fastForward`.
+Jellyfin measures time in ticks, and one microsecond is ten ticks. That is where the `* 10` comes from.
 
-### General and system commands
+### Volume and messages
+
+Commands that are not about playback go through `sendCommand`, or through `sendFullCommand` when they need a value. The values are always text:
 
 ```dart
-// A command without arguments.
 await jellyfin.sessions.sendCommand(
   sessionId: target.id,
-  command: JellyfinGeneralCommand.volumeUp,
+  command: JellyfinGeneralCommand.toggleMute,
 );
 
-// A command with arguments.
 await jellyfin.sessions.sendFullCommand(
   sessionId: target.id,
   name: JellyfinGeneralCommand.setVolume,
-  arguments: {'Volume': '80'},
+  arguments: {'Volume': '40'},
 );
 
-// Navigation: GoHome, GoToSettings, GoToSearch.
-await jellyfin.sessions.sendSystemCommand(
-  sessionId: target.id,
-  command: 'GoHome',
-);
-```
-
-### Messages and content
-
-```dart
-// A message on the remote device.
 await jellyfin.sessions.sendMessage(
   sessionId: target.id,
-  text: 'Now playing on the kitchen TV.',
-  header: 'Cast',
-  timeoutMs: 4000,
-);
-
-// Open an item's page on the remote device, without playing it.
-await jellyfin.sessions.displayContent(
-  sessionId: target.id,
-  itemId: album.id,
-  itemType: 'MusicAlbum',
-  itemName: album.name,
+  text: 'Dinner is ready',
+  timeoutMs: 5000,
 );
 ```
 
-`reportViewing(itemId:)` tells the server what this client shows, and
-`addUser()` and `removeUser()` add a second user to a session.
+A device understands only some commands. `target.supportedCommands` lists them, so you can hide the volume slider for a device that has none.
 
-## SyncPlay
+The [JellyfinSessionsApi](https://pub.dev/documentation/dart_jellyfin/latest/dart_jellyfin/JellyfinSessionsApi-class.html) reference has the remaining calls, such as opening the page of an item on the other device.
 
-SyncPlay plays the same queue on several clients at once. One client
-creates a group, the others join, and pause, seek and track changes
-reach every member. Each member calls `ready()` once it has buffered, so
-the server resumes the group together.
+## Letting other devices control your app
 
-### Listing and joining groups
+Two things are needed. Your app must be connected to the events of the server, because that is how commands arrive, and it must say what it can do:
+
+```dart
+final socket = await jellyfin.notifications.connect();
+
+final subscription = socket.events().listen((event) {
+  switch (event) {
+    case JellyfinPlayEvent(:final itemIds, :final playCommand):
+      playItems(itemIds, playCommand);
+    case JellyfinPlaystateEvent(command: JellyfinPlaystateCommand.pause):
+      player.pause();
+    case JellyfinPlaystateEvent(command: JellyfinPlaystateCommand.unpause):
+      player.play();
+    case JellyfinPlaystateEvent(
+        command: JellyfinPlaystateCommand.seek,
+        :final seekPosition?,
+      ):
+      player.seek(seekPosition);
+    case JellyfinGeneralCommandEvent(
+        name: JellyfinGeneralCommand.setVolume,
+        :final arguments,
+      ):
+      player.setVolume(double.tryParse(arguments['Volume'] ?? '') ?? 100);
+    case _: // also handle playPause, stop, nextTrack and previousTrack
+  }
+}, onError: (Object e) {}, onDone: showOffline);
+
+await jellyfin.sessions.postCapabilities(
+  supportedCommands: const [
+    'Play',
+    'PlayState',
+    JellyfinGeneralCommand.setVolume,
+  ],
+  supportsMediaControl: true,
+);
+```
+
+Your app now appears in the "play on" menu of the other Jellyfin apps. `PlayState` stands for pause, seek, skip and the other playback commands. List only what you handle, since other apps use the list to decide which buttons to show.
+
+The app is announced as a player of audio. If it plays video too, pass `playableMediaTypes` with both. The connection can drop, and [Events and downloads](https://pub.dev/documentation/dart_jellyfin/latest/topics/Events%20and%20downloads-topic.html) shows how to open it again.
+
+## Playing together with SyncPlay
+
+In a SyncPlay group everyone hears or sees the same thing at the same moment, and a pause stops it for all. The server keeps the queue of the group and tells each device what to do and when. Your app does the playing.
+
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/syncplay.svg" width="100%" alt="Six steps, from createGroup, setNewQueue, buffering, ready and unpause to the command event. Below, a time line: the command leaves the server at emittedAt, reaches phone, laptop and TV after different delays, each waits, and all three start to play at when"></picture>
+
+### Creating and joining a group
+
+Connect to the events first, because everything the group does arrives there. Then:
 
 ```dart
 final groups = await jellyfin.syncPlay.list();
-for (final g in groups) {
-  print('${g.name} (${g.participants.length} participants, ${g.state})');
+
+if (groups.isEmpty) {
+  await jellyfin.syncPlay.createGroup(groupName: 'Friday film');
+} else {
+  await jellyfin.syncPlay.joinGroup(groupId: groups.first.id);
 }
-
-await jellyfin.syncPlay.createGroup(groupName: 'Friday movie night');
-await jellyfin.syncPlay.joinGroup(groupId: groups.first.id);
-await jellyfin.syncPlay.leaveGroup();
 ```
 
-`list()` returns `JellyfinSyncPlayGroup`s (`id`, `name`, `state`,
-`participants`, `lastUpdatedAt`). `group(id:)` fetches one, or `null`.
+An administrator can keep a user out of SyncPlay. These calls then throw an exception whose `isAuthError` is true.
 
-### Group playback control
-
-```dart
-await jellyfin.syncPlay.pause();
-await jellyfin.syncPlay.unpause();
-await jellyfin.syncPlay.seek(positionTicks: 1200000000); // 2 minutes
-await jellyfin.syncPlay.stop();
-
-await jellyfin.syncPlay.nextItem(playlistItemId: entryId);
-await jellyfin.syncPlay.previousItem(playlistItemId: entryId);
-await jellyfin.syncPlay.setPlaylistItem(playlistItemId: entryId);
-
-await jellyfin.syncPlay.setRepeatMode(mode: 'RepeatAll');
-await jellyfin.syncPlay.setShuffleMode(mode: 'Shuffle');
-```
-
-### Group queue
+One member chooses what to play:
 
 ```dart
-// Replace the queue.
 await jellyfin.syncPlay.setNewQueue(
-  playingQueue: const ['12345', '12346', '12347'],
+  playingQueue: [film.id],
   playingItemPosition: 0,
 );
-
-// Append ('Queue', the default) or insert after the current item.
-await jellyfin.syncPlay.queue(itemIds: const ['12348'], mode: 'QueueNext');
-
-// Reorder and remove.
-await jellyfin.syncPlay.movePlaylistItem(playlistItemId: entryId, newIndex: 0);
-await jellyfin.syncPlay.removeFromPlaylist(playlistItemIds: const ['entry-1']);
-
-// While buffering, and once ready.
-await jellyfin.syncPlay.buffering(playlistItemId: entryId, positionTicks: 0, isPlaying: false);
-await jellyfin.syncPlay.ready(playlistItemId: entryId, positionTicks: 0, isPlaying: false);
 ```
 
 ### Following the group
 
-The group's commands and changes arrive on the notification socket (see
-the [Events and downloads](https://pub.dev/documentation/dart_jellyfin/latest/topics/Events%20and%20downloads-topic.html) topic):
-
 ```dart
-socket.events().listen((event) {
+void onGroupEvent(JellyfinEvent event) {
   switch (event) {
-    case JellyfinSyncPlayCommandEvent(:final command, when: final at, :final position):
-      player.schedule(command, at: at, position: position);
+    case JellyfinSyncPlayGroupUpdateEvent(updateType: 'PlayQueue', :final data):
+      loadCurrent(data);
     case JellyfinSyncPlayGroupUpdateEvent(updateType: 'UserJoined', :final userName):
-      showToast('$userName joined');
+      showMessage('$userName joined');
+    case JellyfinSyncPlayCommandEvent(:final command, when: final at?, :final position):
+      schedule(command, at: at, position: position);
     case _:
   }
-});
+}
 ```
+
+`PlayQueue` arrives when the queue or the current item changes. If only the queue changed, go on playing. Otherwise load the current item without starting it, and tell the server when it is ready:
+
+```dart
+Future<void> loadCurrent(Object? data) async {
+  if (data case {
+    'Reason': 'Queue' || 'QueueNext' || 'MoveItem' || 'RepeatMode' || 'ShuffleMode',
+  }) {
+    return; // the same item goes on
+  }
+  if (data case {
+    'Playlist': final List<Object?> queue,
+    'PlayingItemIndex': final int index,
+    'StartPositionTicks': final int start,
+  } when index >= 0) {
+    final entry = queue[index]! as Map<String, Object?>;
+    await player.load(entry['ItemId']! as String, startTicks: start);
+    await jellyfin.syncPlay.ready(
+      playlistItemId: entry['PlaylistItemId']! as String,
+      positionTicks: start,
+      isPlaying: false,
+    );
+  }
+}
+```
+
+Each entry of the queue has a `PlaylistItemId` of its own, because the same item can be there twice. Keep it: `nextItem`, `setPlaylistItem` and `removeFromPlaylist` need it as well. If playback stops later because the network is slow, call `buffering`, and `ready` again once it can go on.
+
+The command event says when to act. That time is on the clock of the server, which may differ from the clock of the device. [System](https://pub.dev/documentation/dart_jellyfin/latest/topics/System-topic.html) shows how to measure the difference.
+
+### Controlling the group
+
+```dart
+await jellyfin.syncPlay.pause();
+await jellyfin.syncPlay.unpause();
+await jellyfin.syncPlay.seek(
+  positionTicks: const Duration(minutes: 2).inMicroseconds * 10,
+);
+await jellyfin.syncPlay.leaveGroup();
+```
+
+When the user taps pause, call `syncPlay.pause()` and leave your player alone. The command comes back to you as an event, like it does to everyone else, and all the players stop together.
+
+The queue can also be extended, reordered, repeated and shuffled. The [JellyfinSyncPlayApi](https://pub.dev/documentation/dart_jellyfin/latest/dart_jellyfin/JellyfinSyncPlayApi-class.html) reference has those calls.

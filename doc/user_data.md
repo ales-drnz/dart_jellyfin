@@ -1,204 +1,159 @@
-Mark favorites, played state and ratings, build and fetch images, and store display preferences.
+This page covers what the server remembers for each user, such as favourites and played marks, and the pictures of your library. The last section explains how to keep the settings of your own app on the server.
 
-## User data
-
-User data is what the server keeps for each user and item: favorite,
-played, play count, resume position and rating. Each call below returns
-the new `JellyfinUserData`.
-
-### Favorites
+## Favourites
 
 ```dart
-await jellyfin.userData.markFavorite(itemId: track.id);
-await jellyfin.userData.unmarkFavorite(itemId: track.id);
-
-// For a toggle:
 await jellyfin.userData.setFavorite(itemId: track.id, isFavorite: true);
 ```
 
-User data belongs to an item id. An artist from `artists` is a `Person`
-item, so its favourite is the person's, not the `MusicArtist`'s. See the
-[Library](https://pub.dev/documentation/dart_jellyfin/latest/topics/Library-topic.html) topic.
+Any item can be a favourite: a track, an album, a playlist, a film. Items that you list already say so in `item.isFavorite`, so you do not need another call to draw the heart.
 
-### Played state and ratings
+Artists need some care, because Jellyfin keeps each of them under two ids with separate favourites. The [Library](https://pub.dev/documentation/dart_jellyfin/latest/topics/Library-topic.html) guide explains which one to use.
+
+### Changing the heart at once
+
+The answer takes a moment to arrive. To react to the tap without waiting, show the change first and take it back if the call fails:
 
 ```dart
-await jellyfin.userData.markPlayed(itemId: track.id);
-await jellyfin.userData.markUnplayed(itemId: track.id);
+Future<void> toggleFavourite(JellyfinItem track) async {
+  final before = track.userData ??
+      const JellyfinUserData(playCount: 0, isFavorite: false, played: false);
+  final wanted = !before.isFavorite;
+
+  show(track.withUserData(before.copyWith(isFavorite: wanted)));
+  try {
+    final saved = await jellyfin.userData.setFavorite(
+      itemId: track.id,
+      isFavorite: wanted,
+    );
+    show(track.withUserData(saved));
+  } on JellyfinException {
+    show(track);
+  }
+}
+```
+
+## Played marks and likes
+
+```dart
+await jellyfin.userData.markPlayed(itemId: episode.id);
+await jellyfin.userData.markUnplayed(itemId: episode.id);
 
 await jellyfin.userData.rate(itemId: track.id, likes: true);
 await jellyfin.userData.clearRating(itemId: track.id);
 ```
 
-### Reading and writing the record
+You need `markPlayed` for a menu item, not while something plays. For that, send reports as in [Playback negotiation and reporting](https://pub.dev/documentation/dart_jellyfin/latest/topics/Playback%20negotiation%20and%20reporting-topic.html), and the server updates the record itself.
+
+If the user played something while offline, pass the time with `datePlayed`.
+
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/userdata.svg" width="100%" alt="Four calls and what they write: markFavorite writes isFavorite, markPlayed writes played and lastPlayedDate, rate writes likes, update writes all but rating; the first three have an undo. Each returns JellyfinUserData, whose seven fields are listed"></picture>
+
+### Changing the resume position
+
+`update` writes several values together. Read the record first and change a copy, so the rest stays as it was. This one makes a film start from the beginning again:
 
 ```dart
-final data = await jellyfin.userData.get(itemId: track.id);
-print('position=${data.playbackPositionTicks} count=${data.playCount}');
-
-// Reset the resume position, keep the rest.
+final data = await jellyfin.userData.get(itemId: movie.id);
 await jellyfin.userData.update(
-  itemId: track.id,
-  userData: JellyfinUserData(
-    playCount: data.playCount,
-    isFavorite: data.isFavorite,
-    played: data.played,
-    playbackPositionTicks: 0,
-  ),
+  itemId: movie.id,
+  userData: data.copyWith(playbackPositionTicks: 0),
 );
 ```
 
-Every user data call acts for the session's user; pass `userId` to
-act for another.
+Jellyfin measures time in ticks, and one second is 10,000,000 of them.
 
-## Images
+All these calls act for the user who is signed in. An administrator can act for someone else by passing a `userId`.
 
-Image URLs follow a pattern, `/Items/{id}/Images/{type}`, with a `tag`
-from `JellyfinItem.imageTags` that changes when the image does. The
-server resizes, so the client needs no scaling.
-
-With `tag` as the only parameter, the server sends the stored file as it
-is. Any processing parameter (sizing, `quality`, `blur`,
-`percentPlayed`, `unplayedCount`, `backgroundColor`) makes it re-encode.
-Without `format`, it then picks the output from the request's `Accept`
-header: WebP when that lists `image/webp`, as browsers and most image
-widgets do, JPEG otherwise.
-
-### Building an image URL
+## Showing covers
 
 ```dart
-final url = jellyfin.images.url(
-  itemId: track.artworkItemId ?? track.id,
-  tag: track.artworkVersion,
-  maxWidth: 512,
-  maxHeight: 512,
-  format: JellyfinImagesApi.formatJpg,
-  quality: 85,
-);
+final coverId = track.artworkItemId;
+final cover = coverId == null
+    ? null
+    : jellyfin.images.url(
+        itemId: coverId,
+        tag: track.artworkVersion,
+        maxWidth: 512,
+        maxHeight: 512,
+        quality: 85,
+      );
 ```
 
-`type` defaults to `JellyfinImagesApi.typePrimary`. The sizing
-parameters:
+The method only builds a URL, which you can give to any image widget. The server does not ask for a token to show a picture, so there is none in it.
 
-| Parameters | Effect |
+`artworkItemId` is the item that owns the cover: the track itself, or its album when the track has no picture. It is `null` when there is none at all. `artworkVersion` changes when somebody replaces the cover. With it in the URL, your image cache never shows an old one.
+
+### Size and format
+
+Ask for the size at which you show the picture, in real pixels, and let the server do the work. There are three ways to say it:
+
+| Parameters | What you get |
 | :--- | :--- |
-| `maxWidth`, `maxHeight` | Fit inside the box, aspect kept: the pair for a cover cache |
-| `fillWidth`, `fillHeight` | Cover the box, aspect kept |
-| `width`, `height` | Exactly those dimensions, stretched |
+| `maxWidth`, `maxHeight` | The whole picture, inside those limits. The right choice for covers |
+| `fillWidth`, `fillHeight` | A picture large enough to cover the box, for you to crop |
+| `width`, `height` | Exactly that size, stretched if the shape is different |
 
-`format` picks the encoding (`formatJpg`, `formatPng`, `formatWebp`,
-`formatGif`, `formatBmp`, `formatSvg`) and `quality` (0 to 100) applies
-to the lossy ones. Quality weighs more than the format: a 300 px cover on 12.4 was
-53.6 KB as JPEG at the default quality, 46 KB as WebP, and 13.4 KB as
-WebP at `quality: 80` filling 300×300. `images.fetch()` asks for JSON,
-not WebP, so without `format` it gets JPEG; name the format there. `percentPlayed` and `unplayedCount` draw a progress
-bar and a badge into the image, and `blur` takes a radius. A
-`percentPlayed` that is not finite throws an `ArgumentError`.
-`backgroundColor` fills transparency and must be a hex `RGB`, `ARGB`,
-`RRGGBB` or `AARRGGBB`, with an optional `#`. Any other value throws an
-`ArgumentError`, because the server would drop the sizing too and send
-the full original.
+Setting `quality` makes the file much smaller, and 85 is a good value for covers. The server sends WebP to widgets that ask for it, and JPEG to the others. To choose yourself, pass for example `format: JellyfinImagesApi.formatWebp`.
 
-### Fetching bytes
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/images.svg" width="100%" alt="A 1200 by 800 cover to scale: maxWidth and maxHeight 512 give 512 by 341, fillWidth and fillHeight 512 give 768 by 512, width and height 300 stretch it. Bars of bytes: 22 KB against 9.8 at quality 85, and 53.6 and 46 against 13.4 at quality 80"></picture>
+
+### Downloading the picture yourself
+
+To keep covers in your own cache, or to pass one to the lock screen, fetch the bytes:
 
 ```dart
-final Uint8List? bytes = await jellyfin.images.fetch(
-  itemId: track.artworkItemId ?? track.id,
+final bytes = await jellyfin.images.fetch(
+  itemId: coverId,
   tag: track.artworkVersion,
   maxWidth: 512,
   maxHeight: 512,
   format: JellyfinImagesApi.formatJpg,
-  cancelToken: token, // drop it when the cell scrolls away
+  cancelToken: token,
 );
 ```
 
-`pathUrl()` builds the same image with its size, format and version in
-the path. Pair the version with its own id: `artworkVersion` with
-`artworkItemId`, since a track's version may be its album's.
+The result is `null` when the item has no picture, and the call throws when the server cannot be reached, so you know whether to try again. Cancel the token when the cover scrolls off the screen.
 
-`fetch()` takes the sizing and encoding parameters of `url()` and a
-`cancelToken`. It returns `null` on a 404 and throws a
-`JellyfinException` on a transient failure, so "no image" and "try again
-later" stay apart.
+### Other pictures
 
-### Image types and other images
-
-| Constant | Wire value | Holds |
-| :--- | :--- | :--- |
-| `typePrimary` | `Primary` | Album cover, movie poster, track art |
-| `typeArt` | `Art` | Clear art |
-| `typeBackdrop` | `Backdrop` | Backdrop |
-| `typeBanner` | `Banner` | Wide banner |
-| `typeLogo` | `Logo` | Title logo |
-| `typeThumb` | `Thumb` | Wide thumbnail |
-| `typeDisc` | `Disc` | Disc art |
-
-Artists, genres, music genres, studios and people have images by name:
+`type` chooses another kind of picture. A film usually has a wide background, for example:
 
 ```dart
-final artistUrl = jellyfin.images.artistImageUrl(
-  artistName: 'Aphex Twin',
-  maxWidth: 300,
-  maxHeight: 300,
+final background = jellyfin.images.url(
+  itemId: movie.id,
+  type: JellyfinImagesApi.typeBackdrop,
+  tag: movie.backdropImageTags.firstOrNull,
+  maxWidth: 1920,
 );
-final images = await jellyfin.images.listItemImages(itemId: album.id);
 ```
 
-`genreImageUrl()`, `musicGenreImageUrl()`, `studioImageUrl()` and
-`personImageUrl()` work the same way. `listItemImages()` returns each
-image of an item as `JellyfinImageInfo` (type, index, tag, size,
-dimensions). `setItemImage()`, `deleteItemImage()` and
-`reorderItemImage()` edit an item's images; `userImageUrl()`,
-`uploadUserImage()` and `deleteUserImage()` the user's own picture; and
-`splashscreenUrl()` the login screen's background.
+If you know only a name, `artistImageUrl(artistName: 'Aphex Twin')` finds the picture of an artist, and there are similar methods for genres, studios and people. `userImageUrl()` is the picture of the user, and `uploadUserImage()` changes it.
 
-## Display preferences
+The [JellyfinImagesApi](https://pub.dev/documentation/dart_jellyfin/latest/dart_jellyfin/JellyfinImagesApi-class.html) reference lists the other types, the effects such as blur, and the calls with which an administrator edits the pictures of an item.
 
-Display preferences are UI state the server stores for each user and
-client: view type, sort order, scroll direction, and a free `customPrefs`
-map. They follow the user across devices.
+## Keeping settings on the server
 
-`displayPreferencesId` names the document, such as `usersettings` or a
-library's id; `client` keeps one app's documents apart from another's.
-
-### Reading and writing
+Display preferences are a small set of settings that the server stores for each user. If you save the settings of your app there, the user finds them on every device.
 
 ```dart
 final prefs = await jellyfin.displayPreferences.get(
   displayPreferencesId: 'usersettings',
   client: 'my_app',
 );
-print('${prefs.viewType} sorted by ${prefs.sortBy}');
 
 await jellyfin.displayPreferences.update(
   displayPreferencesId: 'usersettings',
   client: 'my_app',
-  preferences: const JellyfinDisplayPreferences(
-    id: 'usersettings',
-    client: 'my_app',
-    viewType: 'Poster',
-    sortBy: 'SortName',
-    sortOrder: 'Ascending',
-    rememberSorting: true,
+  preferences: prefs.copyWith(
+    sortBy: 'DateCreated',
+    customPrefs: {...prefs.customPrefs, 'home.layout': 'compact'},
   ),
 );
 ```
 
-### Custom preferences
+`client` keeps your settings apart from those of other apps, so always use the same name. `displayPreferencesId` is the name of one set. You can use the id of a library, for instance, to remember how the user sorts that library.
 
-`customPrefs` is a `Map<String, String>` for your app's own state; the
-server stores it without reading it:
+`customPrefs` is yours to fill with any text. The server stores it without reading it.
 
-```dart
-await jellyfin.displayPreferences.update(
-  displayPreferencesId: 'usersettings',
-  client: 'my_app',
-  preferences: const JellyfinDisplayPreferences(
-    client: 'my_app',
-    customPrefs: {
-      'home.layout': 'compact',
-      'home.rails': 'continueWatching,nextUp,recentlyAdded',
-    },
-  ),
-);
-```
+`update` replaces the whole set. Always start from what `get` returns, as above, or the settings you do not mention are lost.

@@ -1,113 +1,71 @@
-Catch and classify failures, cancel calls, retry them, and walk paged results.
+When something goes wrong, every call throws a `JellyfinException`. This page shows how to tell the cases apart, how to have failed requests sent again, and how to cancel the ones you no longer need. The last section is about reading long lists page by page.
 
-## Exceptions
+## Handling an error
 
-Every call throws a `JellyfinException` on failure:
-
-```dart
-try {
-  await jellyfin.items.list(parentId: musicLibraryId);
-} on JellyfinException catch (e) {
-  print('${e.type} ${e.statusCode} ${e.message}');
-}
-```
-
-`JellyfinErrorType` is one of `connection`, `timeout`, `auth`,
-`notFound`, `badRequest`, `serverError`, `parse`, `state`, `cancelled`
-and `unknown`. The exception also carries `statusCode`, `path`, `cause`,
-`stackTrace`, the whole error `body` the server sent (`message` holds at
-most its first 512 bytes) and `retryAfter`, the server's `Retry-After`
-on a `429` or `503`.
-The value of an `ApiKey` or `api_key` in the `path` or the `message`
-reads `REDACTED`, so `toString()` can be logged as it is; `body` and
-`cause` are kept as they came.
-
-A typed answer of the wrong shape throws a `parse` error. A lookup
-(`items.byId()`, `devices.info()`, `scheduledTasks.byId()`,
-`syncPlay.group()`, `playlists.userAccess()`) returns `null` when there
-is no such item. Another empty single-object answer is the model's
-defaults, except for `collection.create()`, which throws a `parse` error
-when the answer holds no id.
-
-Invalid arguments are programming errors and throw `ArgumentError`
-instead, such as a malformed `backgroundColor` in `images.url()`.
-
-## Classifying a failure
+By default a call that fails is not repeated, and the client never signs in again by itself. It throws, and your app decides:
 
 ```dart
 try {
-  await jellyfin.items.list(parentId: musicLibraryId);
+  final albums = await jellyfin.items.list(parentId: musicLibraryId);
+  showAlbums(albums.items);
 } on JellyfinException catch (e) {
-  if (e.isCancelled) {
-    // the caller cancelled: not a failure
-  } else if (e.isTransient) {
-    scheduleRetry(); // network failure, 5xx or 429
+  if (e.isCancelled) return; // your app cancelled it
+  if (e.isNetworkFailure) {
+    showError('The server does not answer');
+  } else if (e.statusCode == 401) {
+    showSignIn(); // the token is no longer valid
   } else if (e.isAuthError) {
-    await signInAgain(); // 401 or 403: the token was rejected
-  } else if (e.isNotFound) {
-    showError('Gone from the server');
+    showError('This user is not allowed to do that');
   } else {
     showError(e.message);
   }
 }
 ```
 
-| Getter | True for |
-| :--- | :--- |
-| `isNetworkFailure` | No answer at all: the connection failed or timed out |
-| `isTransient` | May pass later: a network failure, a 5xx or a `429` |
-| `isNotFound` | The server answered `404` |
-| `isCancelled` | The request was cancelled through a cancel token |
-| `isAuthError` | `401` or `403` |
+A 401 means that the user has to sign in again, with a password or Quick Connect. A 403 means that the server knows the user and says no, so signing in again would not help.
 
-The library never fetches a new token on its own. `isAuthError` is the
-signal to run `authenticateByName()` or Quick Connect again.
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/errors.svg" width="100%" alt="A table of the ten values of JellyfinErrorType with what happened. isNetworkFailure covers connection and timeout; isTransient covers those two, serverError and, among badRequest, only 429; isAuthError covers auth, 401 or 403. The other five answer no"></picture>
 
-## Cancellation
+`isTransient` is true for the errors that may go away by themselves. Use it to decide whether to show a "try again" button.
 
-`withCancelToken()` returns a view of the client whose every sub-API
-call is cancelled by one `JellyfinCancelToken`. The view shares the
-connection pool, the server and the session, and costs nothing to
-create, so make one for each page, filter or search term:
+### When something does not exist
+
+A method that looks up one thing returns `null` when the server does not have it, so you do not need to catch anything:
 
 ```dart
-JellyfinCancelToken? pageToken;
-
-Future<void> showAlbums(String libraryId) async {
-  pageToken?.cancel(); // drop the previous page's requests
-  final token = pageToken = JellyfinCancelToken();
-  try {
-    final albums = await jellyfin.withCancelToken(token).items.list(
-          parentId: libraryId,
-          includeItemTypes: const [JellyfinItemKind.musicAlbum],
-          limit: 50,
-        );
-    print(albums.items.length);
-  } on JellyfinException catch (e) {
-    if (e.isCancelled) return; // not a failure
-    rethrow;
-  }
-}
+final album = await jellyfin.items.byId(itemId: albumId);
+if (album == null) showError('This album is no longer on the server');
 ```
 
-A cancelled call throws a `JellyfinException` of type `cancelled`. A
-token cancels once; make a new one for the next page. `request()`,
-`requestBytes()`, `requestStream()`, `downloadToFile()` and
-`images.fetch()` also take a `cancelToken` directly. The notifications
-socket is not a request, and a token does not close it.
+Everywhere else a missing item is an exception with `isNotFound`.
 
-## Retries
+### Writing errors to a log
 
-Retries are off by default. Pass a `JellyfinRetryPolicy` to resend
-idempotent requests after a transient failure:
+`e.toString()` is safe to log. Stream addresses contain the user's token, and it is replaced there with `REDACTED`. The `body` and the `cause` of the exception are left as they came, so keep them out of logs that you share.
+
+A wrong argument, such as a page size of zero, throws an `ArgumentError` instead. It is a mistake in the code and not something to catch.
+
+## Retrying
+
+On a phone that moves between networks, many failures last less than a second. The client can send those requests again for you:
 
 ```dart
 final jellyfin = JellyfinClient(
+  baseUrl: 'https://jellyfin.example.com',
   credentials: credentials,
-  retryPolicy: const JellyfinRetryPolicy(), // up to 3 attempts in all
+  retryPolicy: const JellyfinRetryPolicy(),
 );
+```
 
-// Or tune it:
+With these values a request is sent up to three times. The waits in between are short and random, so that many clients do not come back to a busy server together. If the server says how long to wait, the client follows it, up to `maxDelay`.
+
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/retry.svg" width="100%" alt="Attempts on a time axis: the longest waits are 0.3 and 0.6 s, an example has 0.21 and 0.38 s, and a Retry-After of 1 waits 1 s. Bars show the longest wait after attempts 1 to 6: 0.3, 0.6, 1.2, 2.4, 4.8 and 5 s. Only GET and HEAD are sent again"></picture>
+
+Only calls that read are repeated. When a call that changes something fails, the server may already have done it, and a second attempt could do it twice. An error 500 is not repeated either, because it usually comes back the same.
+
+To be more patient, change the numbers:
+
+```dart
 const patient = JellyfinRetryPolicy(
   maxAttempts: 5,
   initialDelay: Duration(milliseconds: 500),
@@ -115,39 +73,68 @@ const patient = JellyfinRetryPolicy(
 );
 ```
 
-The defaults are `maxAttempts: 3` (the first attempt included),
-`initialDelay: 300 ms` and `maxDelay: 5 s`.
+When the server is off, the user then waits longer to see the error.
 
-Only `GET` and `HEAD` are resent, and only after no answer at all, a
-`502`, `503`, `504` or `429`. A `500` is not retried. The wait grows
-exponentially with full jitter, a `Retry-After` header (in seconds) is
-honored up to `maxDelay`, and a cancel token also cancels the wait.
-Opening a stream is retried too; a body already flowing is not replayed.
+## Cancelling
 
-## Paging
-
-`JellyfinPaging.items()` and `JellyfinPaging.pages()` walk any paged call
-as a stream, one request per page, nothing fetched ahead:
+When the user leaves a page or types another letter, the answer on its way is no longer wanted. Give the requests of that page a token, and cancel it:
 
 ```dart
-final tracks = JellyfinPaging.items(
-  (start, size) async => (await jellyfin.items.list(
-    parentId: music.id,
-    includeItemTypes: const [JellyfinItemKind.audio],
-    sortBy: const [JellyfinSortField.sortName],
-    startIndex: start,
-    limit: size,
-    enableTotalRecordCount: false,
-  ))
-      .items,
-  pageSize: 200,
-);
-await for (final track in tracks) {
-  print(track.name);
+JellyfinCancelToken? pageToken;
+
+Future<void> openLibrary(String libraryId) async {
+  pageToken?.cancel(); // drop what the previous page asked for
+  final token = pageToken = JellyfinCancelToken();
+
+  try {
+    final albums = await jellyfin.withCancelToken(token).items.list(
+          parentId: libraryId,
+          includeItemTypes: const [JellyfinItemKind.musicAlbum],
+          limit: 50,
+        );
+    showAlbums(albums.items);
+  } on JellyfinException catch (e) {
+    if (!e.isCancelled) showError(e.message);
+  }
 }
 ```
 
-Paging stops at the first page shorter than `pageSize`, or after `limit`
-items when you pass one. Cancelling the subscription stops it before the
-next request; pair it with a cancel token (see Cancellation above) to drop
-the request in flight too.
+`withCancelToken` returns the same client with the token attached. It keeps the connection and the user, and costs nothing, so make one for each page. A token works once: after `cancel`, every call that uses it fails, and the next page needs a new one.
+
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/cancel.svg" width="100%" alt="A time line with token.cancel() as a black line. The call in flight ends there with type cancelled, a call made later fails at once, a GET that two callers share goes on for the other one, and the event socket stays open. All calls go through withCancelToken"></picture>
+
+When two parts of your app ask for the same thing at the same time, the client sends one request and gives both the answer. Cancelling one of them does not disturb the other. To send every request on its own, create the client with `coalesceGets: false`.
+
+## Reading a long list
+
+A library can have tens of thousands of tracks. `JellyfinPaging` asks for them a page at a time and gives you one stream:
+
+```dart
+final tracks = JellyfinPaging.items(
+  (start, size) async {
+    final page = await jellyfin.items.list(
+      parentId: musicLibraryId,
+      includeItemTypes: const [JellyfinItemKind.audio],
+      sortBy: const [JellyfinSortField.sortName],
+      startIndex: start,
+      limit: size,
+      enableTotalRecordCount: false,
+    );
+    return page.items;
+  },
+  pageSize: 500,
+  prefetch: true,
+);
+
+await for (final track in tracks) {
+  await database.save(track);
+}
+```
+
+Your function reads one page, from `start`. Give it a fixed order with `sortBy`, so that no track is missed or repeated between two pages. The total is not needed here, and leaving it out saves the server the work of counting.
+
+A page has 100 rows unless you set `pageSize`. With `prefetch: true` the next page is already on its way while you work on this one, which helps when you store what you read. Without it, a page is requested only when you have finished the one before.
+
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/paging.svg" width="100%" alt="JellyfinPaging.items reads 250 example rows in pages of 100, 100 and 50, and the short page ends it. With 120 ms a request and 80 ms of work, three pages take 600 ms one after the other and 440 ms with prefetch, where the next request leaves early"></picture>
+
+If a page fails, the stream ends with its `JellyfinException`. Leaving the loop with `break` stops the reading. Use `limit` to stop after a number of rows, and `JellyfinPaging.pages` to get whole pages, for example to save each one in a single transaction.

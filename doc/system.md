@@ -1,101 +1,147 @@
-Read the server's info, counts and clock, run its administration, and read its lists for pickers.
+This page is about the server itself: checking that an address is right, showing what the server holds, and running it from your app if the user is an administrator. An app that only plays music or video needs the first section and little else.
 
-## System
+## Checking an address
 
-### Server info
+Before you ask for a password, find out whether there is a Jellyfin server at the address the user typed. This works without signing in:
 
 ```dart
-// No token needed.
-final public = await jellyfin.system.publicInfo();
-print('${public.serverName} ${public.version} (${public.id})');
-
-// With a token: adds the operating system, and admin fields for an admin.
-final info = await jellyfin.system.info();
-
-// True when the server answers; never throws.
-if (await jellyfin.system.ping()) {
-  print('reachable');
+try {
+  jellyfin.connect(address);
+  final server = await jellyfin.system.publicInfo();
+  showSignIn('${server.serverName}, Jellyfin ${server.version}');
+} on JellyfinException catch (e) {
+  showError(switch (e) {
+    _ when e.type == JellyfinErrorType.state =>
+      'Start the address with http:// or https://',
+    _ when e.isTransient => 'The server does not answer',
+    _ => 'This is not a Jellyfin server',
+  });
 }
 ```
 
-Call `publicInfo()` before asking for credentials, to check that the URL
-points at a Jellyfin server. `ping()` calls the same route and turns any
-failure into `false`.
+`server.id` stays the same when the address changes, so use it to recognise a server the user has already added.
 
-### Counts, endpoint and clock
+When a yes or no is enough, `await jellyfin.system.ping()` returns `true` if the server answered and never throws.
+
+What else you can ask depends on who is signed in:
+
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/system.svg" width="100%" alt="Three columns. Without a token: publicInfo, ping, utcTime, publicUsers and quickConnect.initiate. With a user token: info, endpointInfo, library.counts, sessions.list, quickConnect.authorize. With an admin token: storage, scheduledTasks, devices, activityLog, plugins"></picture>
+
+## Showing what the server holds
 
 ```dart
 final counts = await jellyfin.library.counts();
 print('${counts.albumCount} albums, ${counts.songCount} tracks');
-
-final endpoint = await jellyfin.system.endpointInfo(); // isLocal, isInNetwork
-final clock = await jellyfin.system.utcTime();        // for clock-skew correction
 ```
 
-These return `JellyfinItemCounts`, `JellyfinEndpointInfo` and
-`JellyfinUtcTime`. Like every model, each keeps the decoded body in
-`raw` when `JellyfinClient.keepRaw` is on.
+Pass `isFavorite: true` to count the favourites only.
 
-### Server administration
-
-These calls need an admin token.
+## Local or remote
 
 ```dart
-final tasks = await jellyfin.scheduledTasks.list();
-final devices = await jellyfin.devices.list();
-final log = await jellyfin.activityLog.entries(limit: 50);
-
-final scan = tasks.firstWhere((t) => t.key == 'RefreshLibrary');
-await jellyfin.scheduledTasks.start(taskId: scan.id);
+final endpoint = await jellyfin.system.endpointInfo();
+final quality = endpoint.isInNetwork ? Quality.original : Quality.reduced;
 ```
 
-They return `JellyfinScheduledTask`, `JellyfinDevice` and a
-`JellyfinQueryResult<JellyfinActivityLogEntry>`. The "Audio
-Normalization" task fills `JellyfinItem.normalizationGain` in the
-libraries that have `EnableLUFSScan` on.
+`isInNetwork` tells you whether the server sees the request as coming from its own network.
 
-The rest of the administration API:
+## Comparing clocks
 
-| Sub-API | Covers |
-| :--- | :--- |
-| `system` | `storage()`, `logs()`, `logFile()`, `restart()`, `shutdown()` |
-| `configuration` | Server configuration, named sections, branding, default metadata options |
-| `libraryStructure` | Virtual folders: add, remove, rename, media paths, library options |
-| `library` | `refresh()`, `mediaFolders()`, `physicalPaths()`, `deleteItem()`, the `notify…()` hooks for external managers |
-| `items` | `refresh()`, `updateMetadata()`, `updateContentType()`, `metadataEditorInfo()` |
-| `itemLookup` | Remote metadata search for movies, series, albums, artists and more, and `applySearchResult()` |
-| `remoteImage` | Remote artwork providers, search and download |
-| `plugins`, `packages` | Installed plugins, their configuration, the catalog and repositories |
-| `startup` | The first-run wizard |
-| `environment` | Directory browsing and path validation for the library setup |
-| `branding` | Login disclaimer and custom CSS |
-| `apiKey`, `backup`, `dashboard`, `clientLog` | API keys, backups, plugin configuration pages, client log upload |
-| `liveTv` | Tuners, listing providers and channel mappings |
-
-These answer typed models with `raw` too. `configuration.getNamed()`,
-`plugins.configuration()` and `liveTv.schedulesDirectCountries()` answer
-maps: their shape depends on the key, the plugin or the provider.
-
-## Localization
-
-### Countries, cultures and ratings
-
-The server's lists for pickers. Read them instead of hard-coding values
-the server may not accept:
+SyncPlay, the group playback of Jellyfin, gives its times on the clock of the server. To act on them, measure how far the clock of the device is from it:
 
 ```dart
-final countries = await jellyfin.localization.countries();
-final cultures = await jellyfin.localization.cultures();
-final options = await jellyfin.localization.options();
+Future<Duration> serverOffset() async {
+  final sent = DateTime.now().toUtc();
+  final clock = await jellyfin.system.utcTime();
+  final arrived = DateTime.now().toUtc();
 
-final ratings = await jellyfin.localization.parentalRatings();
-for (final r in ratings) {
-  print('${r.value}: ${r.name}');
+  final out = clock.requestReceptionTime!.difference(sent);
+  final back = clock.responseTransmissionTime!.difference(arrived);
+  return (out + back) ~/ 2;
 }
 ```
 
-Each entry is a typed model with its `raw` map. A `JellyfinCountry` has
-`name`, `displayName` and the ISO region codes; a `JellyfinCulture` the
-two- and three-letter ISO codes and display names. A rating's `value` is
-what the server stores, its `name` the label, such as `PG-13`.
-`options()` lists the metadata languages the server offers.
+Add the result to the time of the device to get the time of the server. The average of the two directions cancels the time spent travelling. A single answer can be delayed, so measure a few times and keep the middle value.
+
+## Running the server
+
+From here on, the signed-in user must be an administrator. For anyone else the server refuses, and you get an exception whose `isAuthError` is true.
+
+### Scanning the library
+
+```dart
+await jellyfin.library.refresh();
+```
+
+The call returns at once, and the scan goes on in the background. It is one of the scheduled tasks of the server, which you can list, start and stop:
+
+```dart
+final tasks = await jellyfin.scheduledTasks.list();
+
+for (final task in tasks.where((t) => t.isRunning)) {
+  print('${task.name}: ${task.currentProgressPercentage?.round() ?? 0}%');
+}
+
+final scan = tasks.firstWhere((t) => t.key == 'RefreshLibrary');
+await jellyfin.scheduledTasks.stop(taskId: scan.id);
+```
+
+Find a task by its `key`, because the name is meant for people to read. For a progress bar, let the server send you the changes. [Events and downloads](https://pub.dev/documentation/dart_jellyfin/latest/topics/Events%20and%20downloads-topic.html) shows how.
+
+One task matters to music apps. "Audio Normalization" measures the loudness of the tracks and fills `normalizationGain`, in the libraries where that option is on.
+
+### Devices and activity
+
+```dart
+final devices = await jellyfin.devices.list();
+
+final log = await jellyfin.activityLog.entries(limit: 50);
+for (final entry in log.items) {
+  print('${entry.date}: ${entry.name}');
+}
+```
+
+The first call lists the devices that have signed in. The second is the history the dashboard shows, such as who signed in and what they played.
+
+### Restarting
+
+```dart
+await jellyfin.system.restart();
+```
+
+The server is away for a while after this. Use `ping()` to find out when it is back. `shutdown()` turns it off, and your app cannot turn it on again.
+
+### Everything else
+
+The package covers the rest of the administration dashboard too. Each area has an object of its own on the client:
+
+| To | Use |
+| :--- | :--- |
+| Change the settings of the server | `configuration` |
+| Add libraries, rename them, choose their folders | `libraryStructure`, `environment` |
+| Correct the metadata of an item | `items.updateMetadata()`, `itemLookup` |
+| Choose other artwork | `remoteImage` |
+| Install and set up plugins | `plugins`, `packages`, `dashboard` |
+| See disk space and logs | `system.storage()`, `system.logs()` |
+| Manage API keys and backups | `apiKey`, `backup` |
+| Set up a new server | `startup` |
+| Read the login message and the custom style | `branding` |
+| Send the log of your app to the server | `clientLog` |
+
+The last two work for any user. Every object is described in the [JellyfinClient](https://pub.dev/documentation/dart_jellyfin/latest/dart_jellyfin/JellyfinClient-class.html) reference.
+
+## Lists for pickers
+
+If your app lets the user choose a language, a country or a parental rating, take the choices from the server. It accepts only the values it knows.
+
+```dart
+final languages = await jellyfin.localization.cultures();
+final countries = await jellyfin.localization.countries();
+final ratings = await jellyfin.localization.parentalRatings();
+
+for (final rating in ratings) {
+  print('${rating.name} is stored as ${rating.value}');
+}
+```
+
+Show the `name` of a rating, such as PG-13, and save its `value`. For a language or a country, show the `displayName`. `localization.options()` is a different list: the languages the dashboard itself can be shown in.
