@@ -19,7 +19,7 @@
 
 **Fixed**
 - `userData.update()` sends the rating too, and `copyWith()` keeps it in step with `likes`.
-- Playlists, collections and `library.deleteItems()` take any number of ids, sent in groups of 100.
+- `addItems()` and `removeItems()` of playlists and collections, and `library.deleteItems()`, take any number of ids.
 - A request, a resumed download or a call sent in groups never goes on as another user after a change of user, and fails instead.
 - When a proxy redirects from `http` to `https` on the same host, reads keep the token and a refused write names the new address.
 - A resumed download that starts over never goes on from the bytes of an older version.
