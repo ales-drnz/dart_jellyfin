@@ -63,36 +63,109 @@ void main() {
       });
     }
 
-    final builders = <String, String Function(JellyfinClient, String)>{
-      'images.url': (c, id) => c.images.url(itemId: id),
-      'images.pathUrl': (c, id) =>
-          c.images.pathUrl(itemId: id, tag: 't', maxWidth: 1, maxHeight: 1),
-      'items.downloadUrl': (c, id) => c.items.downloadUrl(itemId: id),
-      'items.fileUrl': (c, id) => c.items.fileUrl(itemId: id),
-      'audio.universalStreamUrl': (c, id) =>
-          c.audio.universalStreamUrl(itemId: id),
-      'audio.directStreamUrl': (c, id) =>
-          c.audio.directStreamUrl(itemId: id).$1,
-      'videos.streamUrl': (c, id) => c.videos.streamUrl(itemId: id).$1,
-      'subtitles.playlistUrl': (c, id) => c.subtitles.playlistUrl(
-        itemId: 'i',
-        mediaSourceId: id,
-        index: 1,
-        segmentLength: 10,
-      ),
-      'trickplay.tileUrl': (c, id) =>
-          c.trickplay.tileUrl(itemId: id, width: 320, index: 0),
-    };
-    for (final MapEntry(key: name, value: build) in builders.entries) {
-      test('$name throws at once for an empty id', () {
-        for (final bad in ['', '.', '..']) {
-          expect(() => build(jf, bad), throwsArgumentError, reason: '"$bad"');
+    // An app builds the address of a cover while it draws a list, and an
+    // item may have none: a builder never throws for the id.
+    final builders =
+        <String, (String, String Function(JellyfinClient, String))>{
+          'images.url': (
+            '/Items/{id}/Images/Primary',
+            (c, id) => c.images.url(itemId: id),
+          ),
+          'images.pathUrl': (
+            '/Items/{id}/Images/Primary/0/t/',
+            (c, id) => c.images.pathUrl(
+              itemId: id,
+              tag: 't',
+              maxWidth: 1,
+              maxHeight: 1,
+            ),
+          ),
+          'images.artistImageUrl': (
+            '/Artists/{id}/Images/Primary',
+            (c, id) => c.images.artistImageUrl(artistName: id),
+          ),
+          'items.downloadUrl': (
+            '/Items/{id}/Download?',
+            (c, id) => c.items.downloadUrl(itemId: id),
+          ),
+          'items.fileUrl': (
+            '/Items/{id}/File?',
+            (c, id) => c.items.fileUrl(itemId: id),
+          ),
+          'audio.universalStreamUrl': (
+            '/Audio/{id}/universal?',
+            (c, id) => c.audio.universalStreamUrl(itemId: id),
+          ),
+          'audio.directStreamUrl': (
+            '/Audio/{id}/stream',
+            (c, id) => c.audio.directStreamUrl(itemId: id).$1,
+          ),
+          'audio.transcodedStreamUrl': (
+            '/Audio/{id}/stream.mp3?',
+            (c, id) => c.audio
+                .transcodedStreamUrl(
+                  itemId: id,
+                  container: 'mp3',
+                  audioCodec: 'mp3',
+                  playSessionId: 's',
+                )
+                .$1,
+          ),
+          'videos.streamUrl': (
+            '/Videos/{id}/stream',
+            (c, id) => c.videos.streamUrl(itemId: id).$1,
+          ),
+          'videos.attachmentUrl': (
+            '/Videos/{id}/{id}/Attachments/1',
+            (c, id) => c.videos.attachmentUrl(
+              videoId: id,
+              mediaSourceId: id,
+              index: 1,
+            ),
+          ),
+          'hls.videoMasterUrl': (
+            '/Videos/{id}/master.m3u8?',
+            (c, id) => c.hls.videoMasterUrl(itemId: id, mediaSourceId: id),
+          ),
+          'subtitles.streamUrl': (
+            '/Videos/{id}/{id}/Subtitles/1/Stream.vtt',
+            (c, id) =>
+                c.subtitles.streamUrl(itemId: id, mediaSourceId: id, index: 1),
+          ),
+          'subtitles.playlistUrl': (
+            '/Videos/{id}/{id}/Subtitles/1/subtitles.m3u8?',
+            (c, id) => c.subtitles.playlistUrl(
+              itemId: id,
+              mediaSourceId: id,
+              index: 1,
+              segmentLength: 10,
+            ),
+          ),
+          'subtitles.fallbackFontUrl': (
+            '/FallbackFont/Fonts/{id}?',
+            (c, id) => c.subtitles.fallbackFontUrl(name: id),
+          ),
+          'trickplay.tileUrl': (
+            '/Videos/{id}/Trickplay/320/0.jpg?',
+            (c, id) => c.trickplay.tileUrl(itemId: id, width: 320, index: 0),
+          ),
+          'plugins.imageUrl': (
+            '/Plugins/{id}/{id}/Image',
+            (c, id) => c.plugins.imageUrl(pluginId: id, version: id),
+          ),
+          'liveTv.liveStreamFileUrl': (
+            '/LiveTv/LiveStreamFiles/{id}/stream.{id}?',
+            (c, id) => c.liveTv.liveStreamFileUrl(streamId: id, container: id),
+          ),
+        };
+    for (final MapEntry(key: name, value: (path, build)) in builders.entries) {
+      test('$name takes any id, an empty one too', () {
+        for (final id in ['', '.', '..', '43bcfb95f26c4f8d84f87b2ac5b8ab72']) {
+          expect(
+            build(jf, id),
+            startsWith('https://jf.example.test${path.replaceAll('{id}', id)}'),
+          );
         }
-      });
-
-      test('$name keeps the id in one segment', () {
-        final uri = Uri.parse(build(jf, 'a/../b?c'));
-        expect(uri.pathSegments, contains('a/../b?c'));
       });
     }
 

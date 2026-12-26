@@ -557,7 +557,7 @@ class JellyfinItemsApi {
   /// (`package:dart_jellyfin/io.dart`) or [JellyfinClient.requestStream] to
   /// stream it to disk.
   String downloadUrl({required String itemId}) {
-    return '${_http.requireBaseUrl()}/Items/${seg(itemId)}/Download'
+    return '${_http.requireBaseUrl()}/Items/$itemId/Download'
         '${_http.apiKeyQuery}';
   }
 
@@ -565,7 +565,7 @@ class JellyfinItemsApi {
   /// upstream operation is `GetFile`. Some clients honour
   /// `Content-Disposition` here for original filename.
   String fileUrl({required String itemId}) {
-    return '${_http.requireBaseUrl()}/Items/${seg(itemId)}/File${_http.apiKeyQuery}';
+    return '${_http.requireBaseUrl()}/Items/$itemId/File${_http.apiKeyQuery}';
   }
 
   /// `GET /Items/{itemId}/SpecialFeatures` — bonus content (deleted

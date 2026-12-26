@@ -438,7 +438,7 @@ class JellyfinLiveTvApi {
   /// `GET /LiveTv/LiveRecordings/{recordingId}/stream` — URL for an
   /// in-progress live recording stream.
   String liveRecordingStreamUrl({required String recordingId}) {
-    return '${_http.requireBaseUrl()}/LiveTv/LiveRecordings/${seg(recordingId)}'
+    return '${_http.requireBaseUrl()}/LiveTv/LiveRecordings/$recordingId'
         '/stream${_http.apiKeyQuery}';
   }
 
@@ -448,8 +448,8 @@ class JellyfinLiveTvApi {
     required String streamId,
     required String container,
   }) {
-    return '${_http.requireBaseUrl()}/LiveTv/LiveStreamFiles/${seg(streamId)}'
-        '/stream.${seg(container)}${_http.apiKeyQuery}';
+    return '${_http.requireBaseUrl()}/LiveTv/LiveStreamFiles/$streamId'
+        '/stream.${Uri.encodeComponent(container)}${_http.apiKeyQuery}';
   }
 
   /// `GET /LiveTv/Recordings/Folders` — folder roots used for

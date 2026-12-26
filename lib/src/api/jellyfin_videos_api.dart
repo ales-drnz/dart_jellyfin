@@ -64,8 +64,8 @@ class JellyfinVideosApi {
     final base = _http.requireBaseUrl();
     final ext = container ?? '';
     final path = ext.isEmpty
-        ? '/Videos/${seg(itemId)}/stream'
-        : '/Videos/${seg(itemId)}/stream.$ext';
+        ? '/Videos/$itemId/stream'
+        : '/Videos/$itemId/stream.$ext';
     final qp = <String, String>{
       'ApiKey': _http.requireToken(),
       'DeviceId': _http.credentials.deviceId,
@@ -120,7 +120,7 @@ class JellyfinVideosApi {
     required String mediaSourceId,
     required int index,
   }) {
-    return '${_http.requireBaseUrl()}/Videos/${seg(videoId)}/${seg(mediaSourceId)}'
+    return '${_http.requireBaseUrl()}/Videos/$videoId/$mediaSourceId'
         '/Attachments/$index${_http.apiKeyQuery}';
   }
 

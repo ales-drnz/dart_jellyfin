@@ -76,7 +76,7 @@ class JellyfinSubtitlesApi {
       if (vttTimestampMapMpegts != null)
         'vttTimestampMapMpegts': '$vttTimestampMapMpegts',
     };
-    return '$base/Videos/${seg(itemId)}/${seg(mediaSourceId)}/Subtitles/$index/Stream.$format?${encodeQuery(qp)}';
+    return '$base/Videos/$itemId/$mediaSourceId/Subtitles/$index/Stream.$format?${encodeQuery(qp)}';
   }
 
   /// Same as [streamUrl] but the server returns a sub-segment of the
@@ -103,7 +103,7 @@ class JellyfinSubtitlesApi {
       if (vttTimestampMapMpegts != null)
         'vttTimestampMapMpegts': '$vttTimestampMapMpegts',
     };
-    return '$base/Videos/${seg(itemId)}/${seg(mediaSourceId)}/Subtitles/$index/$startPositionTicks/Stream.$format?${encodeQuery(qp)}';
+    return '$base/Videos/$itemId/$mediaSourceId/Subtitles/$index/$startPositionTicks/Stream.$format?${encodeQuery(qp)}';
   }
 
   // ─── Upload / delete ──────────────────────────────────────────────
@@ -195,7 +195,7 @@ class JellyfinSubtitlesApi {
 
   /// URL of a single fallback font, suitable for handing to libass.
   String fallbackFontUrl({required String name}) {
-    return '${_http.requireBaseUrl()}/FallbackFont/Fonts/${seg(name)}'
+    return '${_http.requireBaseUrl()}/FallbackFont/Fonts/${Uri.encodeComponent(name)}'
         '${_http.apiKeyQuery}';
   }
 
@@ -220,7 +220,7 @@ class JellyfinSubtitlesApi {
       if (vttTimestampMapMpegts != null)
         'vttTimestampMapMpegts': '$vttTimestampMapMpegts',
     };
-    return '$base/Videos/${seg(itemId)}/${seg(mediaSourceId)}/Subtitles/$index/subtitles.m3u8?segmentLength=$segmentLength&${encodeQuery(qp)}';
+    return '$base/Videos/$itemId/$mediaSourceId/Subtitles/$index/subtitles.m3u8?segmentLength=$segmentLength&${encodeQuery(qp)}';
   }
 
   /// Fetch the subtitle body as text. Returns null on 404.

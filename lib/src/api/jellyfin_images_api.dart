@@ -124,9 +124,8 @@ class JellyfinImagesApi {
   /// one (verified on 12.4): do not add it, or it ends up in image caches
   /// and logs. A proxy with a login of its own is another matter.
   ///
-  /// An empty [itemId] throws an [ArgumentError], as in every URL builder:
-  /// where an item may have no cover, build the URL only when
-  /// `JellyfinItem.artworkItemId` is not `null`.
+  /// [itemId] is not checked: where an item may have no cover, build the
+  /// URL only when `JellyfinItem.artworkItemId` is not `null`.
   String url({
     required String itemId,
     String type = typePrimary,
@@ -166,7 +165,7 @@ class JellyfinImagesApi {
       qp['backgroundColor'] = _checkColour(backgroundColor);
     }
     final indexPart = imageIndex == null ? '' : '/$imageIndex';
-    return '$base/Items/${seg(itemId)}/Images/${seg(type)}$indexPart${_query(qp)}';
+    return '$base/Items/$itemId/Images/$type$indexPart${_query(qp)}';
   }
 
   /// `GET /Items/{itemId}/Images/{imageType}/{imageIndex}/{tag}/{format}/{maxWidth}/{maxHeight}/{percentPlayed}/{unplayedCount}`
@@ -210,7 +209,7 @@ class JellyfinImagesApi {
         ? '${percentPlayed.toInt()}'
         : '$percentPlayed';
     final path =
-        '/Items/${seg(itemId)}/Images/${seg(type)}/$imageIndex/'
+        '/Items/$itemId/Images/$type/$imageIndex/'
         '${Uri.encodeComponent(tag)}/$format/$maxWidth/$maxHeight/'
         '$played/$unplayedCount';
     return '$base$path${_query(qp)}';
@@ -235,8 +234,8 @@ class JellyfinImagesApi {
     JellyfinCancelToken? cancelToken,
   }) async {
     final builtUrl = url(
-      itemId: itemId,
-      type: type,
+      itemId: seg(itemId),
+      type: seg(type),
       imageIndex: imageIndex,
       tag: tag,
       maxWidth: maxWidth,
@@ -628,7 +627,7 @@ class JellyfinImagesApi {
       format: format,
     );
     final indexPart = imageIndex == null ? '' : '/$imageIndex';
-    return '$base/$entityPath/${seg(name)}/Images/${seg(type)}$indexPart${_query(qp)}';
+    return '$base/$entityPath/${Uri.encodeComponent(name)}/Images/$type$indexPart${_query(qp)}';
   }
 
   String _query(Map<String, String> qp) => qp.isEmpty

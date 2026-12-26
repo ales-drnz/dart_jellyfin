@@ -56,7 +56,9 @@ String encodeQuery(Map<String, String> qp) => qp.entries
 /// route.
 ///
 /// Throws an [ArgumentError] for an empty value, `.` or `..`: those are
-/// not ids, and a path would be resolved around them.
+/// not ids, and a path would be resolved around them. For the methods
+/// that send a request: a URL builder does not check its ids, since an app
+/// calls it while it draws.
 String seg(String value) {
   if (value.isEmpty || value == '.' || value == '..') {
     throw ArgumentError.value(value, 'id', 'not usable in a request path');

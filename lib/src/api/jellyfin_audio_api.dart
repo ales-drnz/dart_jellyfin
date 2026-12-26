@@ -80,7 +80,7 @@ class JellyfinAudioApi {
     }
     if (startTimeTicks != null) qp['StartTimeTicks'] = '$startTimeTicks';
     if (playSessionId != null) qp['PlaySessionId'] = playSessionId;
-    return '$base/Audio/${seg(itemId)}/universal?${encodeQuery(qp)}';
+    return '$base/Audio/$itemId/universal?${encodeQuery(qp)}';
   }
 
   /// Direct (non-transcoded) audio stream URL — `/Audio/{id}/stream`.
@@ -100,8 +100,8 @@ class JellyfinAudioApi {
     final base = _http.requireBaseUrl();
     final ext = container ?? '';
     final path = ext.isEmpty
-        ? '/Audio/${seg(itemId)}/stream'
-        : '/Audio/${seg(itemId)}/stream.$ext';
+        ? '/Audio/$itemId/stream'
+        : '/Audio/$itemId/stream.$ext';
     final qp = <String, String>{
       'ApiKey': _http.requireToken(),
       'DeviceId': _http.credentials.deviceId,
@@ -150,7 +150,7 @@ class JellyfinAudioApi {
       'MediaSourceId': ?mediaSourceId,
     };
     return (
-      '$base/Audio/${seg(itemId)}/stream.$container?${encodeQuery(qp)}',
+      '$base/Audio/$itemId/stream.$container?${encodeQuery(qp)}',
       container,
     );
   }

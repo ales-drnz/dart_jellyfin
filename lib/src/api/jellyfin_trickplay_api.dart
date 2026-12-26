@@ -47,7 +47,7 @@ class JellyfinTrickplayApi {
       'ApiKey': _http.requireToken(),
       'mediaSourceId': ?mediaSourceId,
     };
-    return '${_http.requireBaseUrl()}/Videos/${seg(itemId)}/Trickplay/$width/$index.jpg?${encodeQuery(qp)}';
+    return '${_http.requireBaseUrl()}/Videos/$itemId/Trickplay/$width/$index.jpg?${encodeQuery(qp)}';
   }
 
   /// `/Videos/{itemId}/Trickplay/{width}/tiles.m3u8` — HLS playlist
@@ -65,6 +65,6 @@ class JellyfinTrickplayApi {
       'ApiKey': _http.requireToken(),
       'mediaSourceId': ?mediaSourceId,
     };
-    return '${_http.requireBaseUrl()}/Videos/${seg(itemId)}/Trickplay/$width/tiles.m3u8?${encodeQuery(qp)}';
+    return '${_http.requireBaseUrl()}/Videos/$itemId/Trickplay/$width/tiles.m3u8?${encodeQuery(qp)}';
   }
 }
