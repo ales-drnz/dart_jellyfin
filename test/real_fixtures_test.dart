@@ -8,20 +8,13 @@
 /// retypes fails here, offline.
 library;
 
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:dart_jellyfin/dart_jellyfin.dart';
 import 'package:test/test.dart';
 
-Object? _fixture(String name) =>
-    jsonDecode(File('test/fixtures/real/$name.json').readAsStringSync());
-
-Map<String, Object?> _map(String name) =>
-    _fixture(name)! as Map<String, Object?>;
+import '_helpers/fixtures.dart';
 
 JellyfinQueryResult<JellyfinItem> _items(String name) =>
-    JellyfinQueryResult.fromJson(_map(name), JellyfinItem.fromJson);
+    JellyfinQueryResult.fromJson(realFixture(name), JellyfinItem.fromJson);
 
 void main() {
   setUpAll(() => JellyfinClient.keepRaw = true);
@@ -94,7 +87,7 @@ void main() {
   });
 
   test('enhanced lyrics keep their cues', () {
-    final lyrics = JellyfinLyrics.fromJson(_map('lyrics_enhanced'));
+    final lyrics = JellyfinLyrics.fromJson(realFixture('lyrics_enhanced'));
     expect(lyrics.hasCues, isTrue);
     expect(lyrics.lines.first.cues.map((c) => c.endPosition), [6, 11]);
     expect(
@@ -104,15 +97,15 @@ void main() {
   });
 
   test('counts, scheduled tasks, item images', () {
-    final counts = JellyfinItemCounts.fromJson(_map('items_counts'));
+    final counts = JellyfinItemCounts.fromJson(realFixture('items_counts'));
     expect(counts.songCount, 3);
     final tasks = [
-      for (final t in _fixture('scheduled_tasks')! as List<Object?>)
+      for (final t in realFixtureList('scheduled_tasks'))
         JellyfinScheduledTask.fromJson(t! as Map<String, Object?>),
     ];
     expect(tasks.map((t) => t.key), contains('AudioNormalization'));
     final images = [
-      for (final i in _fixture('item_images')! as List<Object?>)
+      for (final i in realFixtureList('item_images'))
         JellyfinImageInfo.fromJson(i! as Map<String, Object?>),
     ];
     expect(images.first.type, 'Primary');

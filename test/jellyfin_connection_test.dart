@@ -449,18 +449,19 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(pending, hasLength(3));
       token.cancel();
-      for (final call in calls) {
-        await expectLater(
-          call,
-          throwsA(
-            isA<JellyfinException>().having(
-              (e) => e.type,
-              'type',
-              JellyfinErrorType.cancelled,
+      await Future.wait([
+        for (final call in calls)
+          expectLater(
+            call,
+            throwsA(
+              isA<JellyfinException>().having(
+                (e) => e.type,
+                'type',
+                JellyfinErrorType.cancelled,
+              ),
             ),
           ),
-        );
-      }
+      ]);
     });
 
     test('a view shares the session and leaves the parent alone', () async {
@@ -498,7 +499,7 @@ void main() {
         (json) => Isolate.current.debugName,
       );
       expect(where, isNot(here));
-    });
+    }, testOn: 'vm');
 
     test('below the threshold it parses in place', () async {
       final adapter = CapturingAdapter()
@@ -510,7 +511,7 @@ void main() {
         (json) => Isolate.current.debugName,
       );
       expect(where, here);
-    });
+    }, testOn: 'vm');
 
     test('a parse that throws a TypeError is a parse error', () async {
       final adapter = CapturingAdapter()
@@ -640,7 +641,7 @@ void main() {
       final text = await utf8.decodeStream(res.stream);
       expect((jsonDecode(text) as Map)['Items'], hasLength(200));
     });
-  });
+  }, testOn: 'vm');
 
   group('classification getters (same in both libraries)', () {
     JellyfinException e(JellyfinErrorType type, [int? status]) =>
@@ -1069,7 +1070,7 @@ void main() {
         );
       },
     );
-  });
+  }, testOn: 'vm');
 
   group('a body of the wrong shape is a parse error, never empty', () {
     Future<Object?> parse(String body, Object? Function(Object?) parser) =>
@@ -1267,7 +1268,7 @@ void main() {
       final e = await failing(StateError('odd'));
       expect(e.type, JellyfinErrorType.unknown);
     });
-  });
+  }, testOn: 'vm');
 
   group('base URL', () {
     JellyfinConnection bare() => JellyfinConnection(

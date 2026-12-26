@@ -11,6 +11,7 @@
 /// Skipped when the variables are not set. Nothing is written: no
 /// playlist, no favourite, no play report.
 @Tags(['live'])
+@TestOn('vm')
 library;
 
 import 'dart:io';
