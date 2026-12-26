@@ -6,6 +6,8 @@
 /// @docImport '../jellyfin_client.dart';
 library;
 
+import 'dart:collection';
+
 import '../jellyfin_json.dart';
 import '../jellyfin_vocabulary.dart';
 import 'jellyfin_browse_models.dart';
@@ -235,7 +237,7 @@ final class JellyfinItem {
   /// Ids on other sites (`ProviderIds`), keyed by the server's name for the
   /// site: `Tmdb`, `Imdb`, `Tvdb`, `MusicBrainzAlbum`, … `items.byId` sends
   /// them; a list sends them when `fields` has
-  /// [JellyfinItemField.providerIds].
+  /// [JellyfinItemField.providerIds]. Read-only.
   final Map<String, String> providerIds;
 
   /// Age rating (`OfficialRating`): `'PG-13'`, `'TV-MA'`, … as the item's
@@ -428,6 +430,10 @@ final class JellyfinItem {
   /// Decodes a `BaseItemDto` payload, lifting the subset of fields used by music
   /// apps and stashing the rest in [raw].
   factory JellyfinItem.fromJson(Map<String, Object?> json) {
+    final mediaSources = asObjectList(
+      json['MediaSources'],
+      JellyfinMediaSource.fromJson,
+    );
     return JellyfinItem(
       id: asString(json['Id']) ?? '',
       name: asString(json['Name']) ?? '',
@@ -470,14 +476,8 @@ final class JellyfinItem {
       dateCreated: asUtcDateTime(json['DateCreated']),
       runTimeTicks: asInt(json['RunTimeTicks']),
       container: asString(json['Container']),
-      mediaSources: asObjectList(
-        json['MediaSources'],
-        JellyfinMediaSource.fromJson,
-      ),
-      mediaStreams: asObjectList(
-        json['MediaStreams'],
-        JellyfinMediaStream.fromJson,
-      ),
+      mediaSources: mediaSources,
+      mediaStreams: _streams(json, mediaSources),
       isFolder: json['IsFolder'] == true,
       childCount: asInt(json['ChildCount']),
       recursiveItemCount: asInt(json['RecursiveItemCount']),
@@ -490,8 +490,12 @@ final class JellyfinItem {
       episodeCount: asInt(json['EpisodeCount']),
       trailerCount: asInt(json['TrailerCount']),
       programCount: asInt(json['ProgramCount']),
-      people: asObjectList(json['People'], JellyfinItemPerson.fromJson),
-      trickplay: _trickplay(json['Trickplay']),
+      people: _filled(json['People'])
+          ? asObjectList(json['People'], JellyfinItemPerson.fromJson)
+          : const [],
+      trickplay: _filled(json['Trickplay'])
+          ? _trickplay(json['Trickplay'])
+          : const {},
       hasLyrics: json['HasLyrics'] == true,
       genres: asStringList(json['Genres']),
       tags: asStringList(json['Tags']),
@@ -509,7 +513,7 @@ final class JellyfinItem {
       height: asInt(json['Height']),
       // Empty on most rows of a list: the constants keep those free.
       providerIds: _filled(json['ProviderIds'])
-          ? asStringMap(json['ProviderIds'])
+          ? _SmallMap(json['ProviderIds']! as Map)
           : const {},
       officialRating: asString(json['OfficialRating']),
       communityRating: asDouble(json['CommunityRating']),
@@ -521,6 +525,44 @@ final class JellyfinItem {
           : const [],
       raw: kept(json),
     );
+  }
+
+  /// The item's `MediaStreams`. The server repeats there the streams of the
+  /// first media source, so an entry equal to the one at the same place in
+  /// that source is the object already read, which halves what the streams
+  /// take in memory. With `raw` kept each is read on its own.
+  static List<JellyfinMediaStream> _streams(
+    Map<String, Object?> json,
+    List<JellyfinMediaSource> sources,
+  ) {
+    final own = json['MediaStreams'];
+    if (own is! List) return [];
+    final sent = switch (json['MediaSources']) {
+      [{'MediaStreams': final List<Object?> streams}, ...]
+          when !keepRawJson &&
+              streams.length == sources.first.mediaStreams.length =>
+        streams,
+      _ => const <Object?>[],
+    };
+    return [
+      for (var i = 0; i < own.length; i++)
+        if (own[i] case final Map<String, Object?> stream)
+          i < sent.length && _sameEntries(stream, sent[i])
+              ? sources.first.mediaStreams[i]
+              : JellyfinMediaStream.fromJson(stream),
+    ];
+  }
+
+  /// Whether [a] and [b] hold the same entries. The JSON is compared, not
+  /// the models: reading every field here would keep in a compiled app the
+  /// ones it never uses. `false` for a value that is an object or an array.
+  static bool _sameEntries(Map<String, Object?> a, Object? b) {
+    if (b is! Map<String, Object?> || a.length != b.length) return false;
+    for (final key in a.keys) {
+      final value = b[key];
+      if (value != a[key] || value == null && !b.containsKey(key)) return false;
+    }
+    return true;
   }
 
   static bool _filled(Object? v) => switch (v) {
@@ -663,6 +705,36 @@ final class JellyfinTrickplayInfo {
     final inTile = thumbnailAt(position) % thumbnailsPerTile;
     return (column: inTile % tileWidth, row: inTile ~/ tileWidth);
   }
+}
+
+/// A few strings by name, read-only: a fifth of the memory of a hash map
+/// for the one to four ids an item has.
+final class _SmallMap extends UnmodifiableMapBase<String, String> {
+  /// Name and value by turns.
+  final List<String> _pairs;
+
+  /// The entries of [json] that are strings.
+  _SmallMap(Map<Object?, Object?> json)
+    : _pairs = List.of([
+        for (final MapEntry(:key, :value) in json.entries)
+          if (key is String && value is String) ...[key, value],
+      ], growable: false);
+
+  @override
+  Iterable<String> get keys => [
+    for (var i = 0; i < _pairs.length; i += 2) _pairs[i],
+  ];
+
+  @override
+  String? operator [](Object? key) {
+    for (var i = 0; i < _pairs.length; i += 2) {
+      if (_pairs[i] == key) return _pairs[i + 1];
+    }
+    return null;
+  }
+
+  @override
+  bool containsKey(Object? key) => this[key] != null;
 }
 
 /// Lightweight artist reference (`{Id, Name}`) used inside [JellyfinItem.artistItems].
@@ -937,7 +1009,7 @@ final class JellyfinMediaStream {
   factory JellyfinMediaStream.fromJson(Map<String, Object?> json) =>
       JellyfinMediaStream(
         index: asInt(json['Index']),
-        type: asString(json['Type']),
+        type: _word(asString(json['Type'])),
         codec: asString(json['Codec']),
         language: asString(json['Language']),
         channels: asInt(json['Channels']),
@@ -950,7 +1022,7 @@ final class JellyfinMediaStream {
         isForced: json['IsForced'] == true,
         isExternal: json['IsExternal'] == true,
         isHearingImpaired: json['IsHearingImpaired'] == true,
-        channelLayout: asString(json['ChannelLayout']),
+        channelLayout: _word(asString(json['ChannelLayout'])),
         width: asInt(json['Width']),
         height: asInt(json['Height']),
         videoRange: switch (asString(json['VideoRange'])) {
@@ -959,6 +1031,20 @@ final class JellyfinMediaStream {
         },
         raw: kept(json),
       );
+
+  /// [text] as a constant when it is a common [type] or [channelLayout], so
+  /// the streams of a page do not each hold a copy of the word.
+  static String? _word(String? text) => switch (text) {
+    'Audio' => 'Audio',
+    'Video' => 'Video',
+    'Subtitle' => 'Subtitle',
+    'EmbeddedImage' => 'EmbeddedImage',
+    'stereo' => 'stereo',
+    'mono' => 'mono',
+    '5.1' => '5.1',
+    '7.1' => '7.1',
+    _ => text,
+  };
 
   /// `true` when this stream carries audio.
   bool get isAudio => type == 'Audio';

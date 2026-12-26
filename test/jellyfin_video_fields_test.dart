@@ -93,6 +93,21 @@ void main() {
     expect(item.duration, isNull);
   });
 
+  test('the provider ids read as a map', () {
+    final ids = JellyfinItem.fromJson({
+      'Id': 'x',
+      'ProviderIds': {'Imdb': 'tt1', 'Tmdb': '2', 'Tvdb': null},
+    }).providerIds;
+    expect(ids['Tmdb'], '2');
+    expect(ids['Tvdb'], isNull);
+    expect(ids, hasLength(2));
+    expect(ids.containsKey('Imdb'), isTrue);
+    expect(ids.containsKey('Tvdb'), isFalse);
+    expect(ids.values, ['tt1', '2']);
+    expect('$ids', '{Imdb: tt1, Tmdb: 2}');
+    expect(() => ids['a'] = 'b', throwsUnsupportedError);
+  });
+
   test('a source and its streams', () {
     final source = JellyfinItem.fromJson(_movie()).mediaSources.single;
     expect(source.name, 'Director cut');
