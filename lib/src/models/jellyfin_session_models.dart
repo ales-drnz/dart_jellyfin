@@ -75,7 +75,7 @@ final class JellyfinSession {
 
   /// The client's play queue (`NowPlayingQueue`), as item ids. Jellyfin 12
   /// removed `NowPlayingQueueFullItems`, so the queue no longer carries
-  /// the items themselves: fetch them with `items.list(ids:)`.
+  /// the items themselves: fetch them with `items.byIds`.
   final List<JellyfinQueueItem> nowPlayingQueue;
 
   /// The queue entry playing now (`PlaylistItemId`), matching the

@@ -201,4 +201,61 @@ void main() {
       expect((await jf.years.byYear(year: 2001))!.id, 'a0');
     });
   });
+
+  group('items.byIds', () {
+    // Answers the known ids it is asked for, in an order of its own.
+    void serve(bool Function(String id) known) => adapter.respond = (r) {
+      final asked = r.uri.queryParametersAll['ids']!;
+      return CannedResponse.json({
+        'Items': [
+          for (final id in asked.reversed)
+            if (known(id)) {'Id': id, 'Name': id},
+        ],
+      });
+    };
+
+    test('an empty list asks nothing', () async {
+      expect(await jf.items.byIds(itemIds: []), isEmpty);
+      expect(adapter.requests, isEmpty);
+    });
+
+    test('answers in the order asked, without the missing ones', () async {
+      serve((id) => id != 'id7');
+      final items = await jf.items.byIds(itemIds: _ids(250));
+      expect(items.map((i) => i.id), _ids(250)..remove('id7'));
+      expect(adapter.requests, hasLength(3));
+      expect(adapter.query['limit'], ['50']);
+    });
+
+    test('an id given twice comes back twice and is asked once', () async {
+      serve((_) => true);
+      final items = await jf.items.byIds(itemIds: ['b', 'a', 'b']);
+      expect(items.map((i) => i.id), ['b', 'a', 'b']);
+      expect(adapter.query['ids'], ['b', 'a']);
+    });
+
+    test('a GUID with dashes and capitals finds its item', () async {
+      adapter.respond = (_) => CannedResponse.json({
+        'Items': [
+          {'Id': '43bcfb95f26c4f8d84f87b2ac5b8ab72', 'Name': 'n'},
+        ],
+      });
+      final items = await jf.items.byIds(
+        itemIds: ['43BCFB95-F26C-4F8D-84F8-7B2AC5B8AB72'],
+        fields: JellyfinItemsApi.browseFields,
+      );
+      expect(items.single.name, 'n');
+      expect(adapter.query['fields'], isNotEmpty);
+    });
+
+    test('unreadable and empty ids do not bring the whole library', () async {
+      adapter.respond = (_) => CannedResponse.json({
+        'Items': [
+          {'Id': 'other', 'Name': 'n'},
+        ],
+      });
+      expect(await jf.items.byIds(itemIds: ['x', '']), isEmpty);
+      expect(adapter.query['limit'], ['2']);
+    });
+  });
 }

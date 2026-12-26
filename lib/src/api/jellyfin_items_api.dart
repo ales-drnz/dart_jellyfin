@@ -88,6 +88,9 @@ class JellyfinItemsApi {
   /// them is a `List<String>`, and this wrapper does the encoding: never
   /// pre-join them.
   ///
+  /// An empty list, `ids: []` included, means no filter, so it answers the
+  /// whole library: to read items you have the ids of, use [byIds].
+  ///
   /// [fields] defaults to the empty list, which gives the server's own
   /// default projection. Pass [browseFields] for grids and lists, and
   /// [musicFields] where media sources are read (see their costs).
@@ -353,11 +356,55 @@ class JellyfinItemsApi {
     return qp;
   }
 
+  /// The items with these ids, in the order of [itemIds]: a saved queue,
+  /// or a list of favourites kept by the app.
+  ///
+  /// An empty list gives an empty list. An id the server does not know, or
+  /// that the user may not see, is skipped, so the answer can be shorter
+  /// than [itemIds]; an id given twice comes back twice. The ids go in
+  /// groups of 100, one request each, all sent at once. If one fails, its
+  /// error is thrown.
+  ///
+  /// [fields] and the other parameters shape each item as in [list].
+  Future<List<JellyfinItem>> byIds({
+    required List<String> itemIds,
+    List<JellyfinItemField> fields = const [],
+    bool enableImages = true,
+    bool enableUserData = true,
+    int? imageTypeLimit,
+    List<String> enableImageTypes = const [],
+  }) async {
+    final wanted = [for (final id in itemIds) _idKey(id)];
+    final pages = await Future.wait([
+      for (final group in idGroups(wanted.toSet().toList()))
+        list(
+          ids: group,
+          // The server ignores ids it cannot read, and lists everything
+          // when none is left: the limit keeps that answer small.
+          limit: group.length,
+          fields: fields,
+          enableImages: enableImages,
+          enableUserData: enableUserData,
+          enableTotalRecordCount: false,
+          imageTypeLimit: imageTypeLimit,
+          enableImageTypes: enableImageTypes,
+        ),
+    ]);
+    final found = {
+      for (final page in pages)
+        for (final item in page.items) _idKey(item.id): item,
+    };
+    return [for (final id in wanted) ?found[id]];
+  }
+
+  /// [id] as the server writes it: a GUID in lower case, without dashes.
+  static String _idKey(String id) => id.replaceAll('-', '').toLowerCase();
+
   /// Single item by id. Returns null on 404.
   ///
   /// `GET /Items/{itemId}` always returns the full `BaseItemDto`; it has
-  /// no `fields` parameter, so none is sent. Use [list] with
-  /// `ids: [itemId]` if you need server-side field selection.
+  /// no `fields` parameter, so none is sent. Use [byIds] if you need
+  /// server-side field selection.
   Future<JellyfinItem?> byId({required String itemId}) async {
     final userId = _http.userId;
     return _http.requestJsonOrNull(
