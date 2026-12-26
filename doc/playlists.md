@@ -69,6 +69,10 @@ await jellyfin.playlists.removeItems(
 
 The entry id has a type of its own, `JellyfinPlaylistEntryId`, so the analyzer stops you if you pass the id of a track by mistake.
 
+### More than 100 tracks
+
+`addItems` and `removeItems` take any number of ids and send them in groups of 100, one after the other. If a group fails, the call throws and the groups before it stay done: read the playlist again before you try once more, or some tracks end up in it twice. `create` and `update` send the whole list in one request, so they have no such halfway state.
+
 ### When a track is in the playlist twice
 
 The server gives both copies the same entry id, so it cannot tell them apart. You may want to warn the user before removing one of them.

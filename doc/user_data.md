@@ -47,21 +47,19 @@ You need `markPlayed` for a menu item, not while something plays. For that, send
 
 If the user played something while offline, pass the time with `datePlayed`.
 
-<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/userdata.svg" width="100%" alt="Four calls and what they write: markFavorite writes isFavorite, markPlayed writes played and lastPlayedDate, rate writes likes, update writes all but rating; the first three have an undo. Each returns JellyfinUserData, whose seven fields are listed"></picture>
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/userdata.svg" width="100%" alt="Four calls and what they write: markFavorite writes isFavorite, markPlayed writes played and lastPlayedDate, rate writes likes, update writes any of the fields, rating included; the first three have an undo. Each returns JellyfinUserData, whose fields are listed"></picture>
 
 ### Changing the resume position
 
-`update` writes several values together. Read the record first and change a copy, so the rest stays as it was. This one makes a film start from the beginning again:
+`update` writes the values you name and leaves the others as they are. This one makes a film start from the beginning again:
 
 ```dart
-final data = await jellyfin.userData.get(itemId: movie.id);
-await jellyfin.userData.update(
-  itemId: movie.id,
-  userData: data.copyWith(playbackPositionTicks: 0),
-);
+await jellyfin.userData.update(itemId: movie.id, position: Duration.zero);
 ```
 
-Jellyfin measures time in ticks, and one second is 10,000,000 of them.
+You can also set the play count, the favourite, the played mark, the like, the rating and the date of the last play, several at once if you like. A value of `null` changes nothing, so to remove a rating use `clearRating`.
+
+The server keeps the like and the rating in step. A like alone sets the rating to 10, and a dislike to 1.
 
 All these calls act for the user who is signed in. An administrator can act for someone else by passing a `userId`.
 

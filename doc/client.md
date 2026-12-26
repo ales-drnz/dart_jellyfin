@@ -102,6 +102,24 @@ The first call tells the server, which then stops accepting the token. The secon
 
 To move to another server, call `clearSession()` and then `connect(url)`. `connect` alone keeps the token, which a different server would not recognise.
 
+### Changing user while calls are running
+
+A call that is already on its way belongs to the user who started it, and its answer can arrive after the change. If it fails, the client does not send it again as the new user, not even with a retry policy: you get the error. Give the calls of each user a token to cancel, so that nothing of the old one reaches the screen:
+
+```dart
+var userToken = JellyfinCancelToken();
+
+void changeUser({required String token, required String userId}) {
+  userToken.cancel(); // drop what the previous user asked for
+  userToken = JellyfinCancelToken();
+  jellyfin.setSession(token: token, userId: userId);
+}
+
+final albums = await jellyfin.withCancelToken(userToken).items.latest();
+```
+
+[Errors and paging](https://pub.dev/documentation/dart_jellyfin/latest/topics/Errors%20and%20paging-topic.html) says more about cancelling.
+
 ## Letting a player use the token
 
 Audio and video players make their own requests, so the token has to travel with them. The stream URLs that this package builds already contain it, so most apps have nothing to do here. If you build a request yourself, send this header:
@@ -136,7 +154,7 @@ You can change these when you create the client. The other options worth knowing
 
 ### Using your own HTTP client
 
-The package sends its requests through `package:http`, so you can pass any client that works with it. On phones, the native ones from `cronet_http` and `cupertino_http` add HTTP/2 and follow the proxy settings of the system. In tests, `MockClient` lets you answer without a server. The options that concern connections, `maxConnectionsPerHost` among them, then belong to your client.
+The package sends its requests through `package:http`, so you can pass any client that works with it. On phones, the native ones from `cronet_http` and `cupertino_http` add HTTP/2 and follow the proxy settings of the system. The options that concern connections, `maxConnectionsPerHost` among them, then belong to your client.
 
 ```dart
 final jellyfin = JellyfinClient(
@@ -145,6 +163,73 @@ final jellyfin = JellyfinClient(
   httpClient: myHttpClient,
 );
 ```
+
+### A certificate of your own
+
+A server with a certificate that you signed yourself is refused by default, and the exception answers true to `isCertificateError`. Tell the client which certificate to trust. The WebSocket of `notifications` does not go through `httpClient`, so it needs the same certificate in `webSocketConnector`:
+
+```dart
+import 'dart:io';
+import 'package:http/io_client.dart';
+import 'package:web_socket_channel/io.dart';
+
+final context = SecurityContext(withTrustedRoots: true)
+  ..setTrustedCertificatesBytes(certificate);
+
+final jellyfin = JellyfinClient(
+  baseUrl: 'https://jellyfin.example.com',
+  credentials: credentials,
+  httpClient: IOClient(HttpClient(context: context)),
+  webSocketConnector: (uri, connectTimeout) => IOWebSocketChannel.connect(
+    uri,
+    customClient: HttpClient(context: context),
+    connectTimeout: connectTimeout,
+  ),
+);
+```
+
+`certificate` holds the bytes of a PEM file that comes with your app or that the user has chosen. The same two parameters serve for a client certificate or a proxy. The address passed to `webSocketConnector` contains the token, so do not log it.
+
+## Testing your app
+
+Your own code can be tested without a server. `MockClient`, from `package:http`, answers in its place:
+
+```dart
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:test/test.dart';
+
+void main() {
+  test('lists the albums', () async {
+    final jellyfin = JellyfinClient(
+      baseUrl: 'http://server.test',
+      credentials: credentials,
+      httpClient: MockClient((request) async {
+        if (request.url.path != '/Items') return http.Response('', 404);
+        return http.Response(
+          jsonEncode({
+            'Items': [
+              {'Id': 'a1', 'Name': 'First album', 'Type': 'MusicAlbum'},
+            ],
+            'TotalRecordCount': 1,
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+    jellyfin.setSession(token: 'token', userId: 'user');
+
+    final page = await jellyfin.items.list();
+    expect(page.items.single.name, 'First album');
+  });
+}
+```
+
+The client reads the answer as if it came from the network, so write the JSON as the server does. To see what your app does when the server is off, throw `http.ClientException('offline')` in the function: the call then fails with `isNetworkFailure`.
+
+A `MockClient` accepts whatever your app sends. A header with a character that a real connection refuses passes in the test, so try the headers you add yourself against a real server once. The WebSocket does not go through it either.
 
 ## Closing the client
 

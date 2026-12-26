@@ -21,7 +21,26 @@ try {
 
 `server.id` stays the same when the address changes, so use it to recognise a server the user has already added.
 
-When a yes or no is enough, `await jellyfin.system.ping()` returns `true` if the server answered and never throws.
+When a yes or no is enough, `await jellyfin.system.ping()` returns `true` if a Jellyfin server answered. It never throws, and it is `false` when some other service is at that address.
+
+### An address that redirects
+
+A server behind a proxy often answers on `http` only to send its visitors to `https`. Calls that read follow the redirect, so `ping` is true, but signing in and every other call that sends something then fail. Ask where the answer came from, and connect there:
+
+```dart
+Future<void> followRedirect() async {
+  const path = '/System/Info/Public';
+  final answer = await jellyfin.get<Object?>(path);
+  final landed = '${answer.finalUri}';
+  if (landed.endsWith(path)) {
+    jellyfin.connect(landed.substring(0, landed.length - path.length));
+  }
+}
+```
+
+Without a redirect this connects to the same address again, which costs nothing. If the new address has another host name, ask the user before you connect to it.
+
+### What needs a user
 
 What else you can ask depends on who is signed in:
 

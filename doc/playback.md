@@ -20,6 +20,7 @@ class PlaybackReporter {
     _timer = Timer.periodic(const Duration(seconds: 10), (_) => progress());
     await _send(() => jellyfin.playback.start(
           itemId: track.id,
+          position: player.position,
           playSessionId: playSessionId,
         ));
   }
@@ -55,9 +56,9 @@ class PlaybackReporter {
 
 `MyPlayer` stands for your own player. `playSessionId` must be the one in the URL that you are playing, because this is how `stopped` finds the conversion to end. If you asked the server how to play the item, use `info.playSessionId`. Otherwise make one up, as in [Audio streaming and HLS](https://pub.dev/documentation/dart_jellyfin/latest/topics/Audio%20streaming%20and%20HLS-topic.html).
 
-`start` has no position. If the user resumes from the middle, send a `progress` right after it.
+Give `start` the position when the user resumes from the middle, or other devices show 0:00 until the first `progress`.
 
-The dashboard shows whether an item is being converted. The reports say `directPlay` unless you pass `method: JellyfinPlayMethod.transcode` to `start` and `progress`. `progress` can also carry the volume and the shuffle and repeat modes, which matter if other devices control your app.
+The dashboard shows whether an item is being converted. The reports say `directPlay` unless you pass `method: JellyfinPlayMethod.transcode` to `start` and `progress`. Both can also carry the volume and the shuffle and repeat modes, which matter if other devices control your app.
 
 ### Keeping a conversion alive
 

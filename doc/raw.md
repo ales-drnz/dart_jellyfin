@@ -48,7 +48,7 @@ final response = await jellyfin.request<String>(
 
 ### Requests that must not be shared
 
-When two identical `GET` requests are made at the same time, the client sends only one. That is wrong for the rare endpoint that changes something on the server, or gives an answer that is good only once. For those, add `coalesce: false`:
+When two identical `GET` requests are made at the same time, the client sends only one. That is wrong for the rare endpoint that changes something on the server, or gives an answer that is good only once. For those, add `coalesce: false`, which also keeps a retry policy from repeating them:
 
 ```dart
 final response = await jellyfin.request<Map<String, Object?>>(

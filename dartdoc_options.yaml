@@ -26,6 +26,8 @@ dartdoc:
       markdown: doc/errors.md
     "Events and downloads":
       markdown: doc/events.md
+    "In a browser":
+      markdown: doc/browser.md
     "Raw requests":
       markdown: doc/raw.md
   categoryOrder:
@@ -42,4 +44,5 @@ dartdoc:
     - "TV, movies and live TV"
     - "Errors and paging"
     - "Events and downloads"
+    - "In a browser"
     - "Raw requests"

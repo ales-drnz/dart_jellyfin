@@ -35,6 +35,8 @@ late String? liveStreamId;
 late int oldIndex;
 late Duration position;
 late Directory folder;
+late List<String> savedIds;
+late List<int> certificate;
 
 enum Quality { original, reduced }
 
@@ -47,6 +49,7 @@ class Uuid {
 late dynamic analyser,
     database,
     handleEvent,
+    launchUrl,
     loadCurrent,
     play,
     playItems,

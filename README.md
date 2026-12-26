@@ -211,7 +211,7 @@ Answers of 50 KB or more are decoded and turned into objects on a background iso
 ## Limits
 
 - No playback and no cache: the client returns URLs and typed answers.
-- `downloadToFile()`, in `io.dart`, is not there on the web.
+- `downloadToFile()`, in `io.dart`, is not there on the web. See [In a browser](https://pub.dev/documentation/dart_jellyfin/latest/topics/In%20a%20browser-topic.html).
 
 ---
 
@@ -232,6 +232,7 @@ The guides:
 - [TV, movies and live TV](https://pub.dev/documentation/dart_jellyfin/latest/topics/TV,%20movies%20and%20live%20TV-topic.html): seasons, episodes, next up, recommendations, trailers, channels, recordings and timers
 - [Errors and paging](https://pub.dev/documentation/dart_jellyfin/latest/topics/Errors%20and%20paging-topic.html): exceptions, classifying a failure, cancellation, retries and paging
 - [Events and downloads](https://pub.dev/documentation/dart_jellyfin/latest/topics/Events%20and%20downloads-topic.html): notifications, typed events and downloads to a file
+- [In a browser](https://pub.dev/documentation/dart_jellyfin/latest/topics/In%20a%20browser-topic.html): CORS, errors, redirects and saving files on the web
 - [Raw requests](https://pub.dev/documentation/dart_jellyfin/latest/topics/Raw%20requests-topic.html): `request()`, `requestBytes()` and `requestStream()`
 
 And also:

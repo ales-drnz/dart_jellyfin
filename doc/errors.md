@@ -28,6 +28,24 @@ A 401 means that the user has to sign in again, with a password or Quick Connect
 
 `isTransient` is true for the errors that may go away by themselves. Use it to decide whether to show a "try again" button.
 
+### When the certificate is refused
+
+A server with a certificate that is self-signed, expired or made for another name gives a network failure, like a server that is off. `isCertificateError` tells the two apart:
+
+```dart
+try {
+  await jellyfin.items.list();
+} on JellyfinException catch (e) {
+  if (e.isCertificateError) {
+    showError('The certificate of this server is not trusted');
+  } else if (e.isNetworkFailure) {
+    showError('The server does not answer');
+  }
+}
+```
+
+`isTransient` is true here as well, because the sign-in page of a public Wi-Fi causes the same error and goes away. So in a loop that keeps trying, look at `isCertificateError` first. The error is recognised with the default client. With an HTTP client of your own it can be `false`, and in a browser it always is. [Client and sign-in](https://pub.dev/documentation/dart_jellyfin/latest/topics/Client%20and%20sign-in-topic.html) shows how to accept a certificate of your own.
+
 ### When something does not exist
 
 A method that looks up one thing returns `null` when the server does not have it, so you do not need to catch anything:
@@ -61,7 +79,7 @@ With these values a request is sent up to three times. The waits in between are 
 
 <picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/retry.svg" width="100%" alt="Attempts on a time axis: the longest waits are 0.3 and 0.6 s, an example has 0.21 and 0.38 s, and a Retry-After of 1 waits 1 s. Bars show the longest wait after attempts 1 to 6: 0.3, 0.6, 1.2, 2.4, 4.8 and 5 s. Only GET and HEAD are sent again"></picture>
 
-Only calls that read are repeated. When a call that changes something fails, the server may already have done it, and a second attempt could do it twice. An error 500 is not repeated either, because it usually comes back the same.
+Only calls that read are repeated. When a call that changes something fails, the server may already have done it, and a second attempt could do it twice. An error 500 is not repeated either, because it usually comes back the same. Three more requests are sent only once: a `GET` with `coalesce: false`, which may change something, one that was asked for before another user signed in, and one that failed on the certificate of the server.
 
 To be more patient, change the numbers:
 
@@ -133,7 +151,9 @@ await for (final track in tracks) {
 
 Your function reads one page, from `start`. Give it a fixed order with `sortBy`, so that no track is missed or repeated between two pages. The total is not needed here, and leaving it out saves the server the work of counting.
 
-A page has 100 rows unless you set `pageSize`. With `prefetch: true` the next page is already on its way while you work on this one, which helps when you store what you read. Without it, a page is requested only when you have finished the one before.
+The default page has 100 rows. To read a whole list, ask for 500: each page costs a trip to the server and back. On a connection with a delay of 100 ms, 5,000 tracks took 6.1 seconds in pages of 100 and 1.8 in pages of 500.
+
+With `prefetch: true` the next page is already on its way while you work on this one. It saves time only if your loop does some work between two pages, such as writing to a database. A loop that only collects the rows gains nothing from it.
 
 <picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/paging.svg" width="100%" alt="JellyfinPaging.items reads 250 example rows in pages of 100, 100 and 50, and the short page ends it. With 120 ms a request and 80 ms of work, three pages take 600 ms one after the other and 440 ms with prefetch, where the next request leaves early"></picture>
 

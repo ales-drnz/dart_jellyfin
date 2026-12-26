@@ -104,6 +104,14 @@ To play one, turn its id into a URL as [Audio streaming and HLS](https://pub.dev
 
 If you only have an id, for example from a saved queue, `items.byId()` reads that one item with all its details. It returns `null` if the item is no longer on the server.
 
+For a whole queue, `items.byIds()` reads any number of items and keeps your order:
+
+```dart
+final queue = await jellyfin.items.byIds(itemIds: savedIds);
+```
+
+An item that is gone, or that the user may not see, is left out, so the answer can be shorter than your list. Do not pass a list of ids that may be empty to `items.list(ids: ...)`: with no ids it returns the whole library.
+
 ## Listing artists
 
 ```dart
@@ -241,6 +249,13 @@ final films = await jellyfin.items.list(
 
 `studios` and `years` work in the same way. Each has a `list()`, and a call to look one up: `studios.byName()` and `years.byYear()`.
 
+Do not use those two to find out whether something exists, because the server creates the entry when it is missing. Ask in a way that only reads:
+
+```dart
+final studios = await jellyfin.studios.list(searchTerm: 'Ghibli');
+final from1997 = await jellyfin.items.count(years: const [1997]);
+```
+
 ## Collections
 
 A collection groups items by hand, such as the films of a saga. To list them, call `items.list()` with `JellyfinItemKind.boxSet`. To make and change one:
@@ -262,6 +277,8 @@ await jellyfin.collection.removeItems(
 ```
 
 The server lets a user do this only if they have permission to manage collections. Removing an item takes it out of the collection and leaves it in the library.
+
+Both calls take any number of ids and send them in groups of 100. If a group fails, the call throws and the groups before it stay done. `library.deleteItems()`, which deletes from the server, works in the same way.
 
 `library.collections(itemId: album.id)` goes the other way, and tells you which collections an item is in.
 

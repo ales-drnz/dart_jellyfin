@@ -87,7 +87,8 @@ Future<void> followServer() async {
         handleEvent(event);
       }
     } on JellyfinException catch (e) {
-      if (!e.isTransient) rethrow; // signed out, or the client is closed
+      // Signed out, a certificate that is not trusted, or a closed client.
+      if (e.isCertificateError || !e.isTransient) rethrow;
     }
     await Future<void>.delayed(wait);
     if (wait < const Duration(minutes: 1)) wait *= 2;
@@ -99,7 +100,9 @@ Three details make it work:
 
 - What happened while you were away is not sent later. `refreshScreen` stands for your own code that reads again what the user is looking at. It should handle its own errors.
 - The wait grows after each failure, up to about a minute, so a server that is off is not flooded with attempts.
-- A refused connection does not say why. The call to `currentUser` does, so the loop ends when the user has to sign in again.
+- The call to `currentUser` finds out whether the user has to sign in again, and then the loop ends. `connect` alone is a weaker sign: a proxy that answers 403 looks like a refused token, and a browser does not say why a connection failed.
+
+When the server closed the connection itself, `jellyfin.notifications.closeCode` and `closeReason` say why, if it gave a reason.
 
 If you use `startSessions()` or one of the others, call it again after each `connect()`.
 
