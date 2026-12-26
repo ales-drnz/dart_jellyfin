@@ -61,42 +61,32 @@ jobs:
         with:
           sdk: ${{ matrix.sdk }}
       - run: dart pub get
-      # The integration suites are tagged and skipped here (dart_test.yaml).
+      # The integration suites are tagged and skipped here (dart_test.yaml),
+      # and so is the upstream spec check (the network tag): it has its own
+      # job below.
       - run: dart test
 
   test-web:
-    name: Test (compiled to JavaScript, on Node)
+    name: Test (Chrome, ${{ matrix.compiler }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: dart2js
+            target: js
+          - compiler: dart2wasm
+            target: wasm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dart-lang/setup-dart@6afc89df92d6eb3834022f73cd65adc8cdfcb92d # v1.8.1
       - run: dart pub get
       # The web build of the library (transport/platform_web.dart, no
-      # isolates), through an injected client. The suites left out read
-      # files or use dart:io sockets or dart:mirrors.
-      - run: >-
-          dart test -p node
-          test/jellyfin_json_test.dart
-          test/jellyfin_models_test.dart
-          test/jellyfin_account_models_test.dart
-          test/jellyfin_config_models_test.dart
-          test/jellyfin_live_tv_models_test.dart
-          test/jellyfin_metadata_models_test.dart
-          test/jellyfin_plugin_models_test.dart
-          test/jellyfin_server_models_test.dart
-          test/jellyfin_storage_models_test.dart
-          test/jellyfin_dto_fields_test.dart
-          test/jellyfin_typed_answers_test.dart
-          test/jellyfin_paging_test.dart
-          test/jellyfin_browse_query_shape_test.dart
-          test/jellyfin_live_tv_api_test.dart
-          test/jellyfin_music_api_test.dart
-          test/jellyfin_service_regressions_test.dart
-          test/jellyfin_sub_api_answers_test.dart
-          test/jellyfin_notifications_api_test.dart
-          test/jellyfin_coalesce_test.dart
+      # isolates). A suite that needs files, sockets or mirrors says
+      # @TestOn('vm') and is left out.
+      - run: dart test -p chrome -c ${{ matrix.compiler }} -j 4
       # The example must compile for the web too.
-      - run: dart compile js example/dart_jellyfin_example.dart -o /tmp/example.js
+      - run: dart compile ${{ matrix.target }} example/dart_jellyfin_example.dart -o "$RUNNER_TEMP/example.${{ matrix.target }}"
 
   downgrade:
     name: Lowest dependency versions
@@ -115,6 +105,21 @@ jobs:
       - run: dart analyze --fatal-infos
       - run: dart test
 
+  docs:
+    name: API docs and pana
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dart-lang/setup-dart@6afc89df92d6eb3834022f73cd65adc8cdfcb92d # v1.8.1
+      - run: dart pub get
+      # Every doc reference and topic link resolves.
+      - run: dart doc --dry-run
+      # The pub.dev score: fails when a point is lost. pana converts the
+      # pubspec screenshot with the webp tools.
+      - run: sudo apt-get update && sudo apt-get install -y webp
+      - run: dart pub global activate pana
+      - run: dart pub global run pana --no-warning --exit-code-threshold 0 .
+
   spec-drift:
     name: Upstream spec drift
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -126,6 +131,7 @@ jobs:
       # Fails, naming them, when api.jellyfin.org has operations the pinned
       # document lacks or the other way round (dart_test.yaml, the network
       # tag): a red weekly run means the document is due for a refresh.
+      # Parameters and fields that differ only leave a warning on the run.
       - run: dart test -P network test/spec_drift_watchdog_test.dart
 
   publish:
