@@ -14,8 +14,9 @@ final class JellyfinException implements Exception {
   final String _message;
   final String? _path;
 
-  /// Human-readable description of the failure. A token in a URL it
-  /// quotes (`ApiKey`, `api_key`) reads `REDACTED`.
+  /// Human-readable description of the failure. A secret in a URL it
+  /// quotes (`ApiKey`, `api_key`, a user name and password before the
+  /// host) reads `REDACTED`.
   String get message => _redact(_message);
 
   /// Semantic category of the failure.
@@ -25,8 +26,9 @@ final class JellyfinException implements Exception {
   final int? statusCode;
 
   /// Request path/URL that triggered the failure, when known, with the
-  /// value of `ApiKey` and `api_key` replaced by `REDACTED`: the signed
-  /// stream and download URLs carry the session token there.
+  /// value of `ApiKey` and `api_key`, where the signed stream and download
+  /// URLs carry the session token, and a user name and password before the
+  /// host replaced by `REDACTED`.
   String? get path => _path == null ? null : _redact(_path);
 
   /// Underlying error (for example the transport's `ClientException`).
@@ -62,9 +64,14 @@ final class JellyfinException implements Exception {
        _path = path;
 
   /// [text] with the value of every `ApiKey` and `api_key` query
-  /// parameter replaced by `REDACTED`.
-  static String _redact(String text) =>
-      text.replaceAllMapped(_secret, (m) => '${m[1]}REDACTED');
+  /// parameter, and any user name and password before a host, replaced by
+  /// `REDACTED`.
+  static String _redact(String text) => text
+      .replaceAllMapped(_secret, (m) => '${m[1]}REDACTED')
+      .replaceAll(_userInfo, '://REDACTED@');
+
+  /// The user name and password of a URL (`https://user:password@host`).
+  static final RegExp _userInfo = RegExp(r'://[^/?#\s]*@');
 
   static final RegExp _secret = RegExp(
     r'([?&;](?:apikey|api_key)=)[^&#\s]*',

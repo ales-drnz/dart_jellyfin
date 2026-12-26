@@ -184,13 +184,14 @@ final class JellyfinConnection {
     final uri = Uri.tryParse(value);
     if (uri == null || !uri.isScheme('http') && !uri.isScheme('https')) {
       throw JellyfinException(
-        'The server URL must start with http:// or https://: $value',
+        'The server URL must start with http:// or https://: '
+        '${_withoutPassword(value)}',
         type: JellyfinErrorType.state,
       );
     }
     if (uri.host.isEmpty) {
       throw JellyfinException(
-        'The server URL has no host: $value',
+        'The server URL has no host: ${_withoutPassword(value)}',
         type: JellyfinErrorType.state,
       );
     }
@@ -198,6 +199,13 @@ final class JellyfinConnection {
         ? value.substring(0, value.length - 1)
         : value;
   }
+
+  /// [url], which may not be one, without what comes before its last `@`:
+  /// a password with a `/` in it does not end where a URL's would.
+  static String _withoutPassword(String url) => url.replaceFirstMapped(
+    RegExp(r'^([a-z][a-z0-9+.-]*://)?.*@', caseSensitive: false, dotAll: true),
+    (m) => '${m[1] ?? ''}REDACTED@',
+  );
 
   /// Current access token, or `null` if no session is active.
   String? get token => _shared.token;
