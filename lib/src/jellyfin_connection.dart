@@ -46,6 +46,11 @@ final class _Shared {
   String? baseUrl;
   String? token;
   String? userId;
+
+  /// Counts the changes of user. A request that has to be sent again is
+  /// not, when this moved since it was asked for: it would come back with
+  /// the answer meant for another user.
+  int session = 0;
   bool closed = false;
 
   _Shared({
@@ -198,13 +203,21 @@ final class JellyfinConnection {
   String? get token => _shared.token;
 
   /// Sets the access token sent in the auth header.
-  set token(String? value) => _shared.token = value;
+  set token(String? value) {
+    if (value == _shared.token) return;
+    _shared.token = value;
+    _shared.session++;
+  }
 
   /// Authenticated user id, or `null` if no session is active.
   String? get userId => _shared.userId;
 
   /// Sets the authenticated user id.
-  set userId(String? value) => _shared.userId = value;
+  set userId(String? value) {
+    if (value == _shared.userId) return;
+    _shared.userId = value;
+    _shared.session++;
+  }
 
   /// `true` when [baseUrl], [token], and [userId] are all set.
   bool get isAuthenticated =>
@@ -238,20 +251,15 @@ final class JellyfinConnection {
   /// subdomains.
   static const List<String> _tokenHosts = [];
 
-  /// Headers sent to [uri].
+  /// The headers of every request, with [token], if any.
   ///
   /// Only the `Authorization: MediaBrowser` header carries the session. It
   /// embeds `Token="…"`, the sole auth path Jellyfin 12 honours by default
   /// (`EnableLegacyAuthorization` is off, and the `X-Emby-Authorization` /
-  /// `X-MediaBrowser-Token` headers are rejected). The token is left out
-  /// unless [sendsTokenTo] says [uri] gets it — and never when [withToken]
-  /// is `false`, as after a redirect that lost the credentials.
-  Map<String, String> _headersFor(Uri uri, {bool withToken = true}) => {
+  /// `X-MediaBrowser-Token` headers are rejected).
+  Map<String, String> _headersWith(String? token) => {
     'Accept': 'application/json',
-    'Authorization': JellyfinAuthHeader.build(
-      credentials,
-      token: withToken && sendsTokenTo(uri) ? token : null,
-    ),
+    'Authorization': JellyfinAuthHeader.build(credentials, token: token),
   };
 
   /// Whether a request to [uri] carries the token: only the connected
@@ -620,10 +628,13 @@ final class JellyfinConnection {
   }
 
   /// What makes two GETs the same request: the URL, the headers a caller
-  /// added and the token the request will carry.
+  /// added, the token the request will carry and the session it is asked
+  /// for in, since one from an earlier session is not sent again.
   String _flightKey(Uri uri, Map<String, String>? extraHeaders) {
     final buffer = StringBuffer()
       ..write(uri)
+      ..write('\n')
+      ..write(_shared.session)
       ..write('\n')
       ..write(sendsTokenTo(uri) ? _shared.token ?? '' : '');
     if (extraHeaders != null && extraHeaders.isNotEmpty) {
@@ -670,13 +681,15 @@ final class JellyfinConnection {
     }
   }
 
-  /// Runs [attempt] under the client's [JellyfinRetryPolicy].
+  /// Runs [attempt] under the client's [JellyfinRetryPolicy], and never again
+  /// once the user has changed: the error of the last attempt is thrown.
   Future<T> _retrying<T>(
     String method,
     Uri uri,
     JellyfinCancelToken? cancelToken,
     Future<T> Function() attempt,
   ) async {
+    final session = _shared.session;
     final token = cancelToken ?? scopeToken;
     for (var n = 1; ; n++) {
       try {
@@ -687,7 +700,7 @@ final class JellyfinConnection {
           attempt: n,
           method: method,
         );
-        if (wait == null) rethrow;
+        if (wait == null || _shared.session != session) rethrow;
         if (token != null && token.isCancelled) rethrow;
         final waited = Completer<void>();
         final timer = Timer(wait, waited.complete);
@@ -700,6 +713,7 @@ final class JellyfinConnection {
         if (token != null && token.isCancelled) {
           throw _cancelled(uri);
         }
+        if (_shared.session != session) rethrow;
       }
     }
   }
@@ -752,7 +766,9 @@ final class JellyfinConnection {
     var verb = method;
     var body = data;
     var extra = extraHeaders;
-    var withToken = true;
+    // Read once: a hop after a change of user goes on as the user who
+    // asked.
+    var sessionToken = sendsTokenTo(uri) ? _shared.token : null;
     final visited = <Uri>[];
     for (;;) {
       final opened = await _send(
@@ -761,7 +777,7 @@ final class JellyfinConnection {
         method: verb,
         data: body,
         extraHeaders: extra,
-        withToken: withToken,
+        sessionToken: sessionToken,
         cancelToken: cancelToken,
       );
       if (platform.followsRedirects) return opened;
@@ -796,7 +812,7 @@ final class JellyfinConnection {
         // For good: a later hop back to the server does not pick the
         // token up again, since another host chose where it leads. An
         // empty value stays: it says "send none", and names no secret.
-        withToken = false;
+        sessionToken = null;
         extra = {
           for (final MapEntry(:key, :value) in (extra ?? const {}).entries)
             if (value.isEmpty ||
@@ -832,7 +848,7 @@ final class JellyfinConnection {
     required String method,
     required Object? data,
     required Map<String, String>? extraHeaders,
-    required bool withToken,
+    required String? sessionToken,
     required JellyfinCancelToken? cancelToken,
   }) async {
     _checkOpen();
@@ -851,7 +867,7 @@ final class JellyfinConnection {
     // An empty extra header removes the header (`Authorization: ''`), whatever
     // the case of its name: HTTP header names are case-insensitive.
     final merged = <String, String>{
-      ..._headersFor(at, withToken: withToken),
+      ..._headersWith(sessionToken),
       if (_shared.inflates) 'Accept-Encoding': 'gzip',
     };
     extraHeaders?.forEach((name, value) {
