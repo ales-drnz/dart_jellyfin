@@ -18,6 +18,8 @@ The browser hides part of what a server says, so three things that you may rely 
 - `e.isCertificateError` is always false. A refused certificate looks like a server that is off.
 - A token refused by the WebSocket of `notifications` gives a `connection` error and not an `auth` one. To know whether the user has to sign in again, call `jellyfin.user.currentUser()`, as the loop in [Events and downloads](https://pub.dev/documentation/dart_jellyfin/latest/topics/Events%20and%20downloads-topic.html) does.
 
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/browser.svg" width="100%" alt="Five failures. Elsewhere a server that is off gives connection, a refused certificate adds isCertificateError, a refused socket token gives auth, and the rules on CORS and on http from an https page do not exist. In a browser all five are a JellyfinException of type connection."></picture>
+
 ## Redirects
 
 The browser follows redirects by itself, before the package can look at them. The token stays behind when a redirect leads to another host, so the call then fails as if nobody were signed in. Connect to the final address instead, as [System](https://pub.dev/documentation/dart_jellyfin/latest/topics/System-topic.html) shows.
