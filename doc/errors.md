@@ -151,7 +151,7 @@ await for (final track in tracks) {
 
 Your function reads one page, from `start`. Give it a fixed order with `sortBy`, so that no track is missed or repeated between two pages. The total is not needed here, and leaving it out saves the server the work of counting.
 
-The default page has 100 rows. To read a whole list, ask for 500: each page costs a trip to the server and back. On a connection with a delay of 100 ms, 5,000 tracks took 6.1 seconds in pages of 100 and 1.8 in pages of 500.
+The default page has 100 rows. To read a whole list, ask for 500: each page costs a trip to the server and back. On a connection with a delay of 100 ms, 3,000 tracks took about 6 seconds in pages of 100 and about 2 in pages of 500.
 
 With `prefetch: true` the next page is already on its way while you work on this one. It saves time only if your loop does some work between two pages, such as writing to a database. A loop that only collects the rows gains nothing from it.
 
