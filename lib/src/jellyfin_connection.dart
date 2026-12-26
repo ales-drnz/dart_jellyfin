@@ -337,7 +337,8 @@ final class JellyfinConnection {
   /// `coalesceGets`) unless [coalesce] is `false`: for a GET that changes
   /// state on the server, or whose answer is good for one use only, such
   /// as a nonce. Such a GET is sent alone, and, like a write, keeps a GET
-  /// asked for after it from joining one from before it.
+  /// asked for after it from joining one from before it and is not sent
+  /// again by the retry policy.
   Future<JellyfinResponse<T>> request<T>(
     String path, {
     String method = 'GET',
@@ -548,20 +549,28 @@ final class JellyfinConnection {
     // it, so the GETs in flight take no one else, now and once it is done.
     _shared.inFlight.clear();
     try {
-      return await _sendAlone(uri, method, data, extraHeaders, cancelToken);
+      return await _sendAlone(
+        uri,
+        method,
+        data,
+        extraHeaders,
+        cancelToken,
+        repeatable: coalesce,
+      );
     } finally {
       _shared.inFlight.clear();
     }
   }
 
-  /// [uri] sent once under the retry policy, for this caller alone.
+  /// [uri] sent under the retry policy, for this caller alone.
   Future<_Exchange> _sendAlone(
     Uri uri,
     String method,
     Object? data,
     Map<String, String>? extraHeaders,
-    JellyfinCancelToken? cancelToken,
-  ) {
+    JellyfinCancelToken? cancelToken, {
+    bool repeatable = true,
+  }) {
     return _retrying(
       method,
       uri,
@@ -573,6 +582,7 @@ final class JellyfinConnection {
         extraHeaders: extraHeaders,
         cancelToken: cancelToken,
       ),
+      repeatable: repeatable,
     );
   }
 
@@ -683,23 +693,23 @@ final class JellyfinConnection {
 
   /// Runs [attempt] under the client's [JellyfinRetryPolicy], and never again
   /// once the user has changed: the error of the last attempt is thrown.
+  /// Without [repeatable] the policy is not asked.
   Future<T> _retrying<T>(
     String method,
     Uri uri,
     JellyfinCancelToken? cancelToken,
-    Future<T> Function() attempt,
-  ) async {
+    Future<T> Function() attempt, {
+    bool repeatable = true,
+  }) async {
     final session = _shared.session;
     final token = cancelToken ?? scopeToken;
     for (var n = 1; ; n++) {
       try {
         return await attempt();
       } on JellyfinException catch (e) {
-        final wait = _shared.retryPolicy.delayAfter(
-          e,
-          attempt: n,
-          method: method,
-        );
+        final wait = repeatable
+            ? _shared.retryPolicy.delayAfter(e, attempt: n, method: method)
+            : null;
         if (wait == null || _shared.session != session) rethrow;
         if (token != null && token.isCancelled) rethrow;
         final waited = Completer<void>();
