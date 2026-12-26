@@ -108,6 +108,36 @@ void main() {
       expect(await jf.playlists.byId(playlistId: created.id), isNull);
     });
 
+    test('250 ids go in and out in groups, past the limit of a URL', () async {
+      // 12.4 answers 414 to an address with more than 218 of them. Ids it
+      // does not know fill the list; it leaves them out of the playlist.
+      final ids = [
+        for (var i = 0; i < 250; i++)
+          switch (i) {
+            0 => trackIds[0],
+            120 => trackIds[1],
+            249 => trackIds[2],
+            _ => 'f' * 24 + '$i'.padLeft(8, '0'),
+          },
+      ];
+      final created = await jf.playlists.create(
+        name: 'dart_jellyfin long list probe',
+      );
+      try {
+        await jf.playlists.addItems(playlistId: created.id, itemIds: ids);
+        var entries = await jf.playlists.items(playlistId: created.id);
+        expect(entries.items.map((i) => i.id), trackIds);
+        await jf.playlists.removeItems(
+          playlistId: created.id,
+          entryIds: [for (final id in ids) JellyfinPlaylistEntryId(id)],
+        );
+        entries = await jf.playlists.items(playlistId: created.id);
+        expect(entries.items, isEmpty);
+      } finally {
+        await jf.playlists.delete(playlistId: created.id);
+      }
+    });
+
     test('info reads the public flag, the shares and the entry ids', () async {
       final created = await jf.playlists.create(
         name: 'dart_jellyfin info probe',

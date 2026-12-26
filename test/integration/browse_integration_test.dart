@@ -55,6 +55,42 @@ void main() {
       expect(info.playSessionId, isNotEmpty);
     });
 
+    test('items.byIds answers in the order asked', () async {
+      final tracks = await jf.items.list(
+        includeItemTypes: const [JellyfinItemKind.audio],
+        limit: 3,
+      );
+      final ids = [for (final t in tracks.items.reversed) t.id];
+      final read = await jf.items.byIds(
+        itemIds: [ids.first, 'f' * 32, 'not-an-id', '', ...ids],
+      );
+      expect(read.map((i) => i.id), [ids.first, ...ids]);
+      // The server ignores ids it cannot read and lists everything.
+      expect(await jf.items.byIds(itemIds: ['not-an-id']), isEmpty);
+    });
+
+    test('userData.update keeps a rating written back, and the rest', () async {
+      final before = await jf.userData.get(itemId: trackId);
+      try {
+        await jf.userData.update(itemId: trackId, rating: 8);
+        final rated = await jf.userData.get(itemId: trackId);
+        expect(rated.rating, 8);
+        expect(rated.isFavorite, before.isFavorite);
+        expect(rated.playCount, before.playCount);
+        await jf.userData.update(itemId: trackId, userData: rated);
+        expect((await jf.userData.get(itemId: trackId)).rating, 8);
+        await jf.userData.update(
+          itemId: trackId,
+          userData: rated.copyWith(likes: false),
+        );
+        expect((await jf.userData.get(itemId: trackId)).rating, 1);
+      } finally {
+        await jf.userData.clearRating(itemId: trackId);
+        await jf.userData.update(itemId: trackId, userData: before);
+      }
+      expect((await jf.userData.get(itemId: trackId)).rating, before.rating);
+    });
+
     test('userData favorite + played round trip', () async {
       // Mark favourite, verify, then unmark.
       final fav = await jf.userData.markFavorite(itemId: trackId);
