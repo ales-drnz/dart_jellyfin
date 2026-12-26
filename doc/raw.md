@@ -1,4 +1,4 @@
-The package has a method for nearly everything the server can do. When it does not have the one you need, you can call the server yourself. You keep the URL of the server, the token, the retries and the exceptions of the client, so you only write the part that is different.
+The package has a method for nearly everything the server can do. When it does not have the one you need, you can call the server yourself. You keep the URL of the server, the token, the retries and the exceptions of the client, so you only write the part that is different. At the end you find how to trust a certificate of your own and how to test your app without a server.
 
 ## Calling any endpoint
 
@@ -101,7 +101,7 @@ final links = album?.raw?['ExternalUrls'];
 
 Every model has a `raw` map, which is `null` unless you turn this on. The names in it are the server's own.
 
-It is off by default because of memory: an item with its `raw` takes about thirteen times as much. It applies to every client in your app. If you need it in one place only, you can turn it on before that request and off after the answer.
+It is off by default because of memory: an item with its `raw` takes more than four times as much. It applies to every client in your app. If you need it in one place only, you can turn it on before that request and off after the answer.
 
 ### Editing what the server sent
 
@@ -120,3 +120,70 @@ if (item != null) {
 ```
 
 A few models exist to be edited and sent back, and always have their `raw`: `JellyfinUser`, `JellyfinServerConfiguration`, `JellyfinSeriesTimer` and `JellyfinRemoteSearchResult`. The events have it as well.
+
+## Trusting a certificate of your own
+
+A server with a certificate that you signed yourself is refused by default, and the exception answers true to `isCertificateError`. Tell the client which certificate to trust. The WebSocket of `notifications` does not go through `httpClient`, so it needs the same certificate in `webSocketConnector`:
+
+```dart
+import 'dart:io';
+import 'package:http/io_client.dart';
+import 'package:web_socket_channel/io.dart';
+
+final context = SecurityContext(withTrustedRoots: true)
+  ..setTrustedCertificatesBytes(certificate);
+
+final jellyfin = JellyfinClient(
+  baseUrl: 'https://jellyfin.example.com',
+  credentials: credentials,
+  httpClient: IOClient(HttpClient(context: context)),
+  webSocketConnector: (uri, connectTimeout) => IOWebSocketChannel.connect(
+    uri,
+    customClient: HttpClient(context: context),
+    connectTimeout: connectTimeout,
+  ),
+);
+```
+
+`certificate` holds the bytes of a PEM file that comes with your app or that the user has chosen. The same two parameters serve for a client certificate or a proxy. The address passed to `webSocketConnector` contains the token, so do not log it.
+
+## Testing your app
+
+Your code can be tested without a server. `MockClient`, from `package:http`, answers in its place:
+
+```dart
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:test/test.dart';
+
+void main() {
+  test('lists the albums', () async {
+    final jellyfin = JellyfinClient(
+      baseUrl: 'http://server.test',
+      credentials: credentials,
+      httpClient: MockClient((request) async {
+        if (request.url.path != '/Items') return http.Response('', 404);
+        return http.Response(
+          jsonEncode({
+            'Items': [
+              {'Id': 'a1', 'Name': 'First album', 'Type': 'MusicAlbum'},
+            ],
+            'TotalRecordCount': 1,
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+    jellyfin.setSession(token: 'token', userId: 'user');
+
+    final page = await jellyfin.items.list();
+    expect(page.items.single.name, 'First album');
+  });
+}
+```
+
+Write the JSON as the server does. To see what your app does when the server is off, throw `http.ClientException('offline')` in the function.
+
+A `MockClient` accepts any header, even one that a real connection refuses, so try the headers you add yourself against a real server once. The WebSocket does not go through it.

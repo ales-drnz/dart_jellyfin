@@ -39,7 +39,7 @@ Future<void> followRedirect() async {
 }
 ```
 
-Without a redirect this connects to the same address again, which does no harm. If the new address has another host name, the function leaves the client where it is. Ask the user before you connect there, because the next call sends the token to it.
+If the new address has another host name, this leaves the client where it is. Ask the user before you connect there, because the next call sends the token to it.
 
 ### What needs a user
 
