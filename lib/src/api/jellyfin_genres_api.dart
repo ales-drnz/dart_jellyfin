@@ -99,8 +99,14 @@ class JellyfinGenresApi {
     );
   }
 
-  /// `GET /Genres/{genreName}` — lookup a genre by exact name.
-  /// Returns null on 404.
+  /// `GET /Genres/{genreName}` — the genre named [name].
+  ///
+  /// Not a way to ask whether a genre exists: the server may create an
+  /// entry for a name it does not know, and answer that. `null` is for a
+  /// `404` and for the empty item it answers when it neither finds nor
+  /// creates one (12.4, for a name with a hyphen). To check without
+  /// writing, use [musicGenre], or [list] with `searchTerm` and compare
+  /// the names.
   ///
   /// Answers the `Genre` item, never the `MusicGenre` one: the route
   /// takes no `parentId`. Its id filters `items.list(genreIds:)`, but an

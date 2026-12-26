@@ -74,8 +74,12 @@ class JellyfinStudiosApi {
     );
   }
 
-  /// `GET /Studios/{name}` — lookup a studio by exact name. Returns
-  /// null on 404.
+  /// `GET /Studios/{name}` — the studio named [name].
+  ///
+  /// Not a way to ask whether a studio exists: for a name it does not know,
+  /// the server creates an entry and answers that (verified on 12.4). To
+  /// check without writing, use [list] with `searchTerm` and compare the
+  /// names. `null` on a `404`.
   Future<JellyfinItem?> byName({required String name}) =>
       lookupItemByName('/Studios', name, _http);
 }

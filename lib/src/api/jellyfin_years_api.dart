@@ -9,6 +9,7 @@ import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
 import '../jellyfin_vocabulary.dart';
+import 'jellyfin_lookup_helpers.dart';
 import 'jellyfin_query_helpers.dart';
 
 /// `/Years*` — release-year browse buckets.
@@ -67,13 +68,20 @@ class JellyfinYearsApi {
     );
   }
 
-  /// `GET /Years/{year}` — lookup a single year. Returns null on 404.
+  /// `GET /Years/{year}` — the entry of a single year.
+  ///
+  /// Not a way to ask whether the library has anything from [year]: for a
+  /// year it does not know, the server creates an entry, which stays, and
+  /// answers that (verified on 12.4). To check without writing, use
+  /// `items.count(years: [year])`. `null` on a `404`.
   Future<JellyfinItem?> byYear({required int year}) async {
     final qp = <String, Object?>{'userId': ?_http.userId};
-    return _http.requestJsonOrNull(
-      '/Years/$year',
-      objectOf(JellyfinItem.fromJson),
-      queryParameters: qp,
+    return existing(
+      await _http.requestJsonOrNull(
+        '/Years/$year',
+        objectOf(JellyfinItem.fromJson),
+        queryParameters: qp,
+      ),
     );
   }
 }

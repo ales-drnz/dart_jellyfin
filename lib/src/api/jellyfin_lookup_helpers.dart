@@ -12,7 +12,8 @@ import 'jellyfin_url_helpers.dart';
 ///
 /// Issues `GET {basePath}/{name}` (with the current `userId` attached when
 /// available), decodes the body into a [JellyfinItem], and returns null when
-/// the server responds 404 (no item matches [name]).
+/// the server responds 404 (no item matches [name]) or with an item that
+/// does not exist (see [existing]).
 ///
 /// Not exported from the package barrel; intended for use only by the API
 /// wrappers in this directory.
@@ -31,6 +32,13 @@ Future<JellyfinItem?> lookupItemByName(
     );
     final data = res.data;
     if (data == null) return null;
-    return JellyfinItem.fromJson(data);
+    return existing(JellyfinItem.fromJson(data));
   });
 }
+
+/// [item], or `null` when its id is missing or all zeros: how Jellyfin
+/// answers `200` for a genre it does not know.
+JellyfinItem? existing(JellyfinItem? item) =>
+    item == null || !_nonZero.hasMatch(item.id) ? null : item;
+
+final RegExp _nonZero = RegExp('[^0-]');

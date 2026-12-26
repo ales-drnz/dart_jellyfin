@@ -181,4 +181,24 @@ void main() {
       expect(clock.elapsedMilliseconds, greaterThan(500));
     });
   });
+
+  group('a lookup by name', () {
+    const zeros = '00000000000000000000000000000000';
+    for (final id in [zeros, '00000000-0000-0000-0000-000000000000']) {
+      test('answered with id $id is null', () async {
+        adapter.respond = (_) => CannedResponse.json({'Id': id, 'Name': null});
+        expect(await jf.genres.byName(name: 'no-such'), isNull);
+        expect(await jf.studios.byName(name: 'no-such'), isNull);
+        expect(await jf.persons.byName(name: 'no-such'), isNull);
+        expect(await jf.years.byYear(year: 1801), isNull);
+      });
+    }
+
+    test('answered with a real id is the item', () async {
+      adapter.respond = (_) =>
+          CannedResponse.json({'Id': 'a0', 'Name': 'Rock'});
+      expect((await jf.genres.byName(name: 'Rock'))!.name, 'Rock');
+      expect((await jf.years.byYear(year: 2001))!.id, 'a0');
+    });
+  });
 }
