@@ -67,6 +67,7 @@ import 'api/jellyfin_user_data_api.dart';
 import 'api/jellyfin_user_views_api.dart';
 import 'api/jellyfin_videos_api.dart';
 import 'api/jellyfin_years_api.dart';
+import 'jellyfin_client_session.dart';
 import 'jellyfin_connection.dart';
 import 'jellyfin_credentials.dart';
 import 'jellyfin_error_type.dart';
@@ -307,7 +308,9 @@ class JellyfinClient {
   ///
   /// [connectTimeout] bounds the handshake (on the default client) and,
   /// together with [receiveTimeout], the wait for the response headers.
-  /// [receiveTimeout] also bounds every pause in a response body.
+  /// That wait includes sending the body: an upload that takes longer
+  /// fails with a timeout. [receiveTimeout] also bounds every pause in a
+  /// response body.
   ///
   /// [maxConnectionsPerHost] caps the sockets the default client opens to
   /// one server; `null`, the default, sets no cap. About 16 spares a grid
@@ -360,12 +363,16 @@ class JellyfinClient {
          retryPolicy: retryPolicy,
        ),
        _webSocketConnector = webSocketConnector,
-       _parent = null;
+       _parent = null {
+    registerConnection(this, _http);
+  }
 
   JellyfinClient._scoped(JellyfinClient parent, JellyfinCancelToken token)
     : _http = JellyfinConnection.scoped(parent._http, token),
       _webSocketConnector = null,
-      _parent = parent;
+      _parent = parent {
+    registerConnection(this, _http);
+  }
 
   /// A view of this client whose every request is cancelled by
   /// [cancelToken].
