@@ -16,7 +16,7 @@
 - `notifications.closeCode` and `closeReason` say why the server closed the socket.
 
 **Changed**
-- An empty id throws an `ArgumentError`, in the URL builders too.
+- A request for an empty id throws an `ArgumentError`. URL builders still accept one, and `images.fetch()` returns `null`.
 - `genres.byName()` and the other lookups by name return `null` when the server answers with an empty entry.
 - `JellyfinUserData.copyWith()` keeps `likes` and `rating` in step.
 - A `GET` sent with `coalesce: false` is no longer repeated by the retry policy.
@@ -25,8 +25,8 @@
 
 **Fixed**
 - `userData.update()` sends the rating, so a record you read and write back keeps it.
-- `addItems()` and `removeItems()` of playlists and collections, and `library.deleteItems()`, take any number of ids: they go in groups of 100.
-- `close()` stops a notifications socket that is still connecting.
+- `addItems()` and `removeItems()` of playlists and collections, and `library.deleteItems()`, take any number of ids: they go in groups of 100, and stop with a `state` error if the user or the server changes halfway.
+- `close()` stops a notifications socket that is still connecting, outside the browser.
 - A token refused by the notifications socket is an `auth` error with the status code.
 - A request that is sent again after another user has signed in no longer returns the new user's data: it fails with its own error.
 - A resumed download that has to start over fails if another user has signed in meanwhile, and never goes on from the bytes of an older version.
