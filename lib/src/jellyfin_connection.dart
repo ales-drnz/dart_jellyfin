@@ -108,6 +108,8 @@ final class JellyfinConnection {
   /// times out. The wait for the response headers is bounded by
   /// [connectTimeout] + [receiveTimeout] together: `package:http` does not
   /// say when the connection is up, so the two cannot be told apart there.
+  /// That wait includes sending the body: an upload that takes longer
+  /// fails with a timeout, so raise [receiveTimeout] for large ones.
   /// An injected [httpClient] brings its own connect timeout, if any.
   ///
   /// [maxConnectionsPerHost] caps the sockets the default client opens to
