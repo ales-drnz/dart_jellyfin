@@ -125,7 +125,8 @@ class JellyfinUserDataApi {
   }
 
   /// `POST /UserItems/{itemId}/Rating?likes={bool}` — update the
-  /// current user's rating (like/dislike) on an item.
+  /// current user's rating (like/dislike) on an item. For a rating from
+  /// 0 to 10, use [update].
   ///
   /// [userId] targets another user's data (admin token only); defaults to
   /// the token's own user when omitted.
@@ -142,8 +143,8 @@ class JellyfinUserDataApi {
     );
   }
 
-  /// `DELETE /UserItems/{itemId}/Rating` — clear the user's
-  /// like/dislike on an item.
+  /// `DELETE /UserItems/{itemId}/Rating` — clear the user's rating on an
+  /// item, and with it the like or dislike.
   ///
   /// [userId] targets another user's data (admin token only); defaults to
   /// the token's own user when omitted.
@@ -159,8 +160,29 @@ class JellyfinUserDataApi {
     );
   }
 
-  /// Update the user-data record on an item (e.g. set
-  /// `playbackPositionTicks` from another device).
+  /// `POST /UserItems/{itemId}/UserData`: changes the user's data on an
+  /// item. Fields that are not sent keep their value on the server.
+  ///
+  /// Give the fields to change on their own:
+  ///
+  /// ```dart
+  /// await client.userData.update(
+  ///   itemId: item.id,
+  ///   position: const Duration(minutes: 12),
+  /// );
+  /// ```
+  ///
+  /// [userData] sends a whole record: its [JellyfinUserData.playCount],
+  /// [JellyfinUserData.isFavorite] and [JellyfinUserData.played] always
+  /// go, so a record built in code resets them to what it says. Start from
+  /// one the server answered. [raw] sends a map of your own instead. The
+  /// single fields are written over either.
+  ///
+  /// `null` cannot clear a field: it means "not given", to the server too.
+  /// To remove a rating, use [clearRating].
+  ///
+  /// The server derives [likes] from [rating]. [likes] alone sets the
+  /// rating to 10 or 1; with both, [rating] wins.
   ///
   /// [userId] targets another user's data (admin token only); defaults to
   /// the token's own user when omitted.
@@ -169,21 +191,38 @@ class JellyfinUserDataApi {
     JellyfinUserData? userData,
     Map<String, Object?>? raw,
     String? userId,
+    Duration? position,
+    int? playCount,
+    bool? isFavorite,
+    bool? played,
+    bool? likes,
+    double? rating,
+    DateTime? lastPlayedDate,
   }) async {
-    final body =
-        raw ??
-        {
-          if (userData?.playbackPositionTicks != null)
-            'PlaybackPositionTicks': userData!.playbackPositionTicks,
-          if (userData?.playCount != null) 'PlayCount': userData!.playCount,
-          'IsFavorite': ?userData?.isFavorite,
-          if (userData?.likes != null) 'Likes': userData!.likes,
-          if (userData?.lastPlayedDate != null)
-            'LastPlayedDate': userData!.lastPlayedDate!
-                .toUtc()
-                .toIso8601String(),
-          'Played': ?userData?.played,
-        };
+    final body = <String, Object?>{
+      if (raw != null)
+        ...raw
+      else if (userData != null) ...{
+        'PlaybackPositionTicks': ?userData.playbackPositionTicks,
+        'PlayCount': userData.playCount,
+        'IsFavorite': userData.isFavorite,
+        'Likes': ?userData.likes,
+        'LastPlayedDate': ?_date(userData.lastPlayedDate),
+        'Played': userData.played,
+        'Rating': ?userData.rating,
+      },
+      if (position != null)
+        'PlaybackPositionTicks': position.inMicroseconds * 10,
+      'PlayCount': ?playCount,
+      'IsFavorite': ?isFavorite,
+      'Likes': ?likes,
+      'LastPlayedDate': ?_date(lastPlayedDate),
+      'Played': ?played,
+      'Rating': ?rating,
+    };
+    // The server applies the rating last: one from the record would undo
+    // the `likes` given here.
+    if (likes != null && rating == null) body.remove('Rating');
     return _http.requestJson(
       '/UserItems/$itemId/UserData',
       objectOrEmptyOf(JellyfinUserData.fromJson),
@@ -192,6 +231,8 @@ class JellyfinUserDataApi {
       queryParameters: _userQuery(userId),
     );
   }
+
+  static String? _date(DateTime? at) => at?.toUtc().toIso8601String();
 
   /// Builds the `userId` query map shared by every method, defaulting to the
   /// connection's own user when [userId] is null, and merging any [extra]

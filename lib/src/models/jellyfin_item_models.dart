@@ -907,6 +907,10 @@ final class JellyfinUserData {
   /// change before the server confirms it. A field cannot be set to
   /// `null` this way. [raw] is kept as it came: [toJson] writes the
   /// fields over it.
+  ///
+  /// [likes] and [rating] follow each other as they do on the server: a
+  /// rated record that changes [likes] alone is rated 10 or 1, and a new
+  /// [rating] alone is a like from 6.5 up.
   JellyfinUserData copyWith({
     int? playbackPositionTicks,
     int? playCount,
@@ -920,11 +924,17 @@ final class JellyfinUserData {
     playbackPositionTicks: playbackPositionTicks ?? this.playbackPositionTicks,
     playCount: playCount ?? this.playCount,
     isFavorite: isFavorite ?? this.isFavorite,
-    likes: likes ?? this.likes,
+    likes: likes ?? (rating == null ? this.likes : rating >= 6.5),
     lastPlayedDate: lastPlayedDate ?? this.lastPlayedDate,
     played: played ?? this.played,
     key: key ?? this.key,
-    rating: rating ?? this.rating,
+    rating:
+        rating ??
+        (likes == null || likes == this.likes || this.rating == null
+            ? this.rating
+            : likes
+            ? 10
+            : 1),
     raw: raw,
   );
 
