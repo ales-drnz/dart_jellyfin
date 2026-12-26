@@ -51,7 +51,12 @@ class JellyfinLibraryStructureApi {
     );
   }
 
-  /// `DELETE /Library/VirtualFolders?name={name}` — delete a library.
+  /// `DELETE /Library/VirtualFolders?name={name}` — delete a library. The
+  /// media files stay on disk.
+  ///
+  /// Pass [refreshLibrary] `true` to see it go: without it, 12.4 still
+  /// listed the library in `library.userViews` afterwards, once even after
+  /// a full scan.
   Future<void> remove({
     required String name,
     bool refreshLibrary = false,
