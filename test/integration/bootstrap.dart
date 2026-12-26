@@ -149,7 +149,7 @@ Future<void> main(List<String> args) async {
 
   _section('Bootstrap complete');
   print('Run integration tests with:');
-  print('  dart test --tags integration');
+  print('  dart test -P integration test/integration');
 }
 
 // ─── Steps ──────────────────────────────────────────────────────────

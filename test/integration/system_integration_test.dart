@@ -13,7 +13,7 @@ import '_fixture.dart';
 
 /// Smoke tests for [JellyfinSystemApi] against a live server.
 ///
-/// Run with: `dart test --tags integration`
+/// Run with: `dart test -P integration test/integration`
 void main() {
   setUpAll(() => JellyfinClient.keepRaw = true);
 

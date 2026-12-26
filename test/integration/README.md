@@ -83,9 +83,8 @@ exercised.
 ## In CI
 
 These tests need Docker, several minutes per cold start, and a local
-network port, so they do not run on every push. The CI workflow
-(`.github/workflows/ci.yml`) runs them on demand: start it by hand
-(`workflow_dispatch`) and its `integration` job bootstraps the stack
-from this directory and runs the suite. The spec drift watchdog and the
-contract test are the lightweight counterparts and run on every
-`dart test`.
+network port, so they do not run on every push. The `integration` job
+of `.github/workflows/ci.yml` runs them every week, and on demand
+(Actions → CI → Run workflow, with "integration" ticked). The spec
+drift watchdog and the contract test are the lightweight counterparts
+and run on every `dart test`.
