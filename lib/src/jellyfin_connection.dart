@@ -1182,7 +1182,7 @@ final class JellyfinConnection {
   static Uri buildUri(String url, Map<String, Object?>? queryParameters) {
     final qp = queryParameters;
     if (qp == null || qp.isEmpty) return Uri.parse(url).normalizePath();
-    final query = _encodePairs(qp, repeatLists: true);
+    final query = _encodePairs(qp);
     if (query.isEmpty) return Uri.parse(url).normalizePath();
     final sep = url.contains('?') ? '&' : '?';
     return Uri.parse('$url$sep$query').normalizePath();
@@ -1190,16 +1190,12 @@ final class JellyfinConnection {
 
   /// A form body (`application/x-www-form-urlencoded`) for [data], with
   /// the same rules as the query string.
-  static String _formEncode(Map<Object?, Object?> data) =>
-      _encodePairs(data, repeatLists: true);
+  static String _formEncode(Map<Object?, Object?> data) => _encodePairs(data);
 
   /// `k=v&k2=v2`, every key and value form-encoded. A top-level list
-  /// repeats its key when [repeatLists]; a nested map or list is written
+  /// repeats its key; a nested map or list is written
   /// `key[sub]` / `key[index]`.
-  static String _encodePairs(
-    Map<Object?, Object?> map, {
-    required bool repeatLists,
-  }) {
+  static String _encodePairs(Map<Object?, Object?> map) {
     final parts = <String>[];
     void add(String key, Object? value, {required bool top}) {
       if (value is Map) {
@@ -1207,7 +1203,7 @@ final class JellyfinConnection {
       } else if (value is Iterable) {
         var i = 0;
         for (final e in value) {
-          add(top && repeatLists ? key : '$key[${i++}]', e, top: false);
+          add(top ? key : '$key[${i++}]', e, top: false);
         }
       } else if (value == null) {
         parts.add(Uri.encodeQueryComponent(key));
