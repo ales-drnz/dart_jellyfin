@@ -12,6 +12,7 @@ import '../jellyfin_exception.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
 import 'jellyfin_query_helpers.dart';
+import 'jellyfin_url_helpers.dart';
 
 /// `/Users/*` endpoints — authentication + profile.
 ///
@@ -110,7 +111,7 @@ class JellyfinUserApi {
   /// Returns null on 404.
   Future<JellyfinUser?> byId({required String userId}) async {
     return _http.requestJsonOrNull(
-      '/Users/$userId',
+      '/Users/${seg(userId)}',
       objectOf(JellyfinUser.fromJson),
     );
   }
@@ -147,7 +148,7 @@ class JellyfinUserApi {
     required Map<String, Object?> policy,
   }) async {
     await _http.request<void>(
-      '/Users/$userId/Policy',
+      '/Users/${seg(userId)}/Policy',
       method: 'POST',
       data: policy,
     );
@@ -196,7 +197,7 @@ class JellyfinUserApi {
 
   /// `DELETE /Users/{userId}` — delete a user (admin only).
   Future<void> delete({required String userId}) async {
-    await _http.request<void>('/Users/$userId', method: 'DELETE');
+    await _http.request<void>('/Users/${seg(userId)}', method: 'DELETE');
   }
 
   /// `POST /Users/ForgotPassword?enteredUsername={u}` — start the

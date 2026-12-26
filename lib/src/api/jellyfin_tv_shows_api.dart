@@ -10,6 +10,7 @@ import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
 import '../jellyfin_vocabulary.dart';
+import 'jellyfin_url_helpers.dart';
 
 /// `/Shows/*` — TV-series-specific browsing.
 ///
@@ -69,7 +70,7 @@ class JellyfinTvShowsApi {
     }
 
     return _http.requestJson(
-      '/Shows/$seriesId/Episodes',
+      '/Shows/${seg(seriesId)}/Episodes',
       queryParameters: qp,
       queryResultOf(JellyfinItem.fromJson),
     );
@@ -102,7 +103,7 @@ class JellyfinTvShowsApi {
     }
 
     return _http.requestJson(
-      '/Shows/$seriesId/Seasons',
+      '/Shows/${seg(seriesId)}/Seasons',
       queryParameters: qp,
       queryResultOf(JellyfinItem.fromJson),
     );

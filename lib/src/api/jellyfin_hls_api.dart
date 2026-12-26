@@ -73,7 +73,7 @@ class JellyfinHlsApi {
       breakOnNonKeyFrames: breakOnNonKeyFrames,
       context: context,
     )..addAll(params);
-    return '${_http.requireBaseUrl()}/Audio/$itemId/master.m3u8?${encodeQuery(qp)}';
+    return '${_http.requireBaseUrl()}/Audio/${seg(itemId)}/master.m3u8?${encodeQuery(qp)}';
   }
 
   /// `GET /Audio/{itemId}/main.m3u8` — a single-variant playlist (when
@@ -138,7 +138,7 @@ class JellyfinHlsApi {
       breakOnNonKeyFrames: breakOnNonKeyFrames,
       context: context,
     )..addAll(params);
-    return '${_http.requireBaseUrl()}/Audio/$itemId/main.m3u8?${encodeQuery(qp)}';
+    return '${_http.requireBaseUrl()}/Audio/${seg(itemId)}/main.m3u8?${encodeQuery(qp)}';
   }
 
   /// `GET /Audio/{itemId}/hls1/{playlistId}/{segmentId}.{container}` —
@@ -157,7 +157,7 @@ class JellyfinHlsApi {
       'DeviceId': _http.credentials.deviceId,
       'PlaySessionId': ?playSessionId,
     };
-    return '${_http.requireBaseUrl()}/Audio/$itemId/hls1/$playlistId/$segmentId.$container?${encodeQuery(qp)}';
+    return '${_http.requireBaseUrl()}/Audio/${seg(itemId)}/hls1/${seg(playlistId)}/$segmentId.$container?${encodeQuery(qp)}';
   }
 
   // ─── Video ────────────────────────────────────────────────────────
@@ -204,7 +204,7 @@ class JellyfinHlsApi {
       tag: tag,
       breakOnNonKeyFrames: breakOnNonKeyFrames,
     )..addAll(params);
-    return '${_http.requireBaseUrl()}/Videos/$itemId/master.m3u8?${encodeQuery(qp)}';
+    return '${_http.requireBaseUrl()}/Videos/${seg(itemId)}/master.m3u8?${encodeQuery(qp)}';
   }
 
   /// `GET /Videos/{itemId}/main.m3u8` — single-variant playlist.
@@ -246,7 +246,7 @@ class JellyfinHlsApi {
       playSessionId: playSessionId,
       tag: tag,
     )..addAll(params);
-    return '${_http.requireBaseUrl()}/Videos/$itemId/main.m3u8?${encodeQuery(qp)}';
+    return '${_http.requireBaseUrl()}/Videos/${seg(itemId)}/main.m3u8?${encodeQuery(qp)}';
   }
 
   /// `GET /Videos/{itemId}/hls1/{playlistId}/{segmentId}.{container}` —
@@ -263,7 +263,7 @@ class JellyfinHlsApi {
       'DeviceId': _http.credentials.deviceId,
       'PlaySessionId': ?playSessionId,
     };
-    return '${_http.requireBaseUrl()}/Videos/$itemId/hls1/$playlistId/$segmentId.$container?${encodeQuery(qp)}';
+    return '${_http.requireBaseUrl()}/Videos/${seg(itemId)}/hls1/${seg(playlistId)}/$segmentId.$container?${encodeQuery(qp)}';
   }
 
   /// `GET /Videos/{itemId}/live.m3u8` — live (continuously updating)
@@ -289,7 +289,7 @@ class JellyfinHlsApi {
       'PlaySessionId': ?playSessionId,
       ...params,
     };
-    return '${_http.requireBaseUrl()}/Videos/$itemId/live.m3u8?${encodeQuery(qp)}';
+    return '${_http.requireBaseUrl()}/Videos/${seg(itemId)}/live.m3u8?${encodeQuery(qp)}';
   }
 
   // ─── Legacy HLS (HlsSegment tag) ─────────────────────────────────
@@ -302,7 +302,7 @@ class JellyfinHlsApi {
     required int segmentId,
   }) {
     final qp = <String, String>{'ApiKey': _http.requireToken()};
-    return '${_http.requireBaseUrl()}/Audio/$itemId/hls/$segmentId/stream.aac?${encodeQuery(qp)}';
+    return '${_http.requireBaseUrl()}/Audio/${seg(itemId)}/hls/$segmentId/stream.aac?${encodeQuery(qp)}';
   }
 
   /// `GET /Audio/{itemId}/hls/{segmentId}/stream.mp3` — legacy
@@ -312,7 +312,7 @@ class JellyfinHlsApi {
     required int segmentId,
   }) {
     final qp = <String, String>{'ApiKey': _http.requireToken()};
-    return '${_http.requireBaseUrl()}/Audio/$itemId/hls/$segmentId/stream.mp3?${encodeQuery(qp)}';
+    return '${_http.requireBaseUrl()}/Audio/${seg(itemId)}/hls/$segmentId/stream.mp3?${encodeQuery(qp)}';
   }
 
   /// `GET /Videos/{itemId}/hls/{playlistId}/{segmentId}.{segmentContainer}`
@@ -325,7 +325,7 @@ class JellyfinHlsApi {
     required String segmentContainer,
   }) {
     final qp = <String, String>{'ApiKey': _http.requireToken()};
-    return '${_http.requireBaseUrl()}/Videos/$itemId/hls/$playlistId/$segmentId.$segmentContainer?${encodeQuery(qp)}';
+    return '${_http.requireBaseUrl()}/Videos/${seg(itemId)}/hls/${seg(playlistId)}/$segmentId.$segmentContainer?${encodeQuery(qp)}';
   }
 
   /// `GET /Videos/{itemId}/hls/{playlistId}/stream.m3u8` — legacy
@@ -335,7 +335,7 @@ class JellyfinHlsApi {
     required String playlistId,
   }) {
     final qp = <String, String>{'ApiKey': _http.requireToken()};
-    return '${_http.requireBaseUrl()}/Videos/$itemId/hls/$playlistId/stream.m3u8?${encodeQuery(qp)}';
+    return '${_http.requireBaseUrl()}/Videos/${seg(itemId)}/hls/${seg(playlistId)}/stream.m3u8?${encodeQuery(qp)}';
   }
 
   // ─── Helpers ──────────────────────────────────────────────────────

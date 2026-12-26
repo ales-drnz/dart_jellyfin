@@ -8,6 +8,7 @@ library;
 import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
+import 'jellyfin_url_helpers.dart';
 
 /// `/Items/{itemId}/RemoteImages*` — fetch images from metadata
 /// providers.
@@ -33,7 +34,7 @@ class JellyfinRemoteImageApi {
     int? limit,
     String? providerName,
     bool includeAllLanguages = false,
-  }) {
+  }) async {
     final qp = <String, Object?>{
       'includeAllLanguages': includeAllLanguages,
       'type': ?type,
@@ -42,7 +43,7 @@ class JellyfinRemoteImageApi {
       'providerName': ?providerName,
     };
     return _http.requestJson(
-      '/Items/$itemId/RemoteImages',
+      '/Items/${seg(itemId)}/RemoteImages',
       queryParameters: qp,
       objectOrEmptyOf(JellyfinRemoteImageResult.fromJson),
     );
@@ -56,7 +57,7 @@ class JellyfinRemoteImageApi {
     required String imageUrl,
   }) async {
     await _http.request<void>(
-      '/Items/$itemId/RemoteImages/Download',
+      '/Items/${seg(itemId)}/RemoteImages/Download',
       method: 'POST',
       queryParameters: {'type': type, 'imageUrl': imageUrl},
     );
@@ -64,9 +65,10 @@ class JellyfinRemoteImageApi {
 
   /// `GET /Items/{itemId}/RemoteImages/Providers` — list providers
   /// that can supply remote images for this item.
-  Future<List<JellyfinImageProviderInfo>> providers({required String itemId}) =>
-      _http.requestJson(
-        '/Items/$itemId/RemoteImages/Providers',
-        listOf(JellyfinImageProviderInfo.fromJson),
-      );
+  Future<List<JellyfinImageProviderInfo>> providers({
+    required String itemId,
+  }) async => _http.requestJson(
+    '/Items/${seg(itemId)}/RemoteImages/Providers',
+    listOf(JellyfinImageProviderInfo.fromJson),
+  );
 }

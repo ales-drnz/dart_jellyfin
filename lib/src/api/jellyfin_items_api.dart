@@ -361,7 +361,7 @@ class JellyfinItemsApi {
   Future<JellyfinItem?> byId({required String itemId}) async {
     final userId = _http.userId;
     return _http.requestJsonOrNull(
-      '/Items/$itemId',
+      '/Items/${seg(itemId)}',
       objectOf(JellyfinItem.fromJson),
       queryParameters: {'userId': ?userId},
     );
@@ -426,7 +426,7 @@ class JellyfinItemsApi {
   }) async {
     final userId = _http.userId;
     return _http.requestJson(
-      '/Items/$itemId/Intros',
+      '/Items/${seg(itemId)}/Intros',
       queryParameters: {'userId': ?userId},
       queryResultOf(JellyfinItem.fromJson),
     );
@@ -437,7 +437,7 @@ class JellyfinItemsApi {
   Future<List<JellyfinItem>> localTrailers({required String itemId}) async {
     final userId = _http.userId;
     return _http.requestJson(
-      '/Items/$itemId/LocalTrailers',
+      '/Items/${seg(itemId)}/LocalTrailers',
       queryParameters: {'userId': ?userId},
       listOf(JellyfinItem.fromJson),
     );
@@ -454,7 +454,7 @@ class JellyfinItemsApi {
     bool regenerateTrickplay = false,
   }) async {
     await _http.request<void>(
-      '/Items/$itemId/Refresh',
+      '/Items/${seg(itemId)}/Refresh',
       method: 'POST',
       queryParameters: {
         'metadataRefreshMode': metadataRefreshMode,
@@ -474,7 +474,11 @@ class JellyfinItemsApi {
     required String itemId,
     required Map<String, Object?> body,
   }) async {
-    await _http.request<void>('/Items/$itemId', method: 'POST', data: body);
+    await _http.request<void>(
+      '/Items/${seg(itemId)}',
+      method: 'POST',
+      data: body,
+    );
   }
 
   /// `POST /Items/{itemId}/ContentType?contentType={type}` — change
@@ -484,7 +488,7 @@ class JellyfinItemsApi {
     required String contentType,
   }) async {
     await _http.request<void>(
-      '/Items/$itemId/ContentType',
+      '/Items/${seg(itemId)}/ContentType',
       method: 'POST',
       queryParameters: {'contentType': contentType},
     );
@@ -495,8 +499,8 @@ class JellyfinItemsApi {
   /// external id providers, content types).
   Future<JellyfinMetadataEditorInfo> metadataEditorInfo({
     required String itemId,
-  }) => _http.requestJson(
-    '/Items/$itemId/MetadataEditor',
+  }) async => _http.requestJson(
+    '/Items/${seg(itemId)}/MetadataEditor',
     objectOrEmptyOf(JellyfinMetadataEditorInfo.fromJson),
   );
 
@@ -506,7 +510,7 @@ class JellyfinItemsApi {
   /// (`package:dart_jellyfin/io.dart`) or [JellyfinClient.requestStream] to
   /// stream it to disk.
   String downloadUrl({required String itemId}) {
-    return '${_http.requireBaseUrl()}/Items/$itemId/Download'
+    return '${_http.requireBaseUrl()}/Items/${seg(itemId)}/Download'
         '${_http.apiKeyQuery}';
   }
 
@@ -514,7 +518,7 @@ class JellyfinItemsApi {
   /// upstream operation is `GetFile`. Some clients honour
   /// `Content-Disposition` here for original filename.
   String fileUrl({required String itemId}) {
-    return '${_http.requireBaseUrl()}/Items/$itemId/File${_http.apiKeyQuery}';
+    return '${_http.requireBaseUrl()}/Items/${seg(itemId)}/File${_http.apiKeyQuery}';
   }
 
   /// `GET /Items/{itemId}/SpecialFeatures` — bonus content (deleted
@@ -522,7 +526,7 @@ class JellyfinItemsApi {
   Future<List<JellyfinItem>> specialFeatures({required String itemId}) async {
     final userId = _http.userId;
     return _http.requestJson(
-      '/Items/$itemId/SpecialFeatures',
+      '/Items/${seg(itemId)}/SpecialFeatures',
       queryParameters: {'userId': ?userId},
       listOf(JellyfinItem.fromJson),
     );

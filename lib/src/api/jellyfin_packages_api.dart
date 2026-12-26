@@ -9,6 +9,7 @@ library;
 import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
+import 'jellyfin_url_helpers.dart';
 
 /// `/Packages` and `/Repositories` — install new plugins from a
 /// repository.
@@ -34,10 +35,10 @@ class JellyfinPackagesApi {
   Future<JellyfinPackageInfo> byName({
     required String name,
     String? assemblyGuid,
-  }) {
+  }) async {
     final qp = <String, Object?>{'assemblyGuid': ?assemblyGuid};
     return _http.requestJson(
-      '/Packages/${Uri.encodeComponent(name)}',
+      '/Packages/${seg(name)}',
       queryParameters: qp,
       objectOrEmptyOf(JellyfinPackageInfo.fromJson),
     );
@@ -56,7 +57,7 @@ class JellyfinPackagesApi {
       'repositoryUrl': ?repositoryUrl,
     };
     await _http.request<void>(
-      '/Packages/Installed/${Uri.encodeComponent(name)}',
+      '/Packages/Installed/${seg(name)}',
       method: 'POST',
       queryParameters: qp,
     );
@@ -66,7 +67,7 @@ class JellyfinPackagesApi {
   /// install.
   Future<void> cancelInstall({required String packageId}) async {
     await _http.request<void>(
-      '/Packages/Installing/$packageId',
+      '/Packages/Installing/${seg(packageId)}',
       method: 'DELETE',
     );
   }

@@ -10,6 +10,7 @@ library;
 import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
+import 'jellyfin_url_helpers.dart';
 
 /// `/Items/{itemId}/PlaybackInfo` and `/LiveStreams/Open|Close`.
 ///
@@ -45,7 +46,7 @@ class JellyfinMediaInfoApi {
     String? userId,
   }) async {
     return _http.requestJson(
-      '/Items/$itemId/PlaybackInfo',
+      '/Items/${seg(itemId)}/PlaybackInfo',
       objectOrEmptyOf(JellyfinPlaybackInfo.fromJson),
       queryParameters: {'userId': ?(userId ?? _http.userId)},
     );
@@ -94,7 +95,7 @@ class JellyfinMediaInfoApi {
       'LiveStreamId': ?liveStreamId,
     };
     return _http.requestJson(
-      '/Items/$itemId/PlaybackInfo',
+      '/Items/${seg(itemId)}/PlaybackInfo',
       objectOrEmptyOf(JellyfinPlaybackInfo.fromJson),
       method: 'POST',
       data: body,

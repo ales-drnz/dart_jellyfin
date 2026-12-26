@@ -119,6 +119,14 @@ class JellyfinImagesApi {
   /// `AARRGGBB`, with or without a leading `#` (e.g. `'000000'`). Anything
   /// else throws [ArgumentError]: the server would not fail it, but would
   /// silently drop the sizing too and send the full original.
+  ///
+  /// The URL carries no token, because the server answers images without
+  /// one (verified on 12.4): do not add it, or it ends up in image caches
+  /// and logs. A proxy with a login of its own is another matter.
+  ///
+  /// An empty [itemId] throws an [ArgumentError], as in every URL builder:
+  /// where an item may have no cover, build the URL only when
+  /// `JellyfinItem.artworkItemId` is not `null`.
   String url({
     required String itemId,
     String type = typePrimary,
@@ -158,7 +166,7 @@ class JellyfinImagesApi {
       qp['backgroundColor'] = _checkColour(backgroundColor);
     }
     final indexPart = imageIndex == null ? '' : '/$imageIndex';
-    return '$base/Items/$itemId/Images/$type$indexPart${_query(qp)}';
+    return '$base/Items/${seg(itemId)}/Images/${seg(type)}$indexPart${_query(qp)}';
   }
 
   /// `GET /Items/{itemId}/Images/{imageType}/{imageIndex}/{tag}/{format}/{maxWidth}/{maxHeight}/{percentPlayed}/{unplayedCount}`
@@ -202,7 +210,7 @@ class JellyfinImagesApi {
         ? '${percentPlayed.toInt()}'
         : '$percentPlayed';
     final path =
-        '/Items/$itemId/Images/$type/$imageIndex/'
+        '/Items/${seg(itemId)}/Images/${seg(type)}/$imageIndex/'
         '${Uri.encodeComponent(tag)}/$format/$maxWidth/$maxHeight/'
         '$played/$unplayedCount';
     return '$base$path${_query(qp)}';
@@ -491,11 +499,12 @@ class JellyfinImagesApi {
 
   /// `GET /Items/{itemId}/Images` — list every image the item has, each
   /// a [JellyfinImageInfo] (type, index, tag, path, width, height).
-  Future<List<JellyfinImageInfo>> listItemImages({required String itemId}) =>
-      _http.requestJson(
-        '/Items/$itemId/Images',
-        listOf(JellyfinImageInfo.fromJson),
-      );
+  Future<List<JellyfinImageInfo>> listItemImages({
+    required String itemId,
+  }) async => _http.requestJson(
+    '/Items/${seg(itemId)}/Images',
+    listOf(JellyfinImageInfo.fromJson),
+  );
 
   /// `POST /Items/{itemId}/Images/{imageType}[/{imageIndex}]` —
   /// upload a new image for the item. [body] is the raw image bytes,
@@ -509,8 +518,8 @@ class JellyfinImagesApi {
     String contentType = 'image/jpeg',
   }) async {
     final path = imageIndex == null
-        ? '/Items/$itemId/Images/$imageType'
-        : '/Items/$itemId/Images/$imageType/$imageIndex';
+        ? '/Items/${seg(itemId)}/Images/${seg(imageType)}'
+        : '/Items/${seg(itemId)}/Images/${seg(imageType)}/$imageIndex';
     await _http.request<void>(
       path,
       method: 'POST',
@@ -527,8 +536,8 @@ class JellyfinImagesApi {
     int? imageIndex,
   }) async {
     final path = imageIndex == null
-        ? '/Items/$itemId/Images/$imageType'
-        : '/Items/$itemId/Images/$imageType/$imageIndex';
+        ? '/Items/${seg(itemId)}/Images/${seg(imageType)}'
+        : '/Items/${seg(itemId)}/Images/${seg(imageType)}/$imageIndex';
     await _http.request<void>(path, method: 'DELETE');
   }
 
@@ -541,7 +550,7 @@ class JellyfinImagesApi {
     required int newIndex,
   }) async {
     await _http.request<void>(
-      '/Items/$itemId/Images/$imageType/$imageIndex/Index',
+      '/Items/${seg(itemId)}/Images/${seg(imageType)}/$imageIndex/Index',
       method: 'POST',
       queryParameters: {'newIndex': newIndex},
     );
@@ -619,7 +628,7 @@ class JellyfinImagesApi {
       format: format,
     );
     final indexPart = imageIndex == null ? '' : '/$imageIndex';
-    return '$base/$entityPath/${Uri.encodeComponent(name)}/Images/$type$indexPart${_query(qp)}';
+    return '$base/$entityPath/${seg(name)}/Images/${seg(type)}$indexPart${_query(qp)}';
   }
 
   String _query(Map<String, String> qp) => qp.isEmpty

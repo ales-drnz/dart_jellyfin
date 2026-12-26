@@ -8,6 +8,7 @@ library;
 import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
+import 'jellyfin_url_helpers.dart';
 
 /// `/System/Configuration` — server-wide configuration.
 ///
@@ -47,7 +48,7 @@ class JellyfinConfigurationApi {
   /// declares the answer as an untyped body.
   Future<Map<String, Object?>> getNamed({required String key}) async {
     final res = await _http.request<Map<String, Object?>>(
-      '/System/Configuration/${Uri.encodeComponent(key)}',
+      '/System/Configuration/${seg(key)}',
     );
     return res.data ?? const {};
   }
@@ -58,7 +59,7 @@ class JellyfinConfigurationApi {
     required Map<String, Object?> body,
   }) async {
     await _http.request<void>(
-      '/System/Configuration/${Uri.encodeComponent(key)}',
+      '/System/Configuration/${seg(key)}',
       method: 'POST',
       data: body,
     );

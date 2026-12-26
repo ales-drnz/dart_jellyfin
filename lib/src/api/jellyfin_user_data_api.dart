@@ -8,6 +8,7 @@ library;
 import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
+import 'jellyfin_url_helpers.dart';
 
 /// Favourites and played flags, plus the unified user-data record.
 ///
@@ -38,7 +39,7 @@ class JellyfinUserDataApi {
     String? userId,
   }) async {
     return _http.requestJson(
-      '/UserFavoriteItems/$itemId',
+      '/UserFavoriteItems/${seg(itemId)}',
       objectOrEmptyOf(JellyfinUserData.fromJson),
       method: 'POST',
       queryParameters: _userQuery(userId),
@@ -54,7 +55,7 @@ class JellyfinUserDataApi {
     String? userId,
   }) async {
     return _http.requestJson(
-      '/UserFavoriteItems/$itemId',
+      '/UserFavoriteItems/${seg(itemId)}',
       objectOrEmptyOf(JellyfinUserData.fromJson),
       method: 'DELETE',
       queryParameters: _userQuery(userId),
@@ -83,7 +84,7 @@ class JellyfinUserDataApi {
     String? userId,
   }) async {
     return _http.requestJson(
-      '/UserPlayedItems/$itemId',
+      '/UserPlayedItems/${seg(itemId)}',
       objectOrEmptyOf(JellyfinUserData.fromJson),
       method: 'POST',
       queryParameters: _userQuery(
@@ -104,7 +105,7 @@ class JellyfinUserDataApi {
     String? userId,
   }) async {
     return _http.requestJson(
-      '/UserPlayedItems/$itemId',
+      '/UserPlayedItems/${seg(itemId)}',
       objectOrEmptyOf(JellyfinUserData.fromJson),
       method: 'DELETE',
       queryParameters: _userQuery(userId),
@@ -118,7 +119,7 @@ class JellyfinUserDataApi {
   /// the token's own user when omitted.
   Future<JellyfinUserData> get({required String itemId, String? userId}) async {
     return _http.requestJson(
-      '/UserItems/$itemId/UserData',
+      '/UserItems/${seg(itemId)}/UserData',
       objectOrEmptyOf(JellyfinUserData.fromJson),
       queryParameters: _userQuery(userId),
     );
@@ -136,7 +137,7 @@ class JellyfinUserDataApi {
     String? userId,
   }) async {
     return _http.requestJson(
-      '/UserItems/$itemId/Rating',
+      '/UserItems/${seg(itemId)}/Rating',
       objectOrEmptyOf(JellyfinUserData.fromJson),
       method: 'POST',
       queryParameters: _userQuery(userId, extra: {'likes': likes}),
@@ -153,7 +154,7 @@ class JellyfinUserDataApi {
     String? userId,
   }) async {
     return _http.requestJson(
-      '/UserItems/$itemId/Rating',
+      '/UserItems/${seg(itemId)}/Rating',
       objectOrEmptyOf(JellyfinUserData.fromJson),
       method: 'DELETE',
       queryParameters: _userQuery(userId),
@@ -224,7 +225,7 @@ class JellyfinUserDataApi {
     // the `likes` given here.
     if (likes != null && rating == null) body.remove('Rating');
     return _http.requestJson(
-      '/UserItems/$itemId/UserData',
+      '/UserItems/${seg(itemId)}/UserData',
       objectOrEmptyOf(JellyfinUserData.fromJson),
       method: 'POST',
       data: body,

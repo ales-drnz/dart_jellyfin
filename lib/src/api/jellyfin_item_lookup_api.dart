@@ -8,6 +8,7 @@ library;
 import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
+import 'jellyfin_url_helpers.dart';
 
 /// `/Items/RemoteSearch/*` and `/Items/{id}/ExternalIdInfos` —
 /// metadata-provider lookup.
@@ -34,8 +35,8 @@ class JellyfinItemLookupApi {
   /// …), with the `ProviderIds` key each one fills.
   Future<List<JellyfinExternalIdInfo>> externalIdInfos({
     required String itemId,
-  }) => _http.requestJson(
-    '/Items/$itemId/ExternalIdInfos',
+  }) async => _http.requestJson(
+    '/Items/${seg(itemId)}/ExternalIdInfos',
     listOf(JellyfinExternalIdInfo.fromJson),
   );
 
@@ -53,7 +54,7 @@ class JellyfinItemLookupApi {
     bool replaceAllImages = true,
   }) async {
     await _http.request<void>(
-      '/Items/RemoteSearch/Apply/$itemId',
+      '/Items/RemoteSearch/Apply/${seg(itemId)}',
       method: 'POST',
       queryParameters: {'replaceAllImages': replaceAllImages},
       data: body,

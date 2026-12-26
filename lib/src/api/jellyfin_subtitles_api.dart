@@ -76,7 +76,7 @@ class JellyfinSubtitlesApi {
       if (vttTimestampMapMpegts != null)
         'vttTimestampMapMpegts': '$vttTimestampMapMpegts',
     };
-    return '$base/Videos/$itemId/$mediaSourceId/Subtitles/$index/Stream.$format?${encodeQuery(qp)}';
+    return '$base/Videos/${seg(itemId)}/${seg(mediaSourceId)}/Subtitles/$index/Stream.$format?${encodeQuery(qp)}';
   }
 
   /// Same as [streamUrl] but the server returns a sub-segment of the
@@ -103,7 +103,7 @@ class JellyfinSubtitlesApi {
       if (vttTimestampMapMpegts != null)
         'vttTimestampMapMpegts': '$vttTimestampMapMpegts',
     };
-    return '$base/Videos/$itemId/$mediaSourceId/Subtitles/$index/$startPositionTicks/Stream.$format?${encodeQuery(qp)}';
+    return '$base/Videos/${seg(itemId)}/${seg(mediaSourceId)}/Subtitles/$index/$startPositionTicks/Stream.$format?${encodeQuery(qp)}';
   }
 
   // ─── Upload / delete ──────────────────────────────────────────────
@@ -121,7 +121,7 @@ class JellyfinSubtitlesApi {
     bool isHearingImpaired = false,
   }) async {
     await _http.request<void>(
-      '/Videos/$itemId/Subtitles',
+      '/Videos/${seg(itemId)}/Subtitles',
       method: 'POST',
       data: {
         'Language': language,
@@ -137,7 +137,7 @@ class JellyfinSubtitlesApi {
   /// or sidecar subtitle stream from the item.
   Future<void> delete({required String itemId, required int index}) async {
     await _http.request<void>(
-      '/Videos/$itemId/Subtitles/$index',
+      '/Videos/${seg(itemId)}/Subtitles/$index',
       method: 'DELETE',
     );
   }
@@ -153,8 +153,8 @@ class JellyfinSubtitlesApi {
     required String itemId,
     required String language,
     bool isPerfectMatch = false,
-  }) => _http.requestJson(
-    '/Items/$itemId/RemoteSearch/Subtitles/${seg(language)}',
+  }) async => _http.requestJson(
+    '/Items/${seg(itemId)}/RemoteSearch/Subtitles/${seg(language)}',
     queryParameters: {'isPerfectMatch': isPerfectMatch},
     listOf(JellyfinRemoteSubtitle.fromJson),
   );
@@ -169,7 +169,7 @@ class JellyfinSubtitlesApi {
     required String subtitleId,
   }) async {
     await _http.request<void>(
-      '/Items/$itemId/RemoteSearch/Subtitles/$subtitleId',
+      '/Items/${seg(itemId)}/RemoteSearch/Subtitles/${seg(subtitleId)}',
       method: 'POST',
     );
   }
@@ -181,7 +181,7 @@ class JellyfinSubtitlesApi {
   /// The route answers the subtitle file (`text/*`), not JSON; it is
   /// decoded like [fetch].
   Future<String?> getRemote({required String id}) async {
-    return _http.requestTextOrNull('/Providers/Subtitles/Subtitles/$id');
+    return _http.requestTextOrNull('/Providers/Subtitles/Subtitles/${seg(id)}');
   }
 
   // ─── Fallback fonts (libass) ──────────────────────────────────────
@@ -220,7 +220,7 @@ class JellyfinSubtitlesApi {
       if (vttTimestampMapMpegts != null)
         'vttTimestampMapMpegts': '$vttTimestampMapMpegts',
     };
-    return '$base/Videos/$itemId/$mediaSourceId/Subtitles/$index/subtitles.m3u8?segmentLength=$segmentLength&${encodeQuery(qp)}';
+    return '$base/Videos/${seg(itemId)}/${seg(mediaSourceId)}/Subtitles/$index/subtitles.m3u8?segmentLength=$segmentLength&${encodeQuery(qp)}';
   }
 
   /// Fetch the subtitle body as text. Returns null on 404.
@@ -235,7 +235,7 @@ class JellyfinSubtitlesApi {
     String format = formatVtt,
   }) async {
     return _http.requestTextOrNull(
-      '/Videos/$itemId/$mediaSourceId/Subtitles/$index/Stream.$format',
+      '/Videos/${seg(itemId)}/${seg(mediaSourceId)}/Subtitles/$index/Stream.$format',
     );
   }
 
@@ -252,7 +252,7 @@ class JellyfinSubtitlesApi {
   }) async {
     final ticks = startPosition.inMilliseconds * 10000;
     return _http.requestTextOrNull(
-      '/Videos/$itemId/$mediaSourceId/Subtitles/$index/$ticks/Stream.$format',
+      '/Videos/${seg(itemId)}/${seg(mediaSourceId)}/Subtitles/$index/$ticks/Stream.$format',
     );
   }
 }

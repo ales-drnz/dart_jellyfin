@@ -8,6 +8,7 @@ library;
 import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
+import 'jellyfin_url_helpers.dart';
 
 /// `/DisplayPreferences/*` — per-client UI state, stored on the
 /// server so layout choices follow the user across devices.
@@ -32,7 +33,7 @@ class JellyfinDisplayPreferencesApi {
   }) async {
     final qp = <String, Object?>{'client': client, 'userId': ?_http.userId};
     return _http.requestJson(
-      '/DisplayPreferences/${Uri.encodeComponent(displayPreferencesId)}',
+      '/DisplayPreferences/${seg(displayPreferencesId)}',
       objectOrEmptyOf(JellyfinDisplayPreferences.fromJson),
       queryParameters: qp,
     );
@@ -46,7 +47,7 @@ class JellyfinDisplayPreferencesApi {
   }) async {
     final qp = <String, Object?>{'client': client, 'userId': ?_http.userId};
     await _http.request<void>(
-      '/DisplayPreferences/${Uri.encodeComponent(displayPreferencesId)}',
+      '/DisplayPreferences/${seg(displayPreferencesId)}',
       method: 'POST',
       queryParameters: qp,
       data: preferences.toJson(),

@@ -9,6 +9,7 @@ import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
 import '../jellyfin_vocabulary.dart';
+import 'jellyfin_url_helpers.dart';
 
 /// `/{ItemType}/{id}/InstantMix` — server-side radio.
 ///
@@ -55,8 +56,8 @@ class JellyfinInstantMixApi {
     bool enableImages = true,
     bool enableUserData = true,
     int? imageTypeLimit,
-  }) => _request(
-    '/Items/$itemId/InstantMix',
+  }) async => _request(
+    '/Items/${seg(itemId)}/InstantMix',
     limit: limit,
     fields: fields,
     enableImages: enableImages,
@@ -72,8 +73,8 @@ class JellyfinInstantMixApi {
     bool enableImages = true,
     bool enableUserData = true,
     int? imageTypeLimit,
-  }) => _request(
-    '/Songs/$songId/InstantMix',
+  }) async => _request(
+    '/Songs/${seg(songId)}/InstantMix',
     limit: limit,
     fields: fields,
     enableImages: enableImages,
@@ -89,8 +90,8 @@ class JellyfinInstantMixApi {
     bool enableImages = true,
     bool enableUserData = true,
     int? imageTypeLimit,
-  }) => _request(
-    '/Albums/$albumId/InstantMix',
+  }) async => _request(
+    '/Albums/${seg(albumId)}/InstantMix',
     limit: limit,
     fields: fields,
     enableImages: enableImages,
@@ -111,8 +112,8 @@ class JellyfinInstantMixApi {
     bool enableImages = true,
     bool enableUserData = true,
     int? imageTypeLimit,
-  }) => _request(
-    '/Artists/$artistId/InstantMix',
+  }) async => _request(
+    '/Artists/${seg(artistId)}/InstantMix',
     limit: limit,
     fields: fields,
     enableImages: enableImages,
@@ -128,8 +129,8 @@ class JellyfinInstantMixApi {
     bool enableImages = true,
     bool enableUserData = true,
     int? imageTypeLimit,
-  }) => _request(
-    '/Playlists/$playlistId/InstantMix',
+  }) async => _request(
+    '/Playlists/${seg(playlistId)}/InstantMix',
     limit: limit,
     fields: fields,
     enableImages: enableImages,

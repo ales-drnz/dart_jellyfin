@@ -9,6 +9,7 @@ import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
 import '../jellyfin_vocabulary.dart';
+import 'jellyfin_url_helpers.dart';
 
 /// `/MediaSegments/*` — skip-intro/recap/outro markers.
 ///
@@ -37,7 +38,7 @@ class JellyfinMediaSegmentsApi {
       qp['includeSegmentTypes'] = includeSegmentTypes;
     }
     return _http.requestJson(
-      '/MediaSegments/$itemId',
+      '/MediaSegments/${seg(itemId)}',
       queryParameters: qp,
       queryResultOf(JellyfinMediaSegment.fromJson),
     );

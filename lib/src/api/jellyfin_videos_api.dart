@@ -64,8 +64,8 @@ class JellyfinVideosApi {
     final base = _http.requireBaseUrl();
     final ext = container ?? '';
     final path = ext.isEmpty
-        ? '/Videos/$itemId/stream'
-        : '/Videos/$itemId/stream.$ext';
+        ? '/Videos/${seg(itemId)}/stream'
+        : '/Videos/${seg(itemId)}/stream.$ext';
     final qp = <String, String>{
       'ApiKey': _http.requireToken(),
       'DeviceId': _http.credentials.deviceId,
@@ -95,8 +95,8 @@ class JellyfinVideosApi {
   /// "Additional parts" — multi-file movies (CD1/CD2, parts/halves).
   Future<JellyfinQueryResult<JellyfinItem>> additionalParts({
     required String itemId,
-  }) => _http.requestJson(
-    '/Videos/$itemId/AdditionalParts',
+  }) async => _http.requestJson(
+    '/Videos/${seg(itemId)}/AdditionalParts',
     queryParameters: {'userId': ?_http.userId},
     queryResultOf(JellyfinItem.fromJson),
   );
@@ -107,7 +107,7 @@ class JellyfinVideosApi {
   /// Admin / library editor.
   Future<void> deleteAlternateSources({required String itemId}) async {
     await _http.request<void>(
-      '/Videos/$itemId/AlternateSources',
+      '/Videos/${seg(itemId)}/AlternateSources',
       method: 'DELETE',
     );
   }
@@ -120,7 +120,7 @@ class JellyfinVideosApi {
     required String mediaSourceId,
     required int index,
   }) {
-    return '${_http.requireBaseUrl()}/Videos/$videoId/$mediaSourceId'
+    return '${_http.requireBaseUrl()}/Videos/${seg(videoId)}/${seg(mediaSourceId)}'
         '/Attachments/$index${_http.apiKeyQuery}';
   }
 

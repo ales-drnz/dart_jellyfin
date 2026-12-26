@@ -5,6 +5,7 @@
 import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import 'jellyfin_query_helpers.dart';
+import 'jellyfin_url_helpers.dart';
 
 /// Internal helper shared by the `byName` lookups on Genres, MusicGenres,
 /// Studios, Artists, and Persons.
@@ -25,7 +26,7 @@ Future<JellyfinItem?> lookupItemByName(
   if (userId != null) qp['userId'] = userId;
   return nullOnNotFound(() async {
     final res = await http.request<Map<String, Object?>>(
-      '$basePath/${Uri.encodeComponent(name)}',
+      '$basePath/${seg(name)}',
       queryParameters: qp,
     );
     final data = res.data;

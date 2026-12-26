@@ -51,6 +51,15 @@ String encodeQuery(Map<String, String> qp) => qp.entries
     .map((e) => '${e.key}=${Uri.encodeQueryComponent(e.value)}')
     .join('&');
 
-/// A path segment that is not an id — a name, a language, a command —
-/// percent-encoded, so a space or a `/` in it cannot change the route.
-String seg(String value) => Uri.encodeComponent(value);
+/// [value] as one segment of a request path, percent-encoded: an id, a
+/// name, a language, a command. A space or a `/` in it cannot change the
+/// route.
+///
+/// Throws an [ArgumentError] for an empty value, `.` or `..`: those are
+/// not ids, and a path would be resolved around them.
+String seg(String value) {
+  if (value.isEmpty || value == '.' || value == '..') {
+    throw ArgumentError.value(value, 'id', 'not usable in a request path');
+  }
+  return Uri.encodeComponent(value);
+}

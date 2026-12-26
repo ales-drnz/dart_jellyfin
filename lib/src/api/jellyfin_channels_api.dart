@@ -9,6 +9,7 @@ import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
 import '../jellyfin_vocabulary.dart';
+import 'jellyfin_url_helpers.dart';
 
 /// `/Channels` — plugin-provided IPTV / online-source channels.
 ///
@@ -79,7 +80,7 @@ class JellyfinChannelsApi {
     if (fields.isNotEmpty) qp['fields'] = fields;
 
     return _http.requestJson(
-      '/Channels/$channelId/Items',
+      '/Channels/${seg(channelId)}/Items',
       queryParameters: qp,
       queryResultOf(JellyfinItem.fromJson),
     );
@@ -111,9 +112,9 @@ class JellyfinChannelsApi {
 
   /// `GET /Channels/{channelId}/Features` — feature flags for one
   /// channel (supports search, item sort, deletion, etc.).
-  Future<JellyfinChannelFeatures> features({required String channelId}) =>
+  Future<JellyfinChannelFeatures> features({required String channelId}) async =>
       _http.requestJson(
-        '/Channels/$channelId/Features',
+        '/Channels/${seg(channelId)}/Features',
         objectOrEmptyOf(JellyfinChannelFeatures.fromJson),
       );
 

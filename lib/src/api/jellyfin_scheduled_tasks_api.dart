@@ -9,6 +9,7 @@ import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
 import 'jellyfin_query_helpers.dart';
+import 'jellyfin_url_helpers.dart';
 
 /// `/ScheduledTasks` — server background tasks (library scan,
 /// thumbnail generation, cleanup, …).
@@ -38,9 +39,9 @@ class JellyfinScheduledTasksApi {
 
   /// `GET /ScheduledTasks/{taskId}` — one task's full status; `null`
   /// when there is no such task (a `404`).
-  Future<JellyfinScheduledTask?> byId({required String taskId}) =>
+  Future<JellyfinScheduledTask?> byId({required String taskId}) async =>
       _http.requestJsonOrNull(
-        '/ScheduledTasks/$taskId',
+        '/ScheduledTasks/${seg(taskId)}',
         objectOf(JellyfinScheduledTask.fromJson),
       );
 
@@ -51,7 +52,7 @@ class JellyfinScheduledTasksApi {
     required List<Map<String, Object?>> triggers,
   }) async {
     await _http.request<void>(
-      '/ScheduledTasks/$taskId/Triggers',
+      '/ScheduledTasks/${seg(taskId)}/Triggers',
       method: 'POST',
       data: triggers,
     );
@@ -60,7 +61,7 @@ class JellyfinScheduledTasksApi {
   /// `POST /ScheduledTasks/Running/{taskId}` — start the task now.
   Future<void> start({required String taskId}) async {
     await _http.request<void>(
-      '/ScheduledTasks/Running/$taskId',
+      '/ScheduledTasks/Running/${seg(taskId)}',
       method: 'POST',
     );
   }
@@ -69,7 +70,7 @@ class JellyfinScheduledTasksApi {
   /// running task.
   Future<void> stop({required String taskId}) async {
     await _http.request<void>(
-      '/ScheduledTasks/Running/$taskId',
+      '/ScheduledTasks/Running/${seg(taskId)}',
       method: 'DELETE',
     );
   }

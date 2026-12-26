@@ -30,7 +30,7 @@ class JellyfinPluginsApi {
   /// `DELETE /Plugins/{pluginId}` — uninstall every version of a
   /// plugin.
   Future<void> uninstall({required String pluginId}) async {
-    await _http.request<void>('/Plugins/$pluginId', method: 'DELETE');
+    await _http.request<void>('/Plugins/${seg(pluginId)}', method: 'DELETE');
   }
 
   /// `DELETE /Plugins/{pluginId}/{version}` — uninstall a specific
@@ -40,7 +40,7 @@ class JellyfinPluginsApi {
     required String version,
   }) async {
     await _http.request<void>(
-      '/Plugins/$pluginId/${seg(version)}',
+      '/Plugins/${seg(pluginId)}/${seg(version)}',
       method: 'DELETE',
     );
   }
@@ -51,7 +51,7 @@ class JellyfinPluginsApi {
     required String version,
   }) async {
     await _http.request<void>(
-      '/Plugins/$pluginId/$version/Enable',
+      '/Plugins/${seg(pluginId)}/${seg(version)}/Enable',
       method: 'POST',
     );
   }
@@ -62,7 +62,7 @@ class JellyfinPluginsApi {
     required String version,
   }) async {
     await _http.request<void>(
-      '/Plugins/$pluginId/$version/Disable',
+      '/Plugins/${seg(pluginId)}/${seg(version)}/Disable',
       method: 'POST',
     );
   }
@@ -70,7 +70,7 @@ class JellyfinPluginsApi {
   /// `GET /Plugins/{pluginId}/{version}/Image` — URL to the plugin
   /// thumbnail (signed with the session token).
   String imageUrl({required String pluginId, required String version}) {
-    return '${_http.requireBaseUrl()}/Plugins/$pluginId/${seg(version)}'
+    return '${_http.requireBaseUrl()}/Plugins/${seg(pluginId)}/${seg(version)}'
         '/Image${_http.apiKeyQuery}';
   }
 
@@ -81,7 +81,7 @@ class JellyfinPluginsApi {
   /// document types it only as the empty `BasePluginConfiguration`.
   Future<Map<String, Object?>> configuration({required String pluginId}) async {
     final res = await _http.request<Map<String, Object?>>(
-      '/Plugins/$pluginId/Configuration',
+      '/Plugins/${seg(pluginId)}/Configuration',
     );
     return res.data ?? const {};
   }
@@ -93,16 +93,16 @@ class JellyfinPluginsApi {
     required Map<String, Object?> configuration,
   }) async {
     await _http.request<void>(
-      '/Plugins/$pluginId/Configuration',
+      '/Plugins/${seg(pluginId)}/Configuration',
       method: 'POST',
       data: configuration,
     );
   }
 
   /// `POST /Plugins/{pluginId}/Manifest` — get the plugin's manifest.
-  Future<JellyfinPluginManifest> manifest({required String pluginId}) =>
+  Future<JellyfinPluginManifest> manifest({required String pluginId}) async =>
       _http.requestJson(
-        '/Plugins/$pluginId/Manifest',
+        '/Plugins/${seg(pluginId)}/Manifest',
         method: 'POST',
         objectOrEmptyOf(JellyfinPluginManifest.fromJson),
       );

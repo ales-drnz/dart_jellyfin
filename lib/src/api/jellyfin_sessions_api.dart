@@ -140,7 +140,7 @@ class JellyfinSessionsApi {
     if (startIndex != null) qp['startIndex'] = startIndex;
     if (mediaSourceId != null) qp['mediaSourceId'] = mediaSourceId;
     await _http.request<void>(
-      '/Sessions/$sessionId/Playing',
+      '/Sessions/${seg(sessionId)}/Playing',
       method: 'POST',
       queryParameters: qp,
     );
@@ -163,7 +163,7 @@ class JellyfinSessionsApi {
       qp['controllingUserId'] = controllingUserId;
     }
     await _http.request<void>(
-      '/Sessions/$sessionId/Playing/${seg(command)}',
+      '/Sessions/${seg(sessionId)}/Playing/${seg(command)}',
       method: 'POST',
       queryParameters: qp,
     );
@@ -176,7 +176,7 @@ class JellyfinSessionsApi {
     required String command,
   }) async {
     await _http.request<void>(
-      '/Sessions/$sessionId/System/${seg(command)}',
+      '/Sessions/${seg(sessionId)}/System/${seg(command)}',
       method: 'POST',
     );
   }
@@ -189,7 +189,7 @@ class JellyfinSessionsApi {
     required String command,
   }) async {
     await _http.request<void>(
-      '/Sessions/$sessionId/Command/${seg(command)}',
+      '/Sessions/${seg(sessionId)}/Command/${seg(command)}',
       method: 'POST',
     );
   }
@@ -203,7 +203,7 @@ class JellyfinSessionsApi {
     Map<String, Object?> arguments = const {},
   }) async {
     await _http.request<void>(
-      '/Sessions/$sessionId/Command',
+      '/Sessions/${seg(sessionId)}/Command',
       method: 'POST',
       data: {'Name': name, 'Arguments': arguments},
     );
@@ -222,7 +222,7 @@ class JellyfinSessionsApi {
     int? timeoutMs,
   }) async {
     await _http.request<void>(
-      '/Sessions/$sessionId/Message',
+      '/Sessions/${seg(sessionId)}/Message',
       method: 'POST',
       data: {'Text': text, 'Header': ?header, 'TimeoutMs': ?timeoutMs},
     );
@@ -237,7 +237,7 @@ class JellyfinSessionsApi {
     required String itemName,
   }) async {
     await _http.request<void>(
-      '/Sessions/$sessionId/Viewing',
+      '/Sessions/${seg(sessionId)}/Viewing',
       method: 'POST',
       queryParameters: {
         'itemId': itemId,
@@ -256,7 +256,7 @@ class JellyfinSessionsApi {
     required String userId,
   }) async {
     await _http.request<void>(
-      '/Sessions/$sessionId/User/$userId',
+      '/Sessions/${seg(sessionId)}/User/${seg(userId)}',
       method: 'POST',
     );
   }
@@ -268,7 +268,7 @@ class JellyfinSessionsApi {
     required String userId,
   }) async {
     await _http.request<void>(
-      '/Sessions/$sessionId/User/$userId',
+      '/Sessions/${seg(sessionId)}/User/${seg(userId)}',
       method: 'DELETE',
     );
   }

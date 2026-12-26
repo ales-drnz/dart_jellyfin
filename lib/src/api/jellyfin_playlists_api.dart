@@ -16,6 +16,7 @@ import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
 import '../jellyfin_vocabulary.dart';
 import 'jellyfin_query_helpers.dart';
+import 'jellyfin_url_helpers.dart';
 
 /// `/Playlists/*`.
 ///
@@ -140,7 +141,7 @@ class JellyfinPlaylistsApi {
       'limit': ?limit,
     };
     return _http.requestJson(
-      '/Playlists/$playlistId/Items',
+      '/Playlists/${seg(playlistId)}/Items',
       queryParameters: qp,
       queryResultOf(JellyfinItem.fromJson),
     );
@@ -154,7 +155,7 @@ class JellyfinPlaylistsApi {
     if (itemIds.isEmpty) return;
     final userId = _http.userId;
     await _http.request<void>(
-      '/Playlists/$playlistId/Items',
+      '/Playlists/${seg(playlistId)}/Items',
       method: 'POST',
       queryParameters: {'ids': itemIds, 'userId': ?userId},
     );
@@ -172,7 +173,7 @@ class JellyfinPlaylistsApi {
   }) async {
     if (entryIds.isEmpty) return;
     await _http.request<void>(
-      '/Playlists/$playlistId/Items',
+      '/Playlists/${seg(playlistId)}/Items',
       method: 'DELETE',
       queryParameters: {'entryIds': entryIds},
     );
@@ -188,7 +189,7 @@ class JellyfinPlaylistsApi {
   /// later library scan may bring back.
   Future<void> delete({required String playlistId}) async {
     await _settle(playlistId);
-    await _http.request<void>('/Items/$playlistId', method: 'DELETE');
+    await _http.request<void>('/Items/${seg(playlistId)}', method: 'DELETE');
     _writes.at.remove(playlistId);
   }
 
@@ -215,7 +216,7 @@ class JellyfinPlaylistsApi {
     await _settle(playlistId);
     // /Playlists/{id} POST with a new name updates the playlist.
     await _http.request<void>(
-      '/Playlists/$playlistId',
+      '/Playlists/${seg(playlistId)}',
       method: 'POST',
       data: {'Name': name},
     );
@@ -230,8 +231,11 @@ class JellyfinPlaylistsApi {
   /// `ItemIds`) and carries none of these fields: that one is [info].
   ///
   /// `null` when no item has that id (a `404`).
-  Future<JellyfinItem?> byId({required String playlistId}) => _http
-      .requestJsonOrNull('/Items/$playlistId', objectOf(JellyfinItem.fromJson));
+  Future<JellyfinItem?> byId({required String playlistId}) async =>
+      _http.requestJsonOrNull(
+        '/Items/${seg(playlistId)}',
+        objectOf(JellyfinItem.fromJson),
+      );
 
   /// `GET /Playlists/{playlistId}` — whether the playlist is public, the
   /// users it is shared with and the ids of its entries. `null` when
@@ -240,9 +244,9 @@ class JellyfinPlaylistsApi {
   /// The only read of the flag [update] writes with `isPublic`: the item
   /// [byId] answers does not carry it. On 12.4 it answered for a playlist
   /// where [users] answered a `403`.
-  Future<JellyfinPlaylistInfo?> info({required String playlistId}) =>
+  Future<JellyfinPlaylistInfo?> info({required String playlistId}) async =>
       _http.requestJsonOrNull(
-        '/Playlists/$playlistId',
+        '/Playlists/${seg(playlistId)}',
         objectOf(JellyfinPlaylistInfo.fromJson),
       );
 
@@ -267,7 +271,7 @@ class JellyfinPlaylistsApi {
     };
     await _settle(playlistId);
     await _http.request<void>(
-      '/Playlists/$playlistId',
+      '/Playlists/${seg(playlistId)}',
       method: 'POST',
       data: body,
     );
@@ -287,7 +291,7 @@ class JellyfinPlaylistsApi {
     required int newIndex,
   }) async {
     await _http.request<void>(
-      '/Playlists/$playlistId/Items/$playlistItemId/Move/$newIndex',
+      '/Playlists/${seg(playlistId)}/Items/${seg(playlistItemId)}/Move/$newIndex',
       method: 'POST',
     );
     _wroteEntries(playlistId);
@@ -299,8 +303,8 @@ class JellyfinPlaylistsApi {
   /// needed.
   Future<List<JellyfinPlaylistUserPermission>> users({
     required String playlistId,
-  }) => _http.requestJson(
-    '/Playlists/$playlistId/Users',
+  }) async => _http.requestJson(
+    '/Playlists/${seg(playlistId)}/Users',
     listOf(JellyfinPlaylistUserPermission.fromJson),
   );
 
@@ -309,8 +313,8 @@ class JellyfinPlaylistsApi {
   Future<JellyfinPlaylistUserPermission?> userAccess({
     required String playlistId,
     required String userId,
-  }) => _http.requestJson(
-    '/Playlists/$playlistId/Users/$userId',
+  }) async => _http.requestJson(
+    '/Playlists/${seg(playlistId)}/Users/${seg(userId)}',
     objectOf(JellyfinPlaylistUserPermission.fromJson),
   );
 
@@ -323,7 +327,7 @@ class JellyfinPlaylistsApi {
     required bool canEdit,
   }) async {
     await _http.request<void>(
-      '/Playlists/$playlistId/Users/$userId',
+      '/Playlists/${seg(playlistId)}/Users/${seg(userId)}',
       method: 'POST',
       data: {'CanEdit': canEdit},
     );
@@ -336,7 +340,7 @@ class JellyfinPlaylistsApi {
     required String userId,
   }) async {
     await _http.request<void>(
-      '/Playlists/$playlistId/Users/$userId',
+      '/Playlists/${seg(playlistId)}/Users/${seg(userId)}',
       method: 'DELETE',
     );
   }

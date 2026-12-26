@@ -9,6 +9,7 @@ import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
 import 'jellyfin_query_helpers.dart';
+import 'jellyfin_url_helpers.dart';
 
 /// `/SyncPlay/*` — synchronised playback across multiple clients.
 ///
@@ -240,9 +241,9 @@ class JellyfinSyncPlayApi {
 
   /// `GET /SyncPlay/{id}` — fetch a single SyncPlay group by id; `null`
   /// when there is no such group (a `404`).
-  Future<JellyfinSyncPlayGroup?> group({required String id}) =>
+  Future<JellyfinSyncPlayGroup?> group({required String id}) async =>
       _http.requestJsonOrNull(
-        '/SyncPlay/$id',
+        '/SyncPlay/${seg(id)}',
         objectOf(JellyfinSyncPlayGroup.fromJson),
       );
 

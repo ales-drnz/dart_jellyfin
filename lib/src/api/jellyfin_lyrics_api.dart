@@ -12,6 +12,7 @@ import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
 import 'jellyfin_query_helpers.dart';
+import 'jellyfin_url_helpers.dart';
 
 /// `/Audio/.../Lyrics` and `/Providers/Lyrics/{id}` — lyric upload,
 /// removal, and remote (provider) search/download.
@@ -42,7 +43,7 @@ class JellyfinLyricsApi {
     required Uint8List body,
   }) async {
     final res = await _http.request<Map<String, Object?>>(
-      '/Audio/$itemId/Lyrics',
+      '/Audio/${seg(itemId)}/Lyrics',
       method: 'POST',
       queryParameters: {'fileName': fileName},
       data: body,
@@ -56,18 +57,19 @@ class JellyfinLyricsApi {
   /// `DELETE /Audio/{itemId}/Lyrics` — remove the lyrics currently
   /// attached to the track.
   Future<void> delete({required String itemId}) async {
-    await _http.request<void>('/Audio/$itemId/Lyrics', method: 'DELETE');
+    await _http.request<void>('/Audio/${seg(itemId)}/Lyrics', method: 'DELETE');
   }
 
   /// `GET /Audio/{itemId}/RemoteSearch/Lyrics` — search the
   /// configured lyric provider plugins for matches against this
   /// track. Each result map carries an `Id` to feed into
   /// [downloadRemote].
-  Future<List<JellyfinRemoteLyric>> searchRemote({required String itemId}) =>
-      _http.requestJson(
-        '/Audio/$itemId/RemoteSearch/Lyrics',
-        listOf(JellyfinRemoteLyric.fromJson),
-      );
+  Future<List<JellyfinRemoteLyric>> searchRemote({
+    required String itemId,
+  }) async => _http.requestJson(
+    '/Audio/${seg(itemId)}/RemoteSearch/Lyrics',
+    listOf(JellyfinRemoteLyric.fromJson),
+  );
 
   /// `POST /Audio/{itemId}/RemoteSearch/Lyrics/{lyricId}` — download
   /// a remote lyric result (id from [searchRemote]) and attach it to
@@ -77,7 +79,7 @@ class JellyfinLyricsApi {
     required String lyricId,
   }) async {
     final res = await _http.request<Map<String, Object?>>(
-      '/Audio/$itemId/RemoteSearch/Lyrics/$lyricId',
+      '/Audio/${seg(itemId)}/RemoteSearch/Lyrics/${seg(lyricId)}',
       method: 'POST',
     );
     final data = res.data;
@@ -88,9 +90,9 @@ class JellyfinLyricsApi {
   /// `GET /Providers/Lyrics/{lyricId}` — preview a remote lyric
   /// result without attaching it. Same id as [downloadRemote]. `null`
   /// when the providers have no such lyric (a `404`).
-  Future<JellyfinLyrics?> previewRemote({required String lyricId}) =>
+  Future<JellyfinLyrics?> previewRemote({required String lyricId}) async =>
       _http.requestJsonOrNull(
-        '/Providers/Lyrics/$lyricId',
+        '/Providers/Lyrics/${seg(lyricId)}',
         objectOf(JellyfinLyrics.fromJson),
       );
 }

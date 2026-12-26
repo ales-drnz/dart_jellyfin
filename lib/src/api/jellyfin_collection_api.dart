@@ -8,6 +8,7 @@ library;
 import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
+import 'jellyfin_url_helpers.dart';
 
 /// `/Collections` — manage Jellyfin's "Collection" item type.
 ///
@@ -56,7 +57,7 @@ class JellyfinCollectionApi {
     required List<String> ids,
   }) async {
     await _http.request<void>(
-      '/Collections/$collectionId/Items',
+      '/Collections/${seg(collectionId)}/Items',
       method: 'POST',
       queryParameters: {'ids': ids},
     );
@@ -69,7 +70,7 @@ class JellyfinCollectionApi {
     required List<String> ids,
   }) async {
     await _http.request<void>(
-      '/Collections/$collectionId/Items',
+      '/Collections/${seg(collectionId)}/Items',
       method: 'DELETE',
       queryParameters: {'ids': ids},
     );

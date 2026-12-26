@@ -69,9 +69,9 @@ class JellyfinLiveTvApi {
   /// absent from the returned item.
   ///
   /// `null` when there is no such channel (a `404`).
-  Future<JellyfinItem?> channel({required String channelId}) {
+  Future<JellyfinItem?> channel({required String channelId}) async {
     return _http.requestJsonOrNull(
-      '/LiveTv/Channels/$channelId',
+      '/LiveTv/Channels/${seg(channelId)}',
       objectOf(JellyfinItem.fromJson),
       queryParameters: {'userId': ?_http.userId},
     );
@@ -188,9 +188,9 @@ class JellyfinLiveTvApi {
 
   /// `GET /LiveTv/Recordings/{recordingId}`; `null` when there is no
   /// such recording (a `404`).
-  Future<JellyfinItem?> recording({required String recordingId}) =>
+  Future<JellyfinItem?> recording({required String recordingId}) async =>
       _http.requestJsonOrNull(
-        '/LiveTv/Recordings/$recordingId',
+        '/LiveTv/Recordings/${seg(recordingId)}',
         objectOf(JellyfinItem.fromJson),
         queryParameters: {'userId': ?_http.userId},
       );
@@ -198,7 +198,7 @@ class JellyfinLiveTvApi {
   /// `DELETE /LiveTv/Recordings/{recordingId}` — delete a recording.
   Future<void> deleteRecording({required String recordingId}) async {
     await _http.request<void>(
-      '/LiveTv/Recordings/$recordingId',
+      '/LiveTv/Recordings/${seg(recordingId)}',
       method: 'DELETE',
     );
   }
@@ -232,7 +232,10 @@ class JellyfinLiveTvApi {
 
   /// `DELETE /LiveTv/Timers/{id}` — cancel a timer.
   Future<void> deleteTimer({required String timerId}) async {
-    await _http.request<void>('/LiveTv/Timers/$timerId', method: 'DELETE');
+    await _http.request<void>(
+      '/LiveTv/Timers/${seg(timerId)}',
+      method: 'DELETE',
+    );
   }
 
   // ─── Series timers (recurring) ─────────────────────────────────────
@@ -266,7 +269,7 @@ class JellyfinLiveTvApi {
   /// `DELETE /LiveTv/SeriesTimers/{id}`.
   Future<void> deleteSeriesTimer({required String timerId}) async {
     await _http.request<void>(
-      '/LiveTv/SeriesTimers/$timerId',
+      '/LiveTv/SeriesTimers/${seg(timerId)}',
       method: 'DELETE',
     );
   }
@@ -342,7 +345,10 @@ class JellyfinLiveTvApi {
 
   /// `POST /LiveTv/Tuners/{tunerId}/Reset` — reset a tuner.
   Future<void> resetTuner({required String tunerId}) async {
-    await _http.request<void>('/LiveTv/Tuners/$tunerId/Reset', method: 'POST');
+    await _http.request<void>(
+      '/LiveTv/Tuners/${seg(tunerId)}/Reset',
+      method: 'POST',
+    );
   }
 
   /// `GET /LiveTv/Tuners/Discover` — discover tuners on the LAN.
@@ -432,7 +438,7 @@ class JellyfinLiveTvApi {
   /// `GET /LiveTv/LiveRecordings/{recordingId}/stream` — URL for an
   /// in-progress live recording stream.
   String liveRecordingStreamUrl({required String recordingId}) {
-    return '${_http.requireBaseUrl()}/LiveTv/LiveRecordings/$recordingId'
+    return '${_http.requireBaseUrl()}/LiveTv/LiveRecordings/${seg(recordingId)}'
         '/stream${_http.apiKeyQuery}';
   }
 
@@ -442,7 +448,7 @@ class JellyfinLiveTvApi {
     required String streamId,
     required String container,
   }) {
-    return '${_http.requireBaseUrl()}/LiveTv/LiveStreamFiles/$streamId'
+    return '${_http.requireBaseUrl()}/LiveTv/LiveStreamFiles/${seg(streamId)}'
         '/stream.${seg(container)}${_http.apiKeyQuery}';
   }
 
@@ -463,9 +469,9 @@ class JellyfinLiveTvApi {
 
   /// `GET /LiveTv/Programs/{programId}` — fetch a single program
   /// (EPG entry) by id; `null` when there is no such program (a `404`).
-  Future<JellyfinItem?> program({required String programId}) =>
+  Future<JellyfinItem?> program({required String programId}) async =>
       _http.requestJsonOrNull(
-        '/LiveTv/Programs/$programId',
+        '/LiveTv/Programs/${seg(programId)}',
         objectOf(JellyfinItem.fromJson),
       );
 

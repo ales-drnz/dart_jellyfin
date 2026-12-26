@@ -9,6 +9,7 @@ import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
 import '../jellyfin_vocabulary.dart';
+import 'jellyfin_url_helpers.dart';
 
 /// `/UserViews` and library-level helpers.
 ///
@@ -52,8 +53,8 @@ class JellyfinLibraryApi {
     int? limit,
     List<JellyfinItemField> fields = const [],
     String? userId,
-  }) => _similar(
-    '/Items/$itemId/Similar',
+  }) async => _similar(
+    '/Items/${seg(itemId)}/Similar',
     excludeArtistIds: excludeArtistIds,
     limit: limit,
     fields: fields,
@@ -65,42 +66,50 @@ class JellyfinLibraryApi {
     required String itemId,
     int? limit,
     List<JellyfinItemField> fields = const [],
-  }) => _similar('/Albums/$itemId/Similar', limit: limit, fields: fields);
+  }) async =>
+      _similar('/Albums/${seg(itemId)}/Similar', limit: limit, fields: fields);
 
   /// `GET /Artists/{itemId}/Similar` — related artists.
   Future<JellyfinQueryResult<JellyfinItem>> similarArtists({
     required String itemId,
     int? limit,
     List<JellyfinItemField> fields = const [],
-  }) => _similar('/Artists/$itemId/Similar', limit: limit, fields: fields);
+  }) async =>
+      _similar('/Artists/${seg(itemId)}/Similar', limit: limit, fields: fields);
 
   /// `GET /Movies/{itemId}/Similar` — related movies.
   Future<JellyfinQueryResult<JellyfinItem>> similarMovies({
     required String itemId,
     int? limit,
     List<JellyfinItemField> fields = const [],
-  }) => _similar('/Movies/$itemId/Similar', limit: limit, fields: fields);
+  }) async =>
+      _similar('/Movies/${seg(itemId)}/Similar', limit: limit, fields: fields);
 
   /// `GET /Shows/{itemId}/Similar` — related TV series.
   Future<JellyfinQueryResult<JellyfinItem>> similarShows({
     required String itemId,
     int? limit,
     List<JellyfinItemField> fields = const [],
-  }) => _similar('/Shows/$itemId/Similar', limit: limit, fields: fields);
+  }) async =>
+      _similar('/Shows/${seg(itemId)}/Similar', limit: limit, fields: fields);
 
   /// `GET /Trailers/{itemId}/Similar` — related trailers.
   Future<JellyfinQueryResult<JellyfinItem>> similarTrailers({
     required String itemId,
     int? limit,
     List<JellyfinItemField> fields = const [],
-  }) => _similar('/Trailers/$itemId/Similar', limit: limit, fields: fields);
+  }) async => _similar(
+    '/Trailers/${seg(itemId)}/Similar',
+    limit: limit,
+    fields: fields,
+  );
 
   /// `GET /Items/{itemId}/Ancestors` — every parent above this item,
   /// from grandparent up to the root library.
   Future<List<JellyfinItem>> ancestors({required String itemId}) async {
     final qp = <String, Object?>{'userId': ?_http.userId};
     return _http.requestJson(
-      '/Items/$itemId/Ancestors',
+      '/Items/${seg(itemId)}/Ancestors',
       queryParameters: qp,
       listOf(JellyfinItem.fromJson),
     );
@@ -126,7 +135,7 @@ class JellyfinLibraryApi {
       if (fields.isNotEmpty) 'fields': fields,
     };
     return _http.requestJson(
-      '/Items/$itemId/Collections',
+      '/Items/${seg(itemId)}/Collections',
       queryParameters: qp,
       queryResultOf(JellyfinItem.fromJson),
     );
@@ -137,13 +146,13 @@ class JellyfinLibraryApi {
   Future<JellyfinThemeMedia> themeMedia({
     required String itemId,
     bool inheritFromParent = false,
-  }) {
+  }) async {
     final qp = <String, Object?>{
       'inheritFromParent': inheritFromParent,
       'userId': ?_http.userId,
     };
     return _http.requestJson(
-      '/Items/$itemId/ThemeMedia',
+      '/Items/${seg(itemId)}/ThemeMedia',
       queryParameters: qp,
       objectOrEmptyOf(JellyfinThemeMedia.fromJson),
     );
@@ -153,13 +162,15 @@ class JellyfinLibraryApi {
   Future<JellyfinQueryResult<JellyfinItem>> themeSongs({
     required String itemId,
     bool inheritFromParent = false,
-  }) => _themeBucket('/Items/$itemId/ThemeSongs', inheritFromParent);
+  }) async =>
+      _themeBucket('/Items/${seg(itemId)}/ThemeSongs', inheritFromParent);
 
   /// `GET /Items/{itemId}/ThemeVideos` — theme videos only.
   Future<JellyfinQueryResult<JellyfinItem>> themeVideos({
     required String itemId,
     bool inheritFromParent = false,
-  }) => _themeBucket('/Items/$itemId/ThemeVideos', inheritFromParent);
+  }) async =>
+      _themeBucket('/Items/${seg(itemId)}/ThemeVideos', inheritFromParent);
 
   // ---------------------------------------------------------------------------
   // Library-level reads / writes
@@ -263,7 +274,7 @@ class JellyfinLibraryApi {
   /// `DELETE /Items/{itemId}` — remove an item (and any files on
   /// disk if the user's policy allows). Admin or owner.
   Future<void> deleteItem({required String itemId}) async {
-    await _http.request<void>('/Items/$itemId', method: 'DELETE');
+    await _http.request<void>('/Items/${seg(itemId)}', method: 'DELETE');
   }
 
   /// `DELETE /Items?ids=...` — bulk delete.

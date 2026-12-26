@@ -80,7 +80,7 @@ class JellyfinAudioApi {
     }
     if (startTimeTicks != null) qp['StartTimeTicks'] = '$startTimeTicks';
     if (playSessionId != null) qp['PlaySessionId'] = playSessionId;
-    return '$base/Audio/$itemId/universal?${encodeQuery(qp)}';
+    return '$base/Audio/${seg(itemId)}/universal?${encodeQuery(qp)}';
   }
 
   /// Direct (non-transcoded) audio stream URL — `/Audio/{id}/stream`.
@@ -100,8 +100,8 @@ class JellyfinAudioApi {
     final base = _http.requireBaseUrl();
     final ext = container ?? '';
     final path = ext.isEmpty
-        ? '/Audio/$itemId/stream'
-        : '/Audio/$itemId/stream.$ext';
+        ? '/Audio/${seg(itemId)}/stream'
+        : '/Audio/${seg(itemId)}/stream.$ext';
     final qp = <String, String>{
       'ApiKey': _http.requireToken(),
       'DeviceId': _http.credentials.deviceId,
@@ -150,7 +150,7 @@ class JellyfinAudioApi {
       'MediaSourceId': ?mediaSourceId,
     };
     return (
-      '$base/Audio/$itemId/stream.$container?${encodeQuery(qp)}',
+      '$base/Audio/${seg(itemId)}/stream.$container?${encodeQuery(qp)}',
       container,
     );
   }
@@ -166,7 +166,7 @@ class JellyfinAudioApi {
   /// Other errors (a malformed id is a 400) are thrown.
   Future<JellyfinLyrics?> lyrics({required String itemId}) async {
     return _http.requestJsonOrNull(
-      '/Audio/$itemId/Lyrics',
+      '/Audio/${seg(itemId)}/Lyrics',
       objectOf(JellyfinLyrics.fromJson),
     );
   }
