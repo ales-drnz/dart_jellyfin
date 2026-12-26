@@ -490,12 +490,8 @@ final class JellyfinItem {
       episodeCount: asInt(json['EpisodeCount']),
       trailerCount: asInt(json['TrailerCount']),
       programCount: asInt(json['ProgramCount']),
-      people: _filled(json['People'])
-          ? asObjectList(json['People'], JellyfinItemPerson.fromJson)
-          : const [],
-      trickplay: _filled(json['Trickplay'])
-          ? _trickplay(json['Trickplay'])
-          : const {},
+      people: asObjectList(json['People'], JellyfinItemPerson.fromJson),
+      trickplay: _trickplay(json['Trickplay']),
       hasLyrics: json['HasLyrics'] == true,
       genres: asStringList(json['Genres']),
       tags: asStringList(json['Tags']),
