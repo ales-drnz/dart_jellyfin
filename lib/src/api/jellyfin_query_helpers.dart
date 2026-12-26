@@ -5,6 +5,8 @@
 /// What the sub-APIs share when they ask and read. Not exported.
 library;
 
+import 'dart:math' show min;
+
 import '../jellyfin_connection.dart';
 import '../jellyfin_exception.dart';
 import '../jellyfin_vocabulary.dart';
@@ -19,6 +21,18 @@ Future<T?> nullOnNotFound<T>(Future<T?> Function() call) async {
   } on JellyfinException catch (e) {
     if (e.isNotFound) return null;
     rethrow;
+  }
+}
+
+/// How many ids a call puts in one URL. Jellyfin answers `414` to an
+/// address over 8 KB, which 194 to 219 ids reach on 12.4 depending on the
+/// route, and a proxy in front of it may allow less.
+const int idsPerRequest = 100;
+
+/// [ids] in groups of [idsPerRequest], in order; none for an empty list.
+Iterable<List<T>> idGroups<T>(List<T> ids) sync* {
+  for (var i = 0; i < ids.length; i += idsPerRequest) {
+    yield ids.sublist(i, min(i + idsPerRequest, ids.length));
   }
 }
 

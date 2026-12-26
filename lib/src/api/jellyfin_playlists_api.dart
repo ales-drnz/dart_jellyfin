@@ -147,19 +147,26 @@ class JellyfinPlaylistsApi {
     );
   }
 
-  /// Append items to a playlist.
+  /// Append items to a playlist, in the order of [itemIds].
+  ///
+  /// The ids travel in the URL, so they go in groups of 100, one request
+  /// after the other. When a group fails, the server's error is thrown and
+  /// the groups before it are already in the playlist: read [items] before
+  /// you try again. A new playlist takes any number of ids in one request
+  /// with [create].
   Future<void> addItems({
     required String playlistId,
     required List<String> itemIds,
   }) async {
-    if (itemIds.isEmpty) return;
     final userId = _http.userId;
-    await _http.request<void>(
-      '/Playlists/${seg(playlistId)}/Items',
-      method: 'POST',
-      queryParameters: {'ids': itemIds, 'userId': ?userId},
-    );
-    _wroteEntries(playlistId);
+    for (final group in idGroups(itemIds)) {
+      await _http.request<void>(
+        '/Playlists/${seg(playlistId)}/Items',
+        method: 'POST',
+        queryParameters: {'ids': group, 'userId': ?userId},
+      );
+      _wroteEntries(playlistId);
+    }
   }
 
   /// Remove entries by their [JellyfinItem.playlistItemId].
@@ -167,17 +174,21 @@ class JellyfinPlaylistsApi {
   /// On Jellyfin 12.2 an entry id is the item id, so this removes *every*
   /// copy of a track listed more than once (verified) — the server cannot
   /// remove a single copy.
+  ///
+  /// Sent in groups of 100, like [addItems]: when one fails, the groups
+  /// before it are already removed.
   Future<void> removeItems({
     required String playlistId,
     required List<JellyfinPlaylistEntryId> entryIds,
   }) async {
-    if (entryIds.isEmpty) return;
-    await _http.request<void>(
-      '/Playlists/${seg(playlistId)}/Items',
-      method: 'DELETE',
-      queryParameters: {'entryIds': entryIds},
-    );
-    _wroteEntries(playlistId);
+    for (final group in idGroups(entryIds)) {
+      await _http.request<void>(
+        '/Playlists/${seg(playlistId)}/Items',
+        method: 'DELETE',
+        queryParameters: {'entryIds': group},
+      );
+      _wroteEntries(playlistId);
+    }
   }
 
   /// Delete the playlist itself — Jellyfin treats playlists as items, so

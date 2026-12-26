@@ -9,6 +9,7 @@ import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
 import '../jellyfin_vocabulary.dart';
+import 'jellyfin_query_helpers.dart';
 import 'jellyfin_url_helpers.dart';
 
 /// `/UserViews` and library-level helpers.
@@ -278,12 +279,18 @@ class JellyfinLibraryApi {
   }
 
   /// `DELETE /Items?ids=...` — bulk delete.
+  ///
+  /// Sent in groups of 100, because the ids travel in the URL. When a group
+  /// fails, the server's error is thrown and the items of the groups before
+  /// it are already deleted.
   Future<void> deleteItems({required List<String> ids}) async {
-    await _http.request<void>(
-      '/Items',
-      method: 'DELETE',
-      queryParameters: {'ids': ids},
-    );
+    for (final group in idGroups(ids)) {
+      await _http.request<void>(
+        '/Items',
+        method: 'DELETE',
+        queryParameters: {'ids': group},
+      );
+    }
   }
 
   // ---------------------------------------------------------------------------

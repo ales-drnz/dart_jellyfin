@@ -121,6 +121,10 @@ class JellyfinSessionsApi {
   /// to start playing a list of items. The `playCommand` controls
   /// whether the target queues, replaces, or inserts. See
   /// [JellyfinPlayCommand] for the accepted values.
+  ///
+  /// [itemIds] travel in the URL, which holds about 200 of them: more gives
+  /// a `414`. Send the first ones here and add the rest with
+  /// [JellyfinPlayCommand.playLast].
   Future<void> play({
     required String sessionId,
     required List<String> itemIds,

@@ -2,13 +2,16 @@
 // All rights reserved.
 // Use of this source code is governed by BSD 3-Clause license that can be found in the LICENSE file.
 
-/// Ids on the wire: one path segment each, never an empty one.
+/// Ids on the wire: one path segment each, never an empty one, and long
+/// lists of them split over several requests.
 library;
 
 import 'package:dart_jellyfin/dart_jellyfin.dart';
 import 'package:test/test.dart';
 
 import '_helpers/capturing_client.dart';
+
+List<String> _ids(int n) => [for (var i = 0; i < n; i++) 'id$i'];
 
 void main() {
   late CapturingAdapter adapter;
@@ -96,6 +99,86 @@ void main() {
     test('an id the server gave goes as it is', () async {
       await jf.items.byId(itemId: '43bcfb95f26c4f8d84f87b2ac5b8ab72');
       expect(adapter.path, '/Items/43bcfb95f26c4f8d84f87b2ac5b8ab72');
+    });
+  });
+
+  group('a long list of ids', () {
+    final calls =
+        <String, (String, Future<void> Function(JellyfinClient, List<String>))>{
+          'playlists.addItems': (
+            'ids',
+            (c, ids) => c.playlists.addItems(playlistId: 'p', itemIds: ids),
+          ),
+          'playlists.removeItems': (
+            'entryIds',
+            (c, ids) => c.playlists.removeItems(
+              playlistId: 'p',
+              entryIds: [for (final id in ids) JellyfinPlaylistEntryId(id)],
+            ),
+          ),
+          'collection.addItems': (
+            'ids',
+            (c, ids) => c.collection.addItems(collectionId: 'c', ids: ids),
+          ),
+          'collection.removeItems': (
+            'ids',
+            (c, ids) => c.collection.removeItems(collectionId: 'c', ids: ids),
+          ),
+          'library.deleteItems': (
+            'ids',
+            (c, ids) => c.library.deleteItems(ids: ids),
+          ),
+        };
+    for (final MapEntry(key: name, value: (key, call)) in calls.entries) {
+      test('$name goes in groups of 100, in order', () async {
+        await call(jf, _ids(250));
+        final sent = [
+          for (final r in adapter.requests) r.uri.queryParametersAll[key]!,
+        ];
+        expect(sent.map((g) => g.length), [100, 100, 50]);
+        expect(sent.expand((g) => g), _ids(250));
+        final method = adapter.requests.first.method;
+        expect(adapter.requests.map((r) => r.method).toSet(), {method});
+      });
+
+      test('$name stops at the first failure with its error', () async {
+        adapter.respond = (r) => adapter.requests.length == 2
+            ? CannedResponse.json({'title': 'No'}, status: 403)
+            : null;
+        await expectLater(
+          call(jf, _ids(250)),
+          throwsA(
+            isA<JellyfinException>().having((e) => e.statusCode, 'status', 403),
+          ),
+        );
+        expect(adapter.requests, hasLength(2));
+      });
+
+      test('$name sends nothing for an empty list', () async {
+        await call(jf, const []);
+        expect(adapter.requests, isEmpty);
+      });
+    }
+
+    test('every group of playlists.addItems names the user', () async {
+      await jf.playlists.addItems(playlistId: 'p', itemIds: _ids(101));
+      expect(
+        [for (final r in adapter.requests) r.uri.queryParameters['userId']],
+        ['user-1', 'user-1'],
+      );
+    });
+
+    test('a rename waits after groups that went in before a failure', () async {
+      adapter.respond = (r) => adapter.requests.length == 2
+          ? CannedResponse.json({'title': 'No'}, status: 403)
+          : null;
+      await expectLater(
+        jf.playlists.addItems(playlistId: 'p', itemIds: _ids(150)),
+        throwsA(isA<JellyfinException>()),
+      );
+      final clock = Stopwatch()..start();
+      await jf.playlists.rename(playlistId: 'p', name: 'n');
+      expect(clock.elapsedMilliseconds, greaterThan(500));
     });
   });
 }

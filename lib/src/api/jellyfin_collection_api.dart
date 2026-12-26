@@ -8,6 +8,7 @@ library;
 import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
+import 'jellyfin_query_helpers.dart';
 import 'jellyfin_url_helpers.dart';
 
 /// `/Collections` — manage Jellyfin's "Collection" item type.
@@ -29,6 +30,9 @@ class JellyfinCollectionApi {
   /// Answers the new collection's id in
   /// [JellyfinCollectionCreationResult.id]. An answer without an id
   /// throws a `parse` error.
+  ///
+  /// [ids] travel in the URL: for more than about 200, create the
+  /// collection first and give them to [addItems].
   Future<JellyfinCollectionCreationResult> create({
     String? name,
     List<String> ids = const [],
@@ -52,27 +56,38 @@ class JellyfinCollectionApi {
 
   /// `POST /Collections/{collectionId}/Items?ids={ids}` — splice
   /// items into the collection.
+  ///
+  /// Sent in groups of 100, because the ids travel in the URL. When a group
+  /// fails, the server's error is thrown and the groups before it are
+  /// already in the collection.
   Future<void> addItems({
     required String collectionId,
     required List<String> ids,
   }) async {
-    await _http.request<void>(
-      '/Collections/${seg(collectionId)}/Items',
-      method: 'POST',
-      queryParameters: {'ids': ids},
-    );
+    for (final group in idGroups(ids)) {
+      await _http.request<void>(
+        '/Collections/${seg(collectionId)}/Items',
+        method: 'POST',
+        queryParameters: {'ids': group},
+      );
+    }
   }
 
   /// `DELETE /Collections/{collectionId}/Items?ids={ids}` — remove
   /// items from the collection (they keep existing as library items).
+  ///
+  /// Sent in groups of 100, like [addItems]: when one fails, the groups
+  /// before it are already removed.
   Future<void> removeItems({
     required String collectionId,
     required List<String> ids,
   }) async {
-    await _http.request<void>(
-      '/Collections/${seg(collectionId)}/Items',
-      method: 'DELETE',
-      queryParameters: {'ids': ids},
-    );
+    for (final group in idGroups(ids)) {
+      await _http.request<void>(
+        '/Collections/${seg(collectionId)}/Items',
+        method: 'DELETE',
+        queryParameters: {'ids': group},
+      );
+    }
   }
 }
