@@ -24,22 +24,39 @@ class JellyfinPlaybackApi {
   ///
   /// [method] is how the client plays the item (default
   /// [JellyfinPlayMethod.directPlay]).
+  ///
+  /// [position] is where playback starts: give it when you resume, so other
+  /// clients do not show 0:00 until the first [progress]. It and the rest
+  /// of the player's state mean the same as in [progress], and are left out
+  /// when `null`.
   Future<void> start({
     required String itemId,
     String? playSessionId,
     String? mediaSourceId,
     JellyfinPlayMethod? method,
     bool canSeek = true,
+    Duration? position,
+    bool? isPaused,
+    int? volumeLevel,
+    bool? isMuted,
+    JellyfinPlaybackOrder? order,
+    JellyfinRepeatMode? repeat,
   }) async {
     await _http.request<void>(
       '/Sessions/Playing',
       method: 'POST',
       data: {
         'ItemId': itemId,
+        if (position != null) 'PositionTicks': _ticks(position),
+        'IsPaused': ?isPaused,
+        'IsMuted': ?isMuted,
+        'VolumeLevel': ?volumeLevel,
         'PlaySessionId': ?playSessionId,
         'MediaSourceId': ?mediaSourceId,
         'PlayMethod': (method ?? JellyfinPlayMethod.directPlay).wire,
         'CanSeek': canSeek,
+        if (order != null) 'PlaybackOrder': order.wire,
+        if (repeat != null) 'RepeatMode': repeat.wire,
       },
     );
   }
