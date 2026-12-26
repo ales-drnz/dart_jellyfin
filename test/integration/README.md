@@ -6,9 +6,10 @@ seeded with a small royalty-free media library.
 
 The lightweight watchdog at
 [`../spec_drift_watchdog_test.dart`](../spec_drift_watchdog_test.dart)
-does not require Docker: on every `dart test` it checks the pinned
-OpenAPI document against the typed wrappers, and with `-P network` it
-fails when the upstream document has changed. The Docker-backed
+does not require Docker: the local coverage check runs on every
+`dart test`, and the upstream comparison, tagged `network`, runs with
+`dart test -P network test/spec_drift_watchdog_test.dart` (and weekly in
+CI). The Docker-backed
 integration suite below is tagged `integration` and skipped by a plain
 `dart test`; the `integration` preset runs it, one file at a time.
 
@@ -86,5 +87,5 @@ These tests need Docker, several minutes per cold start, and a local
 network port, so they do not run on every push. The `integration` job
 of `.github/workflows/ci.yml` runs them every week, and on demand
 (Actions → CI → Run workflow, with "integration" ticked). The spec
-drift watchdog and the contract test are the lightweight counterparts
+coverage check and the contract test are the lightweight counterparts
 and run on every `dart test`.
