@@ -32,13 +32,14 @@ Future<void> followRedirect() async {
   const path = '/System/Info/Public';
   final answer = await jellyfin.get<Object?>(path);
   final landed = '${answer.finalUri}';
-  if (landed.endsWith(path)) {
+  final sameHost = answer.finalUri.host == answer.uri.host;
+  if (sameHost && landed.endsWith(path)) {
     jellyfin.connect(landed.substring(0, landed.length - path.length));
   }
 }
 ```
 
-Without a redirect this connects to the same address again, which costs nothing. If the new address has another host name, ask the user before you connect to it.
+Without a redirect this connects to the same address again, which does no harm. If the new address has another host name, the function leaves the client where it is. Ask the user before you connect there, because the next call sends the token to it.
 
 ### What needs a user
 
