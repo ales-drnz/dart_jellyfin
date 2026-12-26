@@ -8,7 +8,6 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:meta/meta.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../jellyfin_connection.dart';
@@ -17,6 +16,18 @@ import '../jellyfin_events.dart';
 import '../jellyfin_exception.dart';
 import '../notifications/ws_connect_io.dart'
     if (dart.library.js_interop) '../notifications/ws_connect_web.dart';
+
+/// Opens the notifications WebSocket at [uri] in the app's own way; see
+/// the `webSocketConnector` of [JellyfinClient.new].
+///
+/// [uri] is a `ws` or `wss` URL and carries the token in its query: do
+/// not log it. [connectTimeout] is how long the handshake may take. The
+/// client stops waiting after it in any case; pass it on so that the
+/// attempt itself stops too.
+///
+/// {@category Events and downloads}
+typedef JellyfinWebSocketConnector =
+    WebSocketChannel Function(Uri uri, Duration connectTimeout);
 
 /// `/socket` — server-push notifications stream.
 ///
@@ -57,37 +68,50 @@ import '../notifications/ws_connect_io.dart'
 ///
 /// {@category Events and downloads}
 class JellyfinNotificationsApi {
+  static final _handshakeStatus = RegExp(r'HTTP status code: (\d{3})\b');
+
   final JellyfinConnection _http;
-  final WebSocketChannel Function(Uri uri, Duration connectTimeout) _open;
+  final JellyfinWebSocketConnector _open;
 
   /// The open socket, or `null`.
   _Socket? _socket;
 
-  /// Whether a [connect] is waiting for its handshake.
-  bool _connecting = false;
+  /// The handshake in flight; completed by [close] to abort it.
+  Completer<void>? _connecting;
+  int? _closeCode;
+  String? _closeReason;
 
   /// Wraps a [JellyfinConnection]; obtain through [JellyfinClient].
   ///
-  /// [connector] opens the socket; tests pass one that answers a fake
-  /// channel.
-  JellyfinNotificationsApi(
-    this._http, {
-    @visibleForTesting WebSocketChannel Function(Uri uri)? connector,
-  }) : _open = connector == null
-           ? ((uri, timeout) =>
-                 connectNotificationsSocket(uri, connectTimeout: timeout))
-           : ((uri, _) => connector(uri));
+  /// [connector] opens the socket in place of the default.
+  JellyfinNotificationsApi(this._http, {JellyfinWebSocketConnector? connector})
+    : _open =
+          connector ??
+          ((uri, timeout) =>
+              connectNotificationsSocket(uri, connectTimeout: timeout));
 
   /// True while a socket is open.
   bool get isConnected => _socket != null;
+
+  /// The close code the server sent when the last socket ended on its own
+  /// (`1005` when its close frame carried none). `null` while connected,
+  /// after [close], and when the connection dropped without a close
+  /// frame.
+  int? get closeCode => _closeCode;
+
+  /// The close reason that came with [closeCode], if any.
+  String? get closeReason => _closeReason;
 
   /// Open the `/socket` WebSocket and start emitting
   /// [JellyfinNotification]s. Throws [JellyfinException] of type
   /// [JellyfinErrorType.state] when no base URL or token has been
   /// configured or a socket is already open or opening,
-  /// [JellyfinErrorType.connection] if the socket cannot be opened, and
+  /// [JellyfinErrorType.connection] if the socket cannot be opened,
+  /// [JellyfinErrorType.auth] if the server refused the token,
   /// [JellyfinErrorType.timeout] when the handshake takes longer than
-  /// [connectTimeout].
+  /// [connectTimeout], and [JellyfinErrorType.cancelled] if [close] is
+  /// called meanwhile. A browser does not tell a refusal from another
+  /// failure: there it is a [JellyfinErrorType.connection] error too.
   ///
   /// Awaits the socket handshake before returning, so the returned stream
   /// is live and [isConnected] is only `true` (and the keep-alive timer
@@ -106,8 +130,8 @@ class JellyfinNotificationsApi {
   /// [idleTimeout] must be longer than [keepAliveInterval]; `null` turns
   /// the check off.
   ///
-  /// The stream ends when the socket does, whoever closed it: there is no
-  /// automatic reconnection. Call [connect] again from the stream's
+  /// The stream ends when the socket does, whoever closed it; why is in
+  /// [closeCode]. There is no automatic reconnection. Call [connect] again from the stream's
   /// `onDone` to reopen it; the Events topic has a loop that does.
   Future<Stream<JellyfinNotification>> connect({
     Duration keepAliveInterval = const Duration(seconds: 30),
@@ -121,7 +145,7 @@ class JellyfinNotificationsApi {
         'must be longer than keepAliveInterval ($keepAliveInterval)',
       );
     }
-    if (_socket != null || _connecting) {
+    if (_socket != null || _connecting != null) {
       throw const JellyfinException(
         'Already connected. Call close() before re-connecting.',
         type: JellyfinErrorType.state,
@@ -140,27 +164,28 @@ class JellyfinNotificationsApi {
       '&deviceId=${Uri.encodeQueryComponent(_http.credentials.deviceId)}',
     );
 
-    _connecting = true;
-    WebSocketChannel? channel;
+    final abort = _connecting = Completer<void>();
+    WebSocketChannel? opening;
     try {
-      channel = _open(Uri.parse(wsUrl), connectTimeout);
-      await channel.ready.timeout(connectTimeout);
+      opening = _open(Uri.parse(wsUrl), connectTimeout);
+      await Future.any([opening.ready.timeout(connectTimeout), abort.future]);
     } catch (e, st) {
+      if (identical(_connecting, abort)) _connecting = null;
       // A channel that never opened still holds a socket attempt.
-      unawaited(channel?.sink.close().catchError((Object _) {}));
-      throw JellyfinException(
-        e is TimeoutException
-            ? 'WebSocket handshake timed out'
-            : 'WebSocket connection failed: $e',
-        type: e is TimeoutException
-            ? JellyfinErrorType.timeout
-            : JellyfinErrorType.connection,
-        cause: e,
-        stackTrace: st,
-      );
-    } finally {
-      _connecting = false;
+      opening?.sink.close().ignore();
+      throw _openError(e, st, connectTimeout);
     }
+    final channel = opening;
+    if (abort.isCompleted) {
+      channel.sink.close().ignore();
+      throw const JellyfinException(
+        'WebSocket closed while connecting.',
+        type: JellyfinErrorType.cancelled,
+      );
+    }
+    _connecting = null;
+    _closeCode = null;
+    _closeReason = null;
 
     final socket = _Socket(channel);
     _socket = socket;
@@ -174,7 +199,7 @@ class JellyfinNotificationsApi {
         socket.controller.addError(
           JellyfinException(
             'Nothing arrived on the WebSocket for '
-            '${idleTimeout.inSeconds} s: the server is gone',
+            '${_words(idleTimeout)}: the server is gone',
             type: JellyfinErrorType.timeout,
           ),
         );
@@ -200,12 +225,18 @@ class JellyfinNotificationsApi {
           stackTrace,
         );
       },
-      onDone: () => unawaited(_release(socket, closeChannel: false)),
+      onDone: () {
+        if (identical(_socket, socket)) {
+          _closeCode = channel.closeCode;
+          _closeReason = channel.closeReason;
+        }
+        unawaited(_release(socket, closeChannel: false));
+      },
       cancelOnError: false,
     );
     socket.keepAlive = Timer.periodic(keepAliveInterval, (_) {
       try {
-        channel!.sink.add(jsonEncode({'MessageType': 'KeepAlive'}));
+        channel.sink.add(jsonEncode({'MessageType': 'KeepAlive'}));
       } catch (_) {
         // socket already closed; the onDone handler will clean up.
       }
@@ -268,9 +299,13 @@ class JellyfinNotificationsApi {
     send(messageType: 'ActivityLogEntryStop');
   }
 
-  /// Disconnect the socket and release resources. Does nothing when no
-  /// socket is open.
+  /// Disconnect the socket and release resources, also while it is still
+  /// connecting, which makes the pending [connect] throw
+  /// [JellyfinErrorType.cancelled]. Does nothing when no socket is open.
   Future<void> close() async {
+    final connecting = _connecting;
+    _connecting = null;
+    if (connecting != null && !connecting.isCompleted) connecting.complete();
     final socket = _socket;
     if (socket != null) await _release(socket);
   }
@@ -287,6 +322,40 @@ class JellyfinNotificationsApi {
         // Already closed, or closing failed: there is nothing left to free.
       }
     }
+  }
+
+  /// [d] for a message: whole seconds as such, anything else in
+  /// milliseconds.
+  static String _words(Duration d) => d.inMilliseconds % 1000 == 0
+      ? '${d.inSeconds} s'
+      : '${d.inMilliseconds} ms';
+
+  JellyfinException _openError(Object error, StackTrace st, Duration timeout) {
+    final cause = error is WebSocketChannelException
+        ? error.inner ?? error
+        : error;
+    if (cause is TimeoutException) {
+      return JellyfinException(
+        'WebSocket handshake timed out after ${_words(timeout)}.',
+        type: JellyfinErrorType.timeout,
+        cause: cause,
+        stackTrace: st,
+      );
+    }
+    // `dart:io` names the status of a refused upgrade in the message; a
+    // browser tells a page nothing.
+    final status = int.tryParse(
+      _handshakeStatus.firstMatch('$cause')?.group(1) ?? '',
+    );
+    return JellyfinException(
+      'WebSocket connection failed: $cause',
+      type: status == 401 || status == 403
+          ? JellyfinErrorType.auth
+          : JellyfinErrorType.connection,
+      statusCode: status,
+      cause: cause,
+      stackTrace: st,
+    );
   }
 
   JellyfinNotification? _decode(String message) {

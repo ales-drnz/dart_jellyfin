@@ -26,6 +26,12 @@ class FakeWebSocketChannel implements WebSocketChannel {
   /// until [finishClose]: the test orders the two itself.
   bool holdClose = false;
 
+  @override
+  int? closeCode;
+
+  @override
+  String? closeReason;
+
   FakeWebSocketChannel(this.uri);
 
   /// Ends the handshake.

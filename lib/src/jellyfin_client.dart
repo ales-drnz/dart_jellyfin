@@ -117,6 +117,9 @@ class JellyfinClient {
   /// The client this one is a [withCancelToken] view of, or `null`.
   final JellyfinClient? _parent;
 
+  /// Opens the [notifications] socket; `null` for the default.
+  final JellyfinWebSocketConnector? _webSocketConnector;
+
   /// `/System` operations — info, ping, restart, shutdown.
   late final JellyfinSystemApi system = JellyfinSystemApi(_http);
 
@@ -290,7 +293,8 @@ class JellyfinClient {
 
   /// `/Notifications` operations — server notification feed.
   late final JellyfinNotificationsApi notifications =
-      _parent?.notifications ?? JellyfinNotificationsApi(_http);
+      _parent?.notifications ??
+      JellyfinNotificationsApi(_http, connector: _webSocketConnector);
 
   /// Creates a client bound to [credentials] and (optionally) a server URL.
   ///
@@ -298,7 +302,8 @@ class JellyfinClient {
   /// `CupertinoClient` (`package:cupertino_http`) or a `CronetClient`
   /// (`package:cronet_http`) for HTTP/2 and the system proxy, or a
   /// `MockClient` in tests. An injected client is yours to close; the one
-  /// created when you pass none is closed by [close].
+  /// created when you pass none is closed by [close]. The notifications
+  /// WebSocket does not go through it: see [webSocketConnector].
   ///
   /// [connectTimeout] bounds the handshake (on the default client) and,
   /// together with [receiveTimeout], the wait for the response headers.
@@ -319,6 +324,19 @@ class JellyfinClient {
   ///
   /// [retryPolicy] resends idempotent requests after transient failures;
   /// it is off ([JellyfinRetryPolicy.none]) unless you pass one.
+  ///
+  /// [webSocketConnector] opens the WebSocket of [notifications]. Pass one
+  /// when the default cannot reach the server: a certificate of your own,
+  /// a client certificate, a proxy. With `package:web_socket_channel`, on
+  /// `dart:io`:
+  ///
+  /// ```dart
+  /// webSocketConnector: (uri, connectTimeout) => IOWebSocketChannel.connect(
+  ///   uri,
+  ///   customClient: HttpClient(context: mySecurityContext),
+  ///   connectTimeout: connectTimeout,
+  /// ),
+  /// ```
   JellyfinClient({
     required JellyfinCredentials credentials,
     String? baseUrl,
@@ -329,6 +347,7 @@ class JellyfinClient {
     Duration receiveTimeout = const Duration(seconds: 30),
     int jsonIsolateThreshold = JellyfinConnection.defaultJsonIsolateThreshold,
     JellyfinRetryPolicy retryPolicy = JellyfinRetryPolicy.none,
+    JellyfinWebSocketConnector? webSocketConnector,
   }) : _http = JellyfinConnection(
          credentials: credentials,
          baseUrl: baseUrl,
@@ -340,10 +359,12 @@ class JellyfinClient {
          jsonIsolateThreshold: jsonIsolateThreshold,
          retryPolicy: retryPolicy,
        ),
+       _webSocketConnector = webSocketConnector,
        _parent = null;
 
   JellyfinClient._scoped(JellyfinClient parent, JellyfinCancelToken token)
     : _http = JellyfinConnection.scoped(parent._http, token),
+      _webSocketConnector = null,
       _parent = parent;
 
   /// A view of this client whose every request is cancelled by
@@ -414,7 +435,7 @@ class JellyfinClient {
   }
 
   /// Closes the HTTP client this client created and the [notifications]
-  /// socket, if one is open. Requests made afterwards — through this
+  /// socket, if one is open or still connecting. Requests made afterwards — through this
   /// client or any [withCancelToken] view — fail with
   /// [JellyfinErrorType.state]. Does nothing to an injected `httpClient`.
   void close() {

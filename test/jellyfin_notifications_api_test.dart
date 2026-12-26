@@ -42,7 +42,7 @@ void main() {
     )..token = 'tok';
     api = JellyfinNotificationsApi(
       connection,
-      connector: (uri) {
+      connector: (uri, _) {
         final channel = FakeWebSocketChannel(uri);
         if (autoOpen) channel.open();
         channels.add(channel);
