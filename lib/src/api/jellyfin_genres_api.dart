@@ -106,7 +106,9 @@ class JellyfinGenresApi {
   /// `404` and for the empty item it answers when it neither finds nor
   /// creates one (12.4, for a name with a hyphen). To check without
   /// writing, use [musicGenre], or [list] with `searchTerm` and compare
-  /// the names.
+  /// the names. A [name] with a slash is looked up that way here too,
+  /// since 12.4 cannot take one in the path, so it never makes an entry: `null` for a
+  /// music genre with a slash that [list] misses, which [musicGenre] finds.
   ///
   /// Answers the `Genre` item, never the `MusicGenre` one: the route
   /// takes no `parentId`. Its id filters `items.list(genreIds:)`, but an

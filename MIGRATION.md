@@ -1,3 +1,7 @@
+# Migrating to 0.5.2
+
+Your code keeps building, unless a test has a class that implements one of the sub-APIs. Add the new members there: `byIds()` to `items`, and `closeCode` and `closeReason` to `notifications`. Three methods have new parameters: `playback.start()`, `userData.update()` and `images.userImageUrl()`. The analyzer lists them.
+
 # Migrating to 0.5.0
 
 You need to change your code if it reads `raw`, or if it still calls a method that 0.4 marked as deprecated. The analyzer points out both.

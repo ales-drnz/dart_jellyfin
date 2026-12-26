@@ -11,6 +11,7 @@ import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
 import '../jellyfin_vocabulary.dart';
+import 'jellyfin_lookup_helpers.dart';
 import 'jellyfin_persons_api.dart';
 import 'jellyfin_query_helpers.dart';
 
@@ -300,7 +301,8 @@ class JellyfinArtistsApi {
   /// `GET /Persons` for artists and album artists with [name] as the
   /// search term and keeps the entry whose name equals [name], ignoring
   /// case: the search also matches parts of names. Then it reads that
-  /// person through `GET /Persons/{name}`.
+  /// person through `GET /Persons/{name}`, or by its id when the name has a
+  /// slash, which that route cannot take.
   Future<JellyfinItem?> byName({required String name}) async {
     final page = await _persons.list(
       personTypes: const ['Artist', 'AlbumArtist'],
@@ -311,7 +313,9 @@ class JellyfinArtistsApi {
     final wanted = name.toLowerCase();
     for (final person in page.items) {
       if (person.name.toLowerCase() == wanted) {
-        return _persons.byName(name: person.name);
+        return person.name.contains('/')
+            ? lookupItemById(person.id, _http)
+            : _persons.byName(name: person.name);
       }
     }
     return null;

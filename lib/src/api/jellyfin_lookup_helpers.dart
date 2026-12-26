@@ -4,6 +4,7 @@
 
 import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
+import '../jellyfin_parsing.dart';
 import 'jellyfin_query_helpers.dart';
 import 'jellyfin_url_helpers.dart';
 
@@ -23,6 +24,7 @@ Future<JellyfinItem?> lookupItemByName(
   JellyfinConnection http,
 ) async {
   if (name.isEmpty) return null;
+  if (name.contains('/')) return _lookupBySearch(basePath, name, http);
   final qp = <String, Object?>{};
   final userId = http.userId;
   if (userId != null) qp['userId'] = userId;
@@ -36,6 +38,34 @@ Future<JellyfinItem?> lookupItemByName(
     return existing(JellyfinItem.fromJson(data));
   });
 }
+
+/// The entry of [basePath] named [name], ignoring case, for a name with a
+/// slash: 12.4 does not decode the `%2F` in `{name}`. It answers `404`
+/// for a person, and makes a genre with `%2F` in its name.
+Future<JellyfinItem?> _lookupBySearch(
+  String basePath,
+  String name,
+  JellyfinConnection http,
+) async {
+  final page = await http.requestJson<JellyfinQueryResult<JellyfinItem>>(
+    basePath,
+    queryParameters: {'userId': ?http.userId, 'searchTerm': name},
+    queryResultOf(JellyfinItem.fromJson),
+  );
+  final wanted = name.toLowerCase();
+  for (final item in page.items) {
+    if (item.name.toLowerCase() == wanted) return lookupItemById(item.id, http);
+  }
+  return null;
+}
+
+/// `GET /Items/{id}`, or `null` on a `404`.
+Future<JellyfinItem?> lookupItemById(String id, JellyfinConnection http) =>
+    http.requestJsonOrNull(
+      '/Items/${seg(id)}',
+      queryParameters: {'userId': ?http.userId},
+      objectOf(JellyfinItem.fromJson),
+    );
 
 /// [item], or `null` when its id is missing or all zeros: how Jellyfin
 /// answers `200` for a genre it does not know.

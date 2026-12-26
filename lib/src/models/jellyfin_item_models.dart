@@ -841,7 +841,8 @@ final class JellyfinMediaSource {
   final int? defaultAudioStreamIndex;
 
   /// [JellyfinMediaStream.index] of the subtitles the server would show
-  /// (`DefaultSubtitleStreamIndex`); `null` for none.
+  /// (`DefaultSubtitleStreamIndex`); `null` for none, also where the
+  /// server says `-1`: a user who turned the subtitles off.
   final int? defaultSubtitleStreamIndex;
 
   /// Whether the source must be opened before it plays
@@ -907,8 +908,10 @@ final class JellyfinMediaSource {
         openToken: asString(json['OpenToken']),
         liveStreamId: asString(json['LiveStreamId']),
         name: asString(json['Name']),
-        defaultAudioStreamIndex: asInt(json['DefaultAudioStreamIndex']),
-        defaultSubtitleStreamIndex: asInt(json['DefaultSubtitleStreamIndex']),
+        defaultAudioStreamIndex: _streamIndex(json['DefaultAudioStreamIndex']),
+        defaultSubtitleStreamIndex: _streamIndex(
+          json['DefaultSubtitleStreamIndex'],
+        ),
         raw: kept(json),
       );
 }
@@ -1217,3 +1220,9 @@ Map<String, String> _flattenBlurHashes(Object? v) {
   });
   return out;
 }
+
+/// The index of a stream; `null` for the `-1` that stands for none.
+int? _streamIndex(Object? v) => switch (asInt(v)) {
+  final int index when index >= 0 => index,
+  _ => null,
+};

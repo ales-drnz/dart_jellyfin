@@ -13,6 +13,7 @@ import 'package:meta/meta.dart';
 
 import '../jellyfin_client_session.dart';
 import '../jellyfin_connection.dart';
+import '../jellyfin_exception.dart';
 import '../jellyfin_json.dart' show kept;
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
@@ -206,7 +207,9 @@ class JellyfinPlaylistsApi {
   /// change, which writes its `playlist.xml` back to disk, an orphan a
   /// later library scan may bring back.
   Future<void> delete({required String playlistId}) async {
+    final check = sameSession(_http, groups: false);
     await _settle(playlistId);
+    check();
     await _http.request<void>('/Items/${seg(playlistId)}', method: 'DELETE');
     _writes.at.remove(playlistId);
   }
@@ -227,11 +230,17 @@ class JellyfinPlaylistsApi {
   /// `ids` — less than [renameSettle] ago, the rename waits out the rest
   /// first; otherwise it is sent at once. An entry change made by another
   /// client is not known here and can still win.
+  ///
+  /// When the user or the server changes during the wait, nothing is sent
+  /// and it throws a [JellyfinException] of type
+  /// [JellyfinErrorType.state]. So do [delete] and [update].
   Future<void> rename({
     required String playlistId,
     required String name,
   }) async {
+    final check = sameSession(_http, groups: false);
     await _settle(playlistId);
+    check();
     // /Playlists/{id} POST with a new name updates the playlist.
     await _http.request<void>(
       '/Playlists/${seg(playlistId)}',
@@ -287,7 +296,9 @@ class JellyfinPlaylistsApi {
       'Ids': ?ids,
       ...extra,
     };
+    final check = sameSession(_http, groups: false);
     await _settle(playlistId);
+    check();
     await _http.request<void>(
       '/Playlists/${seg(playlistId)}',
       method: 'POST',

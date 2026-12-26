@@ -455,17 +455,17 @@ class JellyfinImagesApi {
   // User image
   // ---------------------------------------------------------------------------
 
-  /// `GET /UserImage` — URL for the current user's avatar (the
-  /// session's userId is taken from the connection state).
+  /// `GET /UserImage` — URL for the avatar of [userId], or of the
+  /// signed-in user when it is left out.
   ///
   /// This operation does not resize: it serves the avatar at its stored
   /// size. The only supported query params are `tag` (cache-busting hash)
   /// and `format` — one of the
   /// [formatBmp]/[formatGif]/[formatJpg]/[formatPng]/[formatWebp]/[formatSvg]
   /// constants.
-  String userImageUrl({String? tag, String? format}) {
+  String userImageUrl({String? userId, String? tag, String? format}) {
     final base = _http.requireBaseUrl();
-    final qp = <String, String>{};
+    final qp = <String, String>{'userId': ?(userId ?? _http.userId)};
     if (tag != null) qp['tag'] = tag;
     if (format != null) qp['format'] = format;
     return '$base/UserImage${_query(qp)}';

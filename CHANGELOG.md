@@ -13,16 +13,21 @@
 
 **Changed**
 - A request for an empty id throws an `ArgumentError`.
-- `genres.byName()` returns `null` for a genre that does not exist.
+- `genres.byName()` returns `null` instead of an empty genre.
+- A test class that implements one of the sub-APIs needs the new members. See [MIGRATION.md](MIGRATION.md).
 - The retry policy no longer repeats a `GET` sent with `coalesce: false`, or a request refused for the certificate.
 - `ping()` is true only when the answer names a server.
 
 **Fixed**
+- `mediaInfo.openLiveStream()` returns the source it opened, where it was always empty.
+- `images.userImageUrl()` names the user, so the picture loads.
+- `byName()` of artists, people and studios finds names with a slash, such as AC/DC.
 - `userData.update()` sends the rating too, and `copyWith()` keeps it in step with `likes`.
 - `addItems()` and `removeItems()` of playlists and collections, and `library.deleteItems()`, take any number of ids.
-- A request, a resumed download or a call sent in groups never goes on as another user after a change of user, and fails instead.
+- A request, a download, a change to a playlist or a call sent in groups never goes on as another user after a change of user, and fails instead.
 - When a proxy redirects from `http` to `https` on the same host, reads keep the token and a refused write names the new address.
-- A resumed download that starts over never goes on from the bytes of an older version.
+- A resumed download starts over when the file has changed, and fails when the server sends only a part of the rest.
+- A failed download no longer leaves its connection open.
 - A user name and password in the server URL no longer appear in exceptions.
 - `close()` also stops a notifications socket that is still connecting, and a token it refuses is an `auth` error.
 

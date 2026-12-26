@@ -31,14 +31,22 @@ Object _userOf(JellyfinConnection connection) =>
 /// For a call that takes several requests: a check to run before each of
 /// them. It throws a [JellyfinErrorType.state] error once [connection] has
 /// another user or another server than when [sameSession] was called.
-void Function() sameSession(JellyfinConnection connection) {
+///
+/// [groups] says that some of the ids may have been sent by then, and
+/// words the error so.
+void Function() sameSession(
+  JellyfinConnection connection, {
+  bool groups = true,
+}) {
   final user = _userOf(connection);
   final server = connection.baseUrl;
   return () {
     if (_userOf(connection) == user && connection.baseUrl == server) return;
-    throw const JellyfinException(
-      'The user or the server changed before all the ids were sent. '
-      'The groups of 100 already sent stay done.',
+    throw JellyfinException(
+      groups
+          ? 'The user or the server changed before all the ids were sent. '
+                'The groups of 100 already sent stay done.'
+          : 'The user or the server changed before the request was sent.',
       type: JellyfinErrorType.state,
     );
   };

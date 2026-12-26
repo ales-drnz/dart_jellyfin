@@ -8,6 +8,7 @@
 library;
 
 import '../jellyfin_connection.dart';
+import '../jellyfin_json.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
 import 'jellyfin_url_helpers.dart';
@@ -104,8 +105,10 @@ class JellyfinMediaInfoApi {
 
   /// Open a live stream once `postedInfo()` returned a
   /// [JellyfinPlaybackInfo] whose `mediaSources[0].requiresOpening` is
-  /// true. The server allocates a stream id and `mediaSourceId` you can
-  /// then pass to [JellyfinVideosApi.streamUrl].
+  /// true. The answer has one source, the opened one: its `id` is the
+  /// `mediaSourceId` for [JellyfinVideosApi.streamUrl], and its
+  /// `liveStreamId` closes it ([closeLiveStream]). [playSessionId] comes
+  /// back as it was given.
   Future<JellyfinPlaybackInfo> openLiveStream({
     required String openToken,
     String? userId,
@@ -132,7 +135,16 @@ class JellyfinMediaInfoApi {
     };
     return _http.requestJson(
       '/LiveStreams/Open',
-      objectOrEmptyOf(JellyfinPlaybackInfo.fromJson),
+      // A `LiveStreamResponse`: one `MediaSource`, not a list.
+      objectOrEmptyOf(
+        (json) => JellyfinPlaybackInfo(
+          mediaSources: asObjectList([
+            ?json['MediaSource'],
+          ], JellyfinMediaSource.fromJson),
+          playSessionId: playSessionId,
+          raw: kept(json),
+        ),
+      ),
       method: 'POST',
       data: body,
     );

@@ -197,4 +197,14 @@ void main() {
           'position: 0:01:00.000000)',
     );
   });
+
+  test('-1, how the server says no stream, reads as null', () {
+    final source = JellyfinMediaSource.fromJson(const {
+      'Id': 's',
+      'DefaultAudioStreamIndex': -1,
+      'DefaultSubtitleStreamIndex': -1,
+    });
+    expect(source.defaultAudioStreamIndex, isNull);
+    expect(source.defaultSubtitleStreamIndex, isNull);
+  });
 }
