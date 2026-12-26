@@ -115,6 +115,28 @@ void main() {
       });
     }
 
+    test('close() drops the TCP connection, not only the wait', () async {
+      final accepted = Completer<void>();
+      final dropped = Completer<void>();
+      // Takes the connection and never answers the handshake.
+      final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(server.close);
+      server.listen((socket) {
+        accepted.complete();
+        addTearDown(socket.destroy);
+        socket.listen((_) {}, onDone: dropped.complete, onError: (Object _) {});
+      });
+      final api = _api(server.port);
+      final failed = expectLater(
+        api.connect(connectTimeout: const Duration(seconds: 20)),
+        _throwsJellyfin(JellyfinErrorType.cancelled),
+      );
+      await accepted.future;
+      await api.close();
+      await failed;
+      await dropped.future.timeout(const Duration(seconds: 2));
+    });
+
     test('a new connect() after a close does not wait for the old '
         'one', () async {
       final gate = Completer<void>();
