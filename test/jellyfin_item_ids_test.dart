@@ -154,6 +154,30 @@ void main() {
         expect(adapter.requests, hasLength(2));
       });
 
+      final changes = <(String, void Function())>[
+        ('user', () => jf.setSession(token: 'tok-b', userId: 'user-2')),
+        ('server', () => jf.connect('https://other.example.test')),
+      ];
+      for (final (what, change) in changes) {
+        test('$name stops when the $what changes between groups', () async {
+          adapter.respond = (_) {
+            if (adapter.requests.length == 1) change();
+            return null;
+          };
+          await expectLater(
+            call(jf, _ids(150)),
+            throwsA(
+              isA<JellyfinException>().having(
+                (e) => e.type,
+                'type',
+                JellyfinErrorType.state,
+              ),
+            ),
+          );
+          expect(adapter.requests, hasLength(1));
+        });
+      }
+
       test('$name sends nothing for an empty list', () async {
         await call(jf, const []);
         expect(adapter.requests, isEmpty);
@@ -225,6 +249,22 @@ void main() {
       expect(items.map((i) => i.id), _ids(250)..remove('id7'));
       expect(adapter.requests, hasLength(3));
       expect(adapter.query['limit'], ['50']);
+    });
+
+    test('every group goes as the user and to the server of the call, '
+        'whatever changes after it', () async {
+      serve((_) => true);
+      final pending = jf.items.byIds(itemIds: _ids(250));
+      jf
+        ..connect('https://other.example.test')
+        ..setSession(token: 'tok-b', userId: 'user-2');
+      expect(await pending, hasLength(250));
+      expect(adapter.requests, hasLength(3));
+      for (final r in adapter.requests) {
+        expect(r.uri.host, 'jf.example.test');
+        expect(r.uri.queryParameters['userId'], 'user-1');
+        expect(r.headers.values.join(), isNot(contains('tok-b')));
+      }
     });
 
     test('an id given twice comes back twice and is asked once', () async {

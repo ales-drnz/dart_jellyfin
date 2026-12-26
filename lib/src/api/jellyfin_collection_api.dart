@@ -3,8 +3,10 @@
 // Use of this source code is governed by BSD 3-Clause license that can be found in the LICENSE file.
 
 /// @docImport '../jellyfin_client.dart';
+/// @docImport '../jellyfin_error_type.dart';
 library;
 
+import '../jellyfin_client_session.dart';
 import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
@@ -59,12 +61,15 @@ class JellyfinCollectionApi {
   ///
   /// Sent in groups of 100, because the ids travel in the URL. When a group
   /// fails, the server's error is thrown and the groups before it are
-  /// already in the collection.
+  /// already in the collection. A change of user or server between two
+  /// groups stops the call with a [JellyfinErrorType.state] error.
   Future<void> addItems({
     required String collectionId,
     required List<String> ids,
   }) async {
+    final check = sameSession(_http);
     for (final group in idGroups(ids)) {
+      check();
       await _http.request<void>(
         '/Collections/${seg(collectionId)}/Items',
         method: 'POST',
@@ -82,7 +87,9 @@ class JellyfinCollectionApi {
     required String collectionId,
     required List<String> ids,
   }) async {
+    final check = sameSession(_http);
     for (final group in idGroups(ids)) {
+      check();
       await _http.request<void>(
         '/Collections/${seg(collectionId)}/Items',
         method: 'DELETE',

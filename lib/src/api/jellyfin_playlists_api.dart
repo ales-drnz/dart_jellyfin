@@ -3,6 +3,7 @@
 // Use of this source code is governed by BSD 3-Clause license that can be found in the LICENSE file.
 
 /// @docImport '../jellyfin_client.dart';
+/// @docImport '../jellyfin_error_type.dart';
 /// @docImport 'jellyfin_items_api.dart';
 library;
 
@@ -10,6 +11,7 @@ import 'dart:async';
 
 import 'package:meta/meta.dart';
 
+import '../jellyfin_client_session.dart';
 import '../jellyfin_connection.dart';
 import '../jellyfin_json.dart' show kept;
 import '../jellyfin_models.dart';
@@ -153,13 +155,16 @@ class JellyfinPlaylistsApi {
   /// after the other. When a group fails, the server's error is thrown and
   /// the groups before it are already in the playlist: read [items] before
   /// you try again. A new playlist takes any number of ids in one request
-  /// with [create].
+  /// with [create]. A change of user or server between two groups stops the
+  /// call with a [JellyfinErrorType.state] error.
   Future<void> addItems({
     required String playlistId,
     required List<String> itemIds,
   }) async {
     final userId = _http.userId;
+    final check = sameSession(_http);
     for (final group in idGroups(itemIds)) {
+      check();
       await _http.request<void>(
         '/Playlists/${seg(playlistId)}/Items',
         method: 'POST',
@@ -181,7 +186,9 @@ class JellyfinPlaylistsApi {
     required String playlistId,
     required List<JellyfinPlaylistEntryId> entryIds,
   }) async {
+    final check = sameSession(_http);
     for (final group in idGroups(entryIds)) {
+      check();
       await _http.request<void>(
         '/Playlists/${seg(playlistId)}/Items',
         method: 'DELETE',

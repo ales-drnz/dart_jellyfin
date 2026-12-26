@@ -8,6 +8,8 @@ library;
 
 import 'jellyfin_client.dart';
 import 'jellyfin_connection.dart';
+import 'jellyfin_error_type.dart';
+import 'jellyfin_exception.dart';
 
 final Expando<JellyfinConnection> _connections = Expando();
 
@@ -20,5 +22,24 @@ void registerConnection(JellyfinClient client, JellyfinConnection connection) =>
 /// which has no connection.
 Object? sessionOf(JellyfinClient client) => switch (_connections[client]) {
   null => null,
-  final connection => (connection.token, connection.userId),
+  final connection => _userOf(connection),
 };
+
+Object _userOf(JellyfinConnection connection) =>
+    (connection.token, connection.userId);
+
+/// For a call that takes several requests: a check to run before each of
+/// them. It throws a [JellyfinErrorType.state] error once [connection] has
+/// another user or another server than when [sameSession] was called.
+void Function() sameSession(JellyfinConnection connection) {
+  final user = _userOf(connection);
+  final server = connection.baseUrl;
+  return () {
+    if (_userOf(connection) == user && connection.baseUrl == server) return;
+    throw const JellyfinException(
+      'The user or the server changed before all the ids were sent. '
+      'The groups of 100 already sent stay done.',
+      type: JellyfinErrorType.state,
+    );
+  };
+}
