@@ -1,3 +1,37 @@
+## [0.5.2] - 26-12-2026
+
+**Added**
+- `items.byIds()` reads items by id, in the order you ask for.
+- `userData.update()` takes single fields, such as `position` or `rating`, and sends only those.
+- `playback.start()` takes the position, the volume and the rest of the player's state.
+- `JellyfinItem` has `providerIds`, `officialRating`, `communityRating`, `studios` and `taglines`.
+- `JellyfinMediaSource` has `name` and the default audio and subtitle streams.
+- `JellyfinMediaStream` has `displayTitle`, `isForced`, `isExternal`, `isHearingImpaired`, `channelLayout`, `width`, `height` and `videoRange`.
+- `JellyfinUserData` has `unplayedItemCount`.
+- `JellyfinSession` has `position`, `isPaused`, `isMuted` and `volumeLevel`.
+- `JellyfinItem.duration` and `JellyfinUserData.position` are a `Duration`.
+- `webSocketConnector` opens the notifications WebSocket your way, for a certificate of your own or a proxy.
+- Responses have `finalUri`, the address that answered after any redirects.
+- `isCertificateError` on the exception tells a refused certificate apart, and the retry policy does not repeat it.
+- `notifications.closeCode` and `closeReason` say why the server closed the socket.
+
+**Changed**
+- An empty id throws an `ArgumentError`, in the URL builders too.
+- `genres.byName()` and the other lookups by name return `null` when the server answers with an empty entry.
+- `JellyfinUserData.copyWith()` keeps `likes` and `rating` in step.
+- A `GET` sent with `coalesce: false` is no longer repeated by the retry policy.
+- Behind a redirect from `http` on port 80 to `https` on port 443 of the same host, reads keep the token, and a write fails with an error that names the new address.
+- `ping()` is true only when the answer names a server.
+
+**Fixed**
+- `userData.update()` sends the rating, so a record you read and write back keeps it.
+- `addItems()` and `removeItems()` of playlists and collections, and `library.deleteItems()`, take any number of ids: they go in groups of 100.
+- `close()` stops a notifications socket that is still connecting.
+- A token refused by the notifications socket is an `auth` error with the status code.
+- A request that is sent again after another user has signed in no longer returns the new user's data: it fails with its own error.
+- A resumed download that has to start over fails if another user has signed in meanwhile, and never goes on from the bytes of an older version.
+- A user name and password in the server URL no longer appear in exceptions.
+
 ## [0.5.1] - 23-12-2026
 
 - New README, guides, images and logo.
@@ -15,7 +49,7 @@
 - `JellyfinMediaSource` has `requiresOpening`, `openToken` and `liveStreamId`, to open live streams.
 
 **Changed**
-- Models take far less memory without `raw`: 50 pages of 1000 tracks went from 772 MB to 58 MB.
+- Models take about a quarter of the memory without `raw`.
 - A page of 1000 tracks is parsed in half the time.
 - `JellyfinItem.withUserData()` also works on items you create yourself.
 
