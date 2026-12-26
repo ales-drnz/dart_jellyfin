@@ -4,33 +4,27 @@
 - `items.byIds()` reads items by id, in the order you ask for.
 - `userData.update()` takes single fields, such as `position` or `rating`, and sends only those.
 - `playback.start()` takes the position, the volume and the rest of the player's state.
-- `JellyfinItem` has `providerIds`, `officialRating`, `communityRating`, `studios` and `taglines`.
-- `JellyfinMediaSource` has `name` and the default audio and subtitle streams.
-- `JellyfinMediaStream` has `displayTitle`, `isForced`, `isExternal`, `isHearingImpaired`, `channelLayout`, `width`, `height` and `videoRange`.
-- `JellyfinUserData` has `unplayedItemCount`.
-- `JellyfinSession` has `position`, `isPaused`, `isMuted` and `volumeLevel`.
-- `JellyfinItem.duration` and `JellyfinUserData.position` are a `Duration`.
+- Items, media sources and streams have more fields for video, such as ratings, studios, ids on other sites, forced subtitles and HDR.
+- `JellyfinSession` tells the position, the volume and whether it is paused.
+- Durations and positions can be read as a `Duration`.
 - `webSocketConnector` opens the notifications WebSocket your way, for a certificate of your own or a proxy.
-- Responses have `finalUri`, the address that answered after any redirects.
-- `isCertificateError` on the exception tells a refused certificate apart, and the retry policy does not repeat it.
+- Exceptions have `isCertificateError`, for a certificate that is not trusted, and responses have `finalUri`, the address that answered.
 - `notifications.closeCode` and `closeReason` say why the server closed the socket.
 
 **Changed**
-- A request for an empty id throws an `ArgumentError`. URL builders still accept one, and `images.fetch()`, `audio.lyrics()` and `subtitles.fetch()` return `null`.
-- `genres.byName()` and the other lookups by name return `null` when the server answers with an empty entry.
-- `JellyfinUserData.copyWith()` keeps `likes` and `rating` in step.
-- A `GET` sent with `coalesce: false` is no longer repeated by the retry policy.
-- Behind a redirect from `http` on port 80 to `https` on port 443 of the same host, reads keep the token, and a write fails with an error that names the new address.
+- A request for an empty id throws an `ArgumentError`.
+- `genres.byName()` returns `null` for a genre that does not exist.
+- The retry policy no longer repeats a `GET` sent with `coalesce: false`, or a request refused for the certificate.
 - `ping()` is true only when the answer names a server.
 
 **Fixed**
-- `userData.update()` sends the rating, so a record you read and write back keeps it.
-- `addItems()` and `removeItems()` of playlists and collections, and `library.deleteItems()`, take any number of ids: they go in groups of 100, and stop with a `state` error if the user or the server changes halfway.
-- `close()` stops a notifications socket that is still connecting, outside the browser.
-- A token refused by the notifications socket is an `auth` error with the status code.
-- A request that is sent again after another user has signed in no longer returns the new user's data: it fails with its own error.
-- A resumed download that has to start over fails if another user has signed in meanwhile, and never goes on from the bytes of an older version.
+- `userData.update()` sends the rating too, and `copyWith()` keeps it in step with `likes`.
+- Playlists, collections and `library.deleteItems()` take any number of ids, sent in groups of 100.
+- A request, a resumed download or a call sent in groups never goes on as another user after a change of user, and fails instead.
+- When a proxy redirects from `http` to `https` on the same host, reads keep the token and a refused write names the new address.
+- A resumed download that starts over never goes on from the bytes of an older version.
 - A user name and password in the server URL no longer appear in exceptions.
+- `close()` also stops a notifications socket that is still connecting, and a token it refuses is an `auth` error.
 
 ## [0.5.1] - 23-12-2026
 
