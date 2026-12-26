@@ -40,7 +40,7 @@ When the user picks one, send it the items to play:
 ```dart
 await jellyfin.sessions.play(
   sessionId: target.id,
-  itemIds: [for (final track in album) track.id],
+  itemIds: [for (final track in tracks) track.id],
 );
 ```
 
