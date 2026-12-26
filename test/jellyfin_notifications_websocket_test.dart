@@ -43,6 +43,30 @@ Future<WebSocket> _upgrade(HttpRequest request) async {
   return socket;
 }
 
+/// A port that passes everything on to [server], and a function that cuts
+/// its connections without a word, as a network that goes away does.
+Future<(int port, void Function() cut)> _relay(HttpServer server) async {
+  final relay = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+  final sockets = <Socket>[];
+  void cut() {
+    for (final socket in sockets) {
+      socket.destroy();
+    }
+  }
+
+  addTearDown(() async {
+    cut();
+    await relay.close();
+  });
+  relay.listen((near) async {
+    final far = await Socket.connect(InternetAddress.loopbackIPv4, server.port);
+    sockets.addAll([near, far]);
+    near.listen(far.add, onDone: far.destroy, onError: (Object _) {});
+    far.listen(near.add, onDone: near.destroy, onError: (Object _) {});
+  });
+  return (relay.port, cut);
+}
+
 JellyfinNotificationsApi _api(int port) => JellyfinNotificationsApi(
   JellyfinConnection(
     credentials: _credentials,
@@ -237,6 +261,20 @@ void main() {
       expect(api.closeCode, isNull);
       expect(api.closeReason, isNull);
       await api.close();
+    });
+
+    test('by a connection that drops leaves 1006', () async {
+      final server = await _serve((request) async {
+        (await _upgrade(request)).add('{"MessageType":"KeepAlive"}');
+      });
+      final (port, cut) = await _relay(server);
+      final api = _api(port);
+      await for (final _ in await api.connect()) {
+        cut();
+      }
+      expect(api.isConnected, isFalse);
+      expect(api.closeCode, 1006);
+      expect(api.closeReason, anyOf(isNull, isEmpty));
     });
 
     test('by close() leaves no code', () async {

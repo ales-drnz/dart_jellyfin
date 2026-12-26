@@ -93,10 +93,10 @@ class JellyfinNotificationsApi {
   /// True while a socket is open.
   bool get isConnected => _socket != null;
 
-  /// The close code the server sent when the last socket ended on its own
-  /// (`1005` when its close frame carried none). `null` while connected,
-  /// after [close], and when the connection dropped without a close
-  /// frame.
+  /// The close code of the last socket when it ended on its own: the one
+  /// the server sent, `1005` when its close frame carried none, `1006` when
+  /// the connection dropped without a close frame. `null` while connected
+  /// and when this side ended it, as [close] and `idleTimeout` do.
   int? get closeCode => _closeCode;
 
   /// The close reason that came with [closeCode], if any.
@@ -131,8 +131,9 @@ class JellyfinNotificationsApi {
   /// the check off.
   ///
   /// The stream ends when the socket does, whoever closed it; why is in
-  /// [closeCode]. There is no automatic reconnection. Call [connect] again from the stream's
-  /// `onDone` to reopen it; the Events topic has a loop that does.
+  /// [closeCode]. There is no automatic reconnection. Call [connect] again
+  /// from the stream's `onDone` to reopen it; the Events topic has a loop
+  /// that does.
   Future<Stream<JellyfinNotification>> connect({
     Duration keepAliveInterval = const Duration(seconds: 30),
     Duration connectTimeout = const Duration(seconds: 15),

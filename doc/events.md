@@ -102,7 +102,7 @@ Three details make it work:
 - The wait grows after each failure, up to about a minute, so a server that is off is not flooded with attempts.
 - The call to `currentUser` finds out whether the user has to sign in again, and then the loop ends. `connect` alone is a weaker sign: a proxy that answers 403 looks like a refused token, and a browser does not say why a connection failed.
 
-When the server closed the connection itself, `jellyfin.notifications.closeCode` and `closeReason` say why, if it gave a reason.
+When the stream ended on its own, `jellyfin.notifications.closeCode` and `closeReason` say why, if the server gave a reason. The code is `1006` when the connection dropped without one.
 
 If you use `startSessions()` or one of the others, call it again after each `connect()`.
 
