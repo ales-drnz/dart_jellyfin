@@ -7,13 +7,16 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import 'spec_details.dart';
+
 /// Lightweight watchdog that detects drift between the pinned
 /// Jellyfin OpenAPI spec in `docs/jellyfin-openapi-stable.json` and
 /// the upstream copy at <https://api.jellyfin.org>.
 ///
 /// Used by the `network`-tagged test of
 /// `test/spec_drift_watchdog_test.dart`, which a plain `dart test` skips
-/// and which fails on any drift. Uses a 24h on-disk
+/// and which fails when the operations differ; parameters and fields that
+/// differ are printed. Uses a 24h on-disk
 /// cache (`test/.spec_cache/`) so repeated runs don't hammer the network.
 
 const String _upstreamUrl =
@@ -48,6 +51,10 @@ class JellyfinSpecDriftReport {
 
   /// Formatted lines like `"GET /Items/{id}/Old  (GetOldThing)"`.
   final List<String> removed;
+
+  /// Parameters, fields and enum values that differ, a line each: news to
+  /// read, not a failure.
+  final List<String> details;
   final bool fromCache;
 
   const JellyfinSpecDriftReport({
@@ -55,6 +62,7 @@ class JellyfinSpecDriftReport {
     required this.latestCount,
     required this.added,
     required this.removed,
+    required this.details,
     required this.fromCache,
   });
 
@@ -67,6 +75,7 @@ class JellyfinSpecDriftReport {
         '✓ dart_jellyfin spec is up to date '
         '(${fromCache ? 'cached' : 'fetched'}, $pinnedCount ops)',
       );
+      _renderDetails(buf);
       return buf.toString();
     }
     buf
@@ -98,6 +107,7 @@ class JellyfinSpecDriftReport {
         buf.writeln('      ... and ${removed.length - 20} more');
       }
     }
+    _renderDetails(buf);
     buf
       ..writeln(
         '  → Refresh the pinned spec, review the diff, update wrappers.',
@@ -105,6 +115,23 @@ class JellyfinSpecDriftReport {
       ..writeln('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
       ..writeln();
     return buf.toString();
+  }
+
+  void _renderDetails(StringBuffer buf) {
+    if (details.isEmpty) return;
+    final title =
+        'parameters and fields that differ upstream: ${details.length}';
+    // GitHub shows this line on the page of the run, which stays green.
+    if (Platform.environment['GITHUB_ACTIONS'] == 'true') {
+      buf.writeln('::warning::$title');
+    }
+    buf.writeln('⚠ $title (+ new, - gone, ~ changed)');
+    for (final line in details.take(60)) {
+      buf.writeln('      $line');
+    }
+    if (details.length > 60) {
+      buf.writeln('      ... and ${details.length - 60} more');
+    }
   }
 }
 
@@ -144,8 +171,10 @@ Future<JellyfinSpecDriftReport> runJellyfinSpecWatchdog({
   }
 
   final pinnedRaw = await File(_pinnedPath).readAsString();
-  final pinned = _parseEndpoints(pinnedRaw);
-  final latest = latestRaw == null ? <_Endpoint>{} : _parseEndpoints(latestRaw);
+  final Object? pinnedSpec = jsonDecode(pinnedRaw);
+  final Object? latestSpec = latestRaw == null ? null : jsonDecode(latestRaw);
+  final pinned = _parseEndpoints(pinnedSpec);
+  final latest = _parseEndpoints(latestSpec);
 
   final pinnedSet = pinned.map((e) => e.signature).toSet();
   final latestSet = latest.map((e) => e.signature).toSet();
@@ -161,6 +190,9 @@ Future<JellyfinSpecDriftReport> runJellyfinSpecWatchdog({
         .where((e) => !latestSet.contains(e.signature))
         .map(_formatEndpoint)
         .toList(),
+    details: latestSpec == null
+        ? const []
+        : specDetailChanges(pinnedSpec, latestSpec),
     fromCache: fromCache,
   );
 }
@@ -179,8 +211,7 @@ bool _isCacheFresh(File stampFile) {
   }
 }
 
-Set<_Endpoint> _parseEndpoints(String raw) {
-  final Object? decoded = jsonDecode(raw);
+Set<_Endpoint> _parseEndpoints(Object? decoded) {
   if (decoded is! Map) return const {};
   final paths = decoded['paths'];
   if (paths is! Map) return const {};

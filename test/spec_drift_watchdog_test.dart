@@ -23,6 +23,8 @@ import '_helpers/spec_watchdog.dart';
 ///    Run it with `dart test -P network test/spec_drift_watchdog_test.dart`;
 ///    CI does on a schedule, so a red weekly run means the pinned document
 ///    is due for a refresh.
+///    Parameters, fields and enum values that differ are printed as a
+///    warning and do not fail it.
 void main() {
   test('every operation without a wrapper is listed with its reason', () {
     final cov = computeJellyfinLocalCoverage();
