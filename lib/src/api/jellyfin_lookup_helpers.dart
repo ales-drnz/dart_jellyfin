@@ -12,7 +12,7 @@ import 'jellyfin_url_helpers.dart';
 ///
 /// Issues `GET {basePath}/{name}` (with the current `userId` attached when
 /// available), decodes the body into a [JellyfinItem], and returns null when
-/// the server responds 404 (no item matches [name]) or with an item that
+/// [name] is empty, the server responds 404 (no item matches) or with an item that
 /// does not exist (see [existing]).
 ///
 /// Not exported from the package barrel; intended for use only by the API
@@ -22,6 +22,7 @@ Future<JellyfinItem?> lookupItemByName(
   String name,
   JellyfinConnection http,
 ) async {
+  if (name.isEmpty) return null;
   final qp = <String, Object?>{};
   final userId = http.userId;
   if (userId != null) qp['userId'] = userId;

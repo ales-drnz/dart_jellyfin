@@ -216,8 +216,8 @@ class JellyfinImagesApi {
   }
 
   /// Fetch image bytes, sized and encoded as with [url]. Returns `null` on
-  /// a 404 (the item has no such image). Pass a [cancelToken] to drop the
-  /// download when the image is no longer wanted.
+  /// a 404 (the item has no such image) and for an empty [itemId]. Pass a
+  /// [cancelToken] to drop the download when the image is no longer wanted.
   Future<Uint8List?> fetch({
     required String itemId,
     String type = typePrimary,
@@ -233,6 +233,7 @@ class JellyfinImagesApi {
     String? format,
     JellyfinCancelToken? cancelToken,
   }) async {
+    if (itemId.isEmpty) return null;
     final builtUrl = url(
       itemId: seg(itemId),
       type: seg(type),

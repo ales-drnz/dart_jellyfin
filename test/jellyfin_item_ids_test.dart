@@ -35,10 +35,8 @@ void main() {
       'playlists.userAccess': (c, id) =>
           c.playlists.userAccess(playlistId: 'p', userId: id),
       'userData.get': (c, id) => c.userData.get(itemId: id),
-      'images.fetch': (c, id) => c.images.fetch(itemId: id),
       'images.listItemImages': (c, id) => c.images.listItemImages(itemId: id),
       'videos.additionalParts': (c, id) => c.videos.additionalParts(itemId: id),
-      'studios.byName': (c, id) => c.studios.byName(name: id),
       'liveTv.program': (c, id) => c.liveTv.program(programId: id),
       'plugins.manifest': (c, id) => c.plugins.manifest(pluginId: id),
     };
@@ -60,6 +58,21 @@ void main() {
         }
         expect(adapter.last!.uri.pathSegments, contains('x/../../Users?a'));
         expect(adapter.last!.uri.queryParameters, isNot(contains('a')));
+      });
+    }
+
+    // Data an app reads for an item that may not have it: an album without
+    // an artist, a track without a cover.
+    final absent = <String, Future<Object?> Function(JellyfinClient)>{
+      'images.fetch': (c) => c.images.fetch(itemId: ''),
+      'genres.byName': (c) => c.genres.byName(name: ''),
+      'persons.byName': (c) => c.persons.byName(name: ''),
+      'studios.byName': (c) => c.studios.byName(name: ''),
+    };
+    for (final MapEntry(key: name, value: call) in absent.entries) {
+      test('$name answers null for an empty one, without a request', () async {
+        expect(await call(jf), isNull);
+        expect(adapter.requests, isEmpty);
       });
     }
 
