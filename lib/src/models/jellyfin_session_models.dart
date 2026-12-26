@@ -70,7 +70,8 @@ final class JellyfinSession {
 
   /// `PlayState` — `PositionTicks`, `IsPaused`, `IsMuted`, `VolumeLevel`,
   /// `AudioStreamIndex`, `SubtitleStreamIndex`, `PlayMethod`,
-  /// `RepeatMode`, `PlaybackOrder`.
+  /// `RepeatMode`, `PlaybackOrder`. The common ones have getters:
+  /// [position], [isPaused], [isMuted] and [volumeLevel].
   final Map<String, Object?>? playState;
 
   /// The client's play queue (`NowPlayingQueue`), as item ids. Jellyfin 12
@@ -114,6 +115,20 @@ final class JellyfinSession {
     this.nowPlayingQueue = const [],
     this.playlistItemId,
   });
+
+  /// Where the session is in [nowPlayingItem], as of its last report;
+  /// `null` when nothing plays.
+  Duration? get position => asTicksDuration(asInt(playState?['PositionTicks']));
+
+  /// `true` when playback is paused. Also `false` when nothing plays: see
+  /// [nowPlayingItem].
+  bool get isPaused => playState?['IsPaused'] == true;
+
+  /// `true` when the session's sound is off.
+  bool get isMuted => playState?['IsMuted'] == true;
+
+  /// Volume from 0 to 100, when the client reports one.
+  int? get volumeLevel => asInt(playState?['VolumeLevel']);
 
   @override
   String toString() =>

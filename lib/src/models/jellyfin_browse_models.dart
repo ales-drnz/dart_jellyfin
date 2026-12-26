@@ -373,6 +373,10 @@ final class JellyfinSearchHint {
     this.primaryImageTag,
   });
 
+  @override
+  String toString() =>
+      'JellyfinSearchHint(${type ?? 'item'} $itemId, ${name ?? '?'})';
+
   /// Decodes a search-hint entry; accepts both `Id` and legacy `ItemId` keys.
   factory JellyfinSearchHint.fromJson(Map<String, Object?> json) =>
       JellyfinSearchHint(
@@ -429,6 +433,9 @@ final class JellyfinView {
     this.primaryImageTag,
     this.serverId,
   });
+
+  @override
+  String toString() => 'JellyfinView(${collectionType ?? 'mixed'} $id, $name)';
 
   /// Decodes a `/UserViews` entry, flattening `ImageTags.Primary` for convenience.
   factory JellyfinView.fromJson(Map<String, Object?> json) {

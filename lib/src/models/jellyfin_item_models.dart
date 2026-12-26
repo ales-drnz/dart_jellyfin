@@ -232,6 +232,30 @@ final class JellyfinItem {
   /// Video/photo height in pixels.
   final int? height;
 
+  /// Ids on other sites (`ProviderIds`), keyed by the server's name for the
+  /// site: `Tmdb`, `Imdb`, `Tvdb`, `MusicBrainzAlbum`, … `items.byId` sends
+  /// them; a list sends them when `fields` has
+  /// [JellyfinItemField.providerIds].
+  final Map<String, String> providerIds;
+
+  /// Age rating (`OfficialRating`): `'PG-13'`, `'TV-MA'`, … as the item's
+  /// country writes it.
+  final String? officialRating;
+
+  /// Average rating by the public (`CommunityRating`), out of 10. The
+  /// user's own is [JellyfinUserData.rating].
+  final double? communityRating;
+
+  /// Studios with their ids: film studios, TV networks, record labels.
+  /// `items.byId` sends them; a list sends them when `fields` has
+  /// [JellyfinItemField.studios]. The ids are those
+  /// `items.list(studioIds:)` takes.
+  final List<JellyfinNameGuidPair> studios;
+
+  /// Taglines, usually one or none. `items.byId` sends them; a list sends
+  /// them when `fields` has [JellyfinItemField.taglines].
+  final List<String> taglines;
+
   /// The scrubbing thumbnails the server has generated (`Trickplay`),
   /// keyed by media source id, then by tile width in pixels. `items.byId`
   /// sends it; a list sends it when `fields` has
@@ -305,6 +329,11 @@ final class JellyfinItem {
     this.userData,
     this.width,
     this.height,
+    this.providerIds = const {},
+    this.officialRating,
+    this.communityRating,
+    this.studios = const [],
+    this.taglines = const [],
   });
 
   @override
@@ -389,6 +418,11 @@ final class JellyfinItem {
     userData: userData,
     width: width,
     height: height,
+    providerIds: providerIds,
+    officialRating: officialRating,
+    communityRating: communityRating,
+    studios: studios,
+    taglines: taglines,
   );
 
   /// Decodes a `BaseItemDto` payload, lifting the subset of fields used by music
@@ -473,9 +507,27 @@ final class JellyfinItem {
           : null,
       width: asInt(json['Width']),
       height: asInt(json['Height']),
+      // Empty on most rows of a list: the constants keep those free.
+      providerIds: _filled(json['ProviderIds'])
+          ? asStringMap(json['ProviderIds'])
+          : const {},
+      officialRating: asString(json['OfficialRating']),
+      communityRating: asDouble(json['CommunityRating']),
+      studios: _filled(json['Studios'])
+          ? asObjectList(json['Studios'], JellyfinNameGuidPair.fromJson)
+          : const [],
+      taglines: _filled(json['Taglines'])
+          ? asStringList(json['Taglines'])
+          : const [],
       raw: kept(json),
     );
   }
+
+  static bool _filled(Object? v) => switch (v) {
+    Map() => v.isNotEmpty,
+    List() => v.isNotEmpty,
+    _ => false,
+  };
 
   static Map<String, Map<int, JellyfinTrickplayInfo>> _trickplay(Object? v) => {
     if (v is Map)
@@ -488,6 +540,10 @@ final class JellyfinItem {
                 w: JellyfinTrickplayInfo.fromJson(info),
           },
   };
+
+  /// How long the item plays, from [runTimeTicks]; `null` when the server
+  /// does not say.
+  Duration? get duration => asTicksDuration(runTimeTicks);
 
   /// Duration in milliseconds, computed from [runTimeTicks].
   int? get durationMs =>
@@ -673,6 +729,9 @@ final class JellyfinMediaSource {
   /// Media source id; pass back to `/PlaybackInfo` and reporting endpoints.
   final String id;
 
+  /// Display name (`Name`): what tells the versions of a film apart.
+  final String? name;
+
   /// Server-local file path, when exposed by the server.
   final String? path;
 
@@ -709,6 +768,14 @@ final class JellyfinMediaSource {
   /// Per-source media streams (audio/video/subtitle).
   final List<JellyfinMediaStream> mediaStreams;
 
+  /// [JellyfinMediaStream.index] of the audio the server would play
+  /// (`DefaultAudioStreamIndex`).
+  final int? defaultAudioStreamIndex;
+
+  /// [JellyfinMediaStream.index] of the subtitles the server would show
+  /// (`DefaultSubtitleStreamIndex`); `null` for none.
+  final int? defaultSubtitleStreamIndex;
+
   /// Whether the source must be opened before it plays
   /// (`RequiresOpening`), as a live TV channel must.
   final bool requiresOpening;
@@ -744,6 +811,9 @@ final class JellyfinMediaSource {
     this.requiresOpening = false,
     this.openToken,
     this.liveStreamId,
+    this.name,
+    this.defaultAudioStreamIndex,
+    this.defaultSubtitleStreamIndex,
   });
 
   /// Decodes a `MediaSourceInfo` payload.
@@ -768,6 +838,9 @@ final class JellyfinMediaSource {
         requiresOpening: json['RequiresOpening'] == true,
         openToken: asString(json['OpenToken']),
         liveStreamId: asString(json['LiveStreamId']),
+        name: asString(json['Name']),
+        defaultAudioStreamIndex: asInt(json['DefaultAudioStreamIndex']),
+        defaultSubtitleStreamIndex: asInt(json['DefaultSubtitleStreamIndex']),
         raw: kept(json),
       );
 }
@@ -804,6 +877,34 @@ final class JellyfinMediaStream {
   /// `true` when the server marks this stream as the default for its type.
   final bool isDefault;
 
+  /// The label the server makes for a track menu (`DisplayTitle`), such as
+  /// `'English - AC3 - 5.1'`. For the title stored in the file, see [title].
+  final String? displayTitle;
+
+  /// `true` for subtitles to show even when the user has them off: signs,
+  /// or dialogue in another language.
+  final bool isForced;
+
+  /// `true` when the stream is a file of its own beside the video, not
+  /// inside it.
+  final bool isExternal;
+
+  /// `true` for subtitles or audio made for the hearing impaired.
+  final bool isHearingImpaired;
+
+  /// Speaker layout (`'stereo'`, `'5.1'`, …), for audio streams.
+  final String? channelLayout;
+
+  /// Width in pixels, for video streams and embedded images.
+  final int? width;
+
+  /// Height in pixels, for video streams and embedded images.
+  final int? height;
+
+  /// `'SDR'` or `'HDR'`, for video streams. `null` when the server does not
+  /// know (it sends `Unknown`), as for every other kind of stream.
+  final String? videoRange;
+
   /// Untouched response body for fields not lifted above.
   ///
   /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
@@ -822,6 +923,14 @@ final class JellyfinMediaStream {
     this.bitDepth,
     this.title,
     this.isDefault = false,
+    this.displayTitle,
+    this.isForced = false,
+    this.isExternal = false,
+    this.isHearingImpaired = false,
+    this.channelLayout,
+    this.width,
+    this.height,
+    this.videoRange,
   });
 
   /// Decodes a `MediaStream` payload.
@@ -837,6 +946,17 @@ final class JellyfinMediaStream {
         bitDepth: asInt(json['BitDepth']),
         title: asString(json['Title']),
         isDefault: json['IsDefault'] == true,
+        displayTitle: asString(json['DisplayTitle']),
+        isForced: json['IsForced'] == true,
+        isExternal: json['IsExternal'] == true,
+        isHearingImpaired: json['IsHearingImpaired'] == true,
+        channelLayout: asString(json['ChannelLayout']),
+        width: asInt(json['Width']),
+        height: asInt(json['Height']),
+        videoRange: switch (asString(json['VideoRange'])) {
+          'Unknown' => null,
+          final range => range,
+        },
         raw: kept(json),
       );
 
@@ -885,6 +1005,10 @@ final class JellyfinUserData {
   /// The user's own rating, when one was set (`Rating`).
   final double? rating;
 
+  /// Items below this one not played yet (`UnplayedItemCount`), for
+  /// folders such as a series or a season: the number on its badge.
+  final int? unplayedItemCount;
+
   /// The record as the server sent it; `null` for one built in code.
   ///
   /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
@@ -900,8 +1024,18 @@ final class JellyfinUserData {
     this.lastPlayedDate,
     this.key,
     this.rating,
+    this.unplayedItemCount,
     this.raw,
   });
+
+  @override
+  String toString() =>
+      'JellyfinUserData(played: $played, playCount: $playCount, '
+      'isFavorite: $isFavorite, position: $position)';
+
+  /// Where to resume, from [playbackPositionTicks]; `null` when the server
+  /// does not say.
+  Duration? get position => asTicksDuration(playbackPositionTicks);
 
   /// A copy with the given fields replaced, for an interface that shows a
   /// change before the server confirms it. A field cannot be set to
@@ -920,6 +1054,7 @@ final class JellyfinUserData {
     bool? played,
     String? key,
     double? rating,
+    int? unplayedItemCount,
   }) => JellyfinUserData(
     playbackPositionTicks: playbackPositionTicks ?? this.playbackPositionTicks,
     playCount: playCount ?? this.playCount,
@@ -935,6 +1070,7 @@ final class JellyfinUserData {
             : likes
             ? 10
             : 1),
+    unplayedItemCount: unplayedItemCount ?? this.unplayedItemCount,
     raw: raw,
   );
 
@@ -951,6 +1087,7 @@ final class JellyfinUserData {
     'Played': played,
     'Key': ?key,
     'Rating': ?rating,
+    'UnplayedItemCount': ?unplayedItemCount,
   };
 
   static const _userDataKeys = {
@@ -962,6 +1099,7 @@ final class JellyfinUserData {
     'Played',
     'Key',
     'Rating',
+    'UnplayedItemCount',
   };
 
   /// Decodes a `UserItemDataDto` payload.
@@ -975,6 +1113,7 @@ final class JellyfinUserData {
         played: json['Played'] == true,
         key: asString(json['Key']),
         rating: asDouble(json['Rating']),
+        unplayedItemCount: asInt(json['UnplayedItemCount']),
         raw: kept(json),
       );
 }
