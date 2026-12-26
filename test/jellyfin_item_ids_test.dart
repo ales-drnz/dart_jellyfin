@@ -65,6 +65,9 @@ void main() {
     // an artist, a track without a cover.
     final absent = <String, Future<Object?> Function(JellyfinClient)>{
       'images.fetch': (c) => c.images.fetch(itemId: ''),
+      'audio.lyrics': (c) => c.audio.lyrics(itemId: ''),
+      'subtitles.fetch': (c) =>
+          c.subtitles.fetch(itemId: '', mediaSourceId: '', index: 0),
       'genres.byName': (c) => c.genres.byName(name: ''),
       'persons.byName': (c) => c.persons.byName(name: ''),
       'studios.byName': (c) => c.studios.byName(name: ''),

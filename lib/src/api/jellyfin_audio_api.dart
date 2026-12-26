@@ -158,6 +158,7 @@ class JellyfinAudioApi {
   /// Lyrics for a track, parsed into [JellyfinLyrics].
   ///
   /// Returns `null` when:
+  ///   - [itemId] is empty,
   ///   - the server returns 404, or
   ///   - the response body is empty.
   ///
@@ -165,6 +166,7 @@ class JellyfinAudioApi {
   /// that names no item (12.2), so `null` does not tell the two apart.
   /// Other errors (a malformed id is a 400) are thrown.
   Future<JellyfinLyrics?> lyrics({required String itemId}) async {
+    if (itemId.isEmpty) return null;
     return _http.requestJsonOrNull(
       '/Audio/${seg(itemId)}/Lyrics',
       objectOf(JellyfinLyrics.fromJson),

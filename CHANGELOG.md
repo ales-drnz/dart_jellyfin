@@ -16,7 +16,7 @@
 - `notifications.closeCode` and `closeReason` say why the server closed the socket.
 
 **Changed**
-- A request for an empty id throws an `ArgumentError`. URL builders still accept one, and `images.fetch()` returns `null`.
+- A request for an empty id throws an `ArgumentError`. URL builders still accept one, and `images.fetch()`, `audio.lyrics()` and `subtitles.fetch()` return `null`.
 - `genres.byName()` and the other lookups by name return `null` when the server answers with an empty entry.
 - `JellyfinUserData.copyWith()` keeps `likes` and `rating` in step.
 - A `GET` sent with `coalesce: false` is no longer repeated by the retry policy.

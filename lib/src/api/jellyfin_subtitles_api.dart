@@ -223,7 +223,8 @@ class JellyfinSubtitlesApi {
     return '$base/Videos/$itemId/$mediaSourceId/Subtitles/$index/subtitles.m3u8?segmentLength=$segmentLength&${encodeQuery(qp)}';
   }
 
-  /// Fetch the subtitle body as text. Returns null on 404.
+  /// Fetch the subtitle body as text. Returns null on 404, and for an empty
+  /// [itemId] or [mediaSourceId].
   ///
   /// The bytes are decoded by their byte-order mark, then the response's
   /// `charset`, then as UTF-8 with a Latin-1 fallback, so a UTF-8 file
@@ -234,6 +235,7 @@ class JellyfinSubtitlesApi {
     required int index,
     String format = formatVtt,
   }) async {
+    if (itemId.isEmpty || mediaSourceId.isEmpty) return null;
     return _http.requestTextOrNull(
       '/Videos/${seg(itemId)}/${seg(mediaSourceId)}/Subtitles/$index/Stream.$format',
     );
