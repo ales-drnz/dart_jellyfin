@@ -36,11 +36,14 @@ class JellyfinSystemApi {
     );
   }
 
-  /// `true` when the server replies to `/System/Info/Public`.
+  /// `true` when a server replies to `/System/Info/Public` with its id,
+  /// `false` when it cannot be reached, times out, or something else
+  /// answers there, such as another service on the same port.
+  ///
+  /// Never throws: a cancelled call and a closed client are `false` too.
   Future<bool> ping() async {
     try {
-      await publicInfo();
-      return true;
+      return (await publicInfo()).id?.isNotEmpty ?? false;
     } catch (_) {
       return false;
     }
