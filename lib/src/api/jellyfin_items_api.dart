@@ -91,7 +91,8 @@ class JellyfinItemsApi {
   /// them is a `List<String>`, and this wrapper does the encoding: never
   /// pre-join them.
   ///
-  /// Without [limit] the server sends every match, 8 MB for 10,000 tracks.
+  /// Without [limit] the server sends every match, about 8 MB for 10,000
+  /// tracks, or the first 100 of a search.
   ///
   /// A search with [searchTerm] ends after three pages of [limit] items,
   /// whatever the number of matches, and `totalRecordCount` stops there too

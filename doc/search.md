@@ -46,7 +46,7 @@ The timer waits until the user stops typing for a moment, so eight quick letters
 
 ### More than the first results
 
-The server goes on for three pages and no further. With pages of 50, a word that is in 1,000 titles gives 150 of them, then an empty page, and `totalRecordCount` says 150 too. So do not page through a search. When the user asks for more, search again with a larger `limit`, up to 1,000 for example. `items.count()` with the same `searchTerm` gives the real number.
+The server goes on for three pages and no further. With pages of 50, a word that is in 1,000 titles gives 150 of them, then an empty page, and `totalRecordCount` says 150 too. So do not page through a search. When the user asks for more, search again with a larger `limit`, up to 1,000 for example. Without a `limit` you get 100. `items.count()` with the same `searchTerm` gives the real number.
 
 ### Short results with hints
 
@@ -65,7 +65,7 @@ final hints = await jellyfin.search.hints(
 
 Each result has a `name`, a `type` that tells an album from a track, and the `itemId` to open it with. For the picture, pass `itemId` and `primaryImageTag` to `images.url()`.
 
-There is no second page here, and without a `limit` you get at most 100 results. With `musicArtist` as the only kind the answer is always empty: use `items.list()` for artists.
+There is no second page here. With `musicArtist` as the only kind the answer is always empty: use `items.list()` for artists.
 
 `hints` looks at media and artists. If your app also shows genres, studios or people, turn them on.
 
@@ -81,6 +81,7 @@ final albums = await jellyfin.items.list(
   includeItemTypes: const [JellyfinItemKind.musicAlbum],
   searchTerm: query,
   filters: const [JellyfinItemFilter.isFavorite],
+  limit: 50,
 );
 ```
 

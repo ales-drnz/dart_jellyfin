@@ -1,3 +1,29 @@
+## [0.5.3] - 27-12-2026
+
+**Added**
+- `JellyfinPaging` takes `atOnce`, which asks for two or three pages together and reads a whole library sooner.
+- An event printed in a log says what happened.
+
+**Changed**
+- `audio.universalStreamUrl()` lets an M4A with AAC and a WAV arrive as they are, where the server converted them. If your player cannot open them, pass your own `containers`.
+- `items.byIds()` asks for four groups of ids at a time, which is faster with thousands of them, and fails if the user or the server changes meanwhile.
+- A `401` for a request without a token says that the client has no token.
+- An HTML page that comes with an error is only in `body`, no longer in `message`.
+- After `close()`, `notifications.connect()` throws a `state` error.
+- After a timeout the idle connections close, so a change of network costs one wait instead of several.
+- The URLs of `universalStreamUrl()` and `subtitles.playlistUrl()` have their parameters in another order, so a cache that uses the whole URL as its key downloads them once more.
+
+**Fixed**
+- `artists.byName()` finds names with an accent or in another alphabet, such as Björk or Кино.
+- `artists.byName()` and `persons.byName()` find such names also when they have a slash.
+- A request that waits for a retry no longer goes back to the old server when the client has changed server, and fails instead.
+- A download cancelled when its last bytes have already arrived ends as cancelled.
+- A download fails when the server sends only a part, or a compressed body, that was not asked for.
+- With an HTTP client of your own that wraps the body, a cancelled request no longer leaves an uncaught error or never ends.
+- `requestStream()` with `stallTimeout: false` no longer waits forever for the text of an error.
+- A password with a `/` or a `#` in the server URL, and the secret of Quick Connect, no longer appear in exceptions.
+- A number too large to read, or `ProviderIds` in an unexpected form, no longer makes a whole page fail.
+
 ## [0.5.2] - 26-12-2026
 
 **Added**
