@@ -7,7 +7,6 @@ library;
 
 import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
-import '../jellyfin_parsing.dart';
 import '../jellyfin_vocabulary.dart';
 import 'jellyfin_lookup_helpers.dart';
 import 'jellyfin_query_helpers.dart';
@@ -45,34 +44,23 @@ class JellyfinStudiosApi {
     String? nameStartsWithOrGreater,
     String? nameLessThan,
     bool enableTotalRecordCount = true,
-  }) async {
-    final qp = <String, Object?>{
-      'startIndex': startIndex,
-      'enableUserData': enableUserData,
-      ...browseQuery(
-        userId: _http.userId,
-        parentId: parentId,
-        searchTerm: searchTerm,
-        limit: limit,
-        fields: fields,
-        includeItemTypes: includeItemTypes,
-        excludeItemTypes: excludeItemTypes,
-        isFavorite: isFavorite,
-        imageTypeLimit: imageTypeLimit,
-        enableImageTypes: enableImageTypes,
-        nameStartsWith: nameStartsWith,
-        nameStartsWithOrGreater: nameStartsWithOrGreater,
-        nameLessThan: nameLessThan,
-        enableTotalRecordCount: enableTotalRecordCount,
-      ),
-    };
-
-    return _http.requestJson(
-      '/Studios',
-      queryParameters: qp,
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+  }) => _http.itemPage('/Studios', {
+    'startIndex': startIndex,
+    'enableUserData': enableUserData,
+    'parentId': parentId,
+    'searchTerm': searchTerm,
+    'limit': limit,
+    'fields': fields,
+    'includeItemTypes': includeItemTypes,
+    'excludeItemTypes': excludeItemTypes,
+    'isFavorite': isFavorite,
+    'imageTypeLimit': imageTypeLimit,
+    'enableImageTypes': enableImageTypes,
+    'nameStartsWith': nameStartsWith,
+    'nameStartsWithOrGreater': nameStartsWithOrGreater,
+    'nameLessThan': nameLessThan,
+    if (!enableTotalRecordCount) 'enableTotalRecordCount': false,
+  });
 
   /// `GET /Studios/{name}` — the studio named [name].
   ///

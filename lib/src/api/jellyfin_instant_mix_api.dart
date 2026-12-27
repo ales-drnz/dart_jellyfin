@@ -7,8 +7,8 @@ library;
 
 import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
-import '../jellyfin_parsing.dart';
 import '../jellyfin_vocabulary.dart';
+import 'jellyfin_query_helpers.dart';
 import 'jellyfin_url_helpers.dart';
 
 /// `/{ItemType}/{id}/InstantMix` — server-side radio.
@@ -147,20 +147,11 @@ class JellyfinInstantMixApi {
     bool enableImages = true,
     bool enableUserData = true,
     int? imageTypeLimit,
-  }) async {
-    final qp = <String, Object?>{
-      'userId': ?_http.userId,
-      'enableImages': enableImages,
-      'enableUserData': enableUserData,
-      'limit': ?limit,
-      if (fields.isNotEmpty) 'fields': fields,
-      'imageTypeLimit': ?imageTypeLimit,
-    };
-
-    return _http.requestJson(
-      path,
-      queryParameters: qp,
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+  }) => _http.itemPage(path, {
+    'enableImages': enableImages,
+    'enableUserData': enableUserData,
+    'limit': limit,
+    'fields': fields,
+    'imageTypeLimit': imageTypeLimit,
+  });
 }

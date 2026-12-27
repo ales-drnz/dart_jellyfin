@@ -9,6 +9,7 @@ import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
 import '../jellyfin_vocabulary.dart';
+import 'jellyfin_query_helpers.dart';
 import 'jellyfin_url_helpers.dart';
 
 /// `/Channels` — plugin-provided IPTV / online-source channels.
@@ -33,26 +34,14 @@ class JellyfinChannelsApi {
     bool? supportsLatestItems,
     bool? supportsMediaDeletion,
     bool? isFavorite,
-  }) async {
-    final qp = <String, Object?>{
-      'userId': ?_http.userId,
-      'startIndex': ?startIndex,
-      'limit': ?limit,
-    };
-    if (supportsLatestItems != null) {
-      qp['supportsLatestItems'] = supportsLatestItems;
-    }
-    if (supportsMediaDeletion != null) {
-      qp['supportsMediaDeletion'] = supportsMediaDeletion;
-    }
-    if (isFavorite != null) qp['isFavorite'] = isFavorite;
+  }) => _http.itemPage('/Channels', {
+    'startIndex': startIndex,
+    'limit': limit,
 
-    return _http.requestJson(
-      '/Channels',
-      queryParameters: qp,
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+    'supportsLatestItems': supportsLatestItems,
+    'supportsMediaDeletion': supportsMediaDeletion,
+    'isFavorite': isFavorite,
+  });
 
   /// `GET /Channels/{channelId}/Items` — items inside a channel,
   /// optionally scoped to a sub-folder by [folderId].
@@ -65,26 +54,15 @@ class JellyfinChannelsApi {
     bool descending = false,
     List<JellyfinItemFilter> filters = const [],
     List<JellyfinItemField> fields = const [],
-  }) async {
-    final qp = <String, Object?>{
-      'userId': ?_http.userId,
-      'folderId': ?folderId,
-      'startIndex': ?startIndex,
-      'limit': ?limit,
-    };
-    if (sortBy.isNotEmpty) {
-      qp['sortBy'] = sortBy;
-      qp['sortOrder'] = descending ? 'Descending' : 'Ascending';
-    }
-    if (filters.isNotEmpty) qp['filters'] = filters;
-    if (fields.isNotEmpty) qp['fields'] = fields;
+  }) async => _http.itemPage('/Channels/${seg(channelId)}/Items', {
+    'folderId': folderId,
+    'startIndex': startIndex,
+    'limit': limit,
 
-    return _http.requestJson(
-      '/Channels/${seg(channelId)}/Items',
-      queryParameters: qp,
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+    ...sorting(sortBy, descending),
+    'filters': filters,
+    'fields': fields,
+  });
 
   /// `GET /Channels/Items/Latest` — latest items across all channels.
   Future<JellyfinQueryResult<JellyfinItem>> latest({
@@ -93,22 +71,13 @@ class JellyfinChannelsApi {
     List<String> channelIds = const [],
     List<JellyfinItemFilter> filters = const [],
     List<JellyfinItemField> fields = const [],
-  }) async {
-    final qp = <String, Object?>{
-      'userId': ?_http.userId,
-      'startIndex': ?startIndex,
-      'limit': ?limit,
-      if (channelIds.isNotEmpty) 'channelIds': channelIds,
-      if (filters.isNotEmpty) 'filters': filters,
-      if (fields.isNotEmpty) 'fields': fields,
-    };
-
-    return _http.requestJson(
-      '/Channels/Items/Latest',
-      queryParameters: qp,
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+  }) => _http.itemPage('/Channels/Items/Latest', {
+    'startIndex': startIndex,
+    'limit': limit,
+    'channelIds': channelIds,
+    'filters': filters,
+    'fields': fields,
+  });
 
   /// `GET /Channels/{channelId}/Features` — feature flags for one
   /// channel (supports search, item sort, deletion, etc.).

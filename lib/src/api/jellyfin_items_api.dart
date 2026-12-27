@@ -151,55 +151,43 @@ class JellyfinItemsApi {
     bool enableTotalRecordCount = true,
     int? imageTypeLimit,
     List<String> enableImageTypes = const [],
-  }) async {
-    final qp =
-        _narrowing(
-            parentId: parentId,
-            includeItemTypes: includeItemTypes,
-            excludeItemTypes: excludeItemTypes,
-            mediaTypes: mediaTypes,
-            searchTerm: searchTerm,
-            filters: filters,
-            ids: ids,
-            excludeItemIds: excludeItemIds,
-            genreIds: genreIds,
-            genres: genres,
-            artistIds: artistIds,
-            artists: artists,
-            albumArtistIds: albumArtistIds,
-            contributingArtistIds: contributingArtistIds,
-            albumIds: albumIds,
-            albums: albums,
-            studioIds: studioIds,
-            studios: studios,
-            personIds: personIds,
-            tags: tags,
-            officialRatings: officialRatings,
-            years: years,
-            nameStartsWith: nameStartsWith,
-            isFavorite: isFavorite,
-            isPlayed: isPlayed,
-            recursive: recursive,
-            enableTotalRecordCount: enableTotalRecordCount,
-          )
-          ..['startIndex'] = startIndex
-          ..['enableImages'] = enableImages
-          ..['enableUserData'] = enableUserData;
-    if (limit != null) qp['limit'] = limit;
-    if (sortBy.isNotEmpty) {
-      qp['sortBy'] = sortBy;
-      qp['sortOrder'] = descending ? 'Descending' : 'Ascending';
-    }
-    if (fields.isNotEmpty) qp['fields'] = fields;
-    if (imageTypeLimit != null) qp['imageTypeLimit'] = imageTypeLimit;
-    if (enableImageTypes.isNotEmpty) qp['enableImageTypes'] = enableImageTypes;
-
-    return _http.requestJson(
-      '/Items',
-      queryParameters: qp,
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+  }) => _http.itemPage('/Items', {
+    'parentId': parentId,
+    'includeItemTypes': includeItemTypes,
+    'excludeItemTypes': excludeItemTypes,
+    'mediaTypes': mediaTypes,
+    'searchTerm': searchTerm,
+    'filters': filters,
+    'ids': ids,
+    'excludeItemIds': excludeItemIds,
+    'genreIds': genreIds,
+    'genres': genres,
+    'artistIds': artistIds,
+    'artists': artists,
+    'albumArtistIds': albumArtistIds,
+    'contributingArtistIds': contributingArtistIds,
+    'albumIds': albumIds,
+    'albums': albums,
+    'studioIds': studioIds,
+    'studios': studios,
+    'personIds': personIds,
+    'tags': tags,
+    'officialRatings': officialRatings,
+    'years': years,
+    'nameStartsWith': nameStartsWith,
+    'isFavorite': isFavorite,
+    'isPlayed': isPlayed,
+    'recursive': recursive,
+    'enableTotalRecordCount': enableTotalRecordCount,
+    'startIndex': startIndex,
+    'enableImages': enableImages,
+    'enableUserData': enableUserData,
+    'limit': limit,
+    ...sorting(sortBy, descending),
+    'fields': fields,
+    'imageTypeLimit': imageTypeLimit,
+    'enableImageTypes': enableImageTypes,
+  });
 
   /// How many items match — without transferring them.
   ///
@@ -235,125 +223,38 @@ class JellyfinItemsApi {
     bool? isPlayed,
     bool recursive = true,
   }) async {
-    final qp =
-        _narrowing(
-            parentId: parentId,
-            includeItemTypes: includeItemTypes,
-            excludeItemTypes: excludeItemTypes,
-            mediaTypes: mediaTypes,
-            searchTerm: searchTerm,
-            filters: filters,
-            ids: ids,
-            excludeItemIds: excludeItemIds,
-            genreIds: genreIds,
-            genres: genres,
-            artistIds: artistIds,
-            artists: artists,
-            albumArtistIds: albumArtistIds,
-            contributingArtistIds: contributingArtistIds,
-            albumIds: albumIds,
-            albums: albums,
-            studioIds: studioIds,
-            studios: studios,
-            personIds: personIds,
-            tags: tags,
-            officialRatings: officialRatings,
-            years: years,
-            nameStartsWith: nameStartsWith,
-            isFavorite: isFavorite,
-            isPlayed: isPlayed,
-            recursive: recursive,
-            enableTotalRecordCount: true,
-          )
-          ..['limit'] = 0
-          ..['enableImages'] = false
-          ..['enableUserData'] = false;
-
-    final res = await _http.request<Map<String, Object?>>(
-      '/Items',
-      queryParameters: qp,
+    final page = await list(
+      parentId: parentId,
+      includeItemTypes: includeItemTypes,
+      excludeItemTypes: excludeItemTypes,
+      mediaTypes: mediaTypes,
+      searchTerm: searchTerm,
+      filters: filters,
+      ids: ids,
+      excludeItemIds: excludeItemIds,
+      genreIds: genreIds,
+      genres: genres,
+      artistIds: artistIds,
+      artists: artists,
+      albumArtistIds: albumArtistIds,
+      contributingArtistIds: contributingArtistIds,
+      albumIds: albumIds,
+      albums: albums,
+      studioIds: studioIds,
+      studios: studios,
+      personIds: personIds,
+      tags: tags,
+      officialRatings: officialRatings,
+      years: years,
+      nameStartsWith: nameStartsWith,
+      isFavorite: isFavorite,
+      isPlayed: isPlayed,
+      recursive: recursive,
+      limit: 0,
+      enableImages: false,
+      enableUserData: false,
     );
-    final raw = res.data;
-    if (raw == null) return 0;
-    final v = raw['TotalRecordCount'];
-    if (v is int) return v;
-    if (v is String) return int.tryParse(v) ?? 0;
-    return 0;
-  }
-
-  /// Builds the `/Items` query parameters shared by [list] and [count].
-  ///
-  /// Lives in one place so the two can never drift apart: whatever
-  /// narrows a page also narrows a count. List values are handed to the
-  /// transport unjoined — see [JellyfinConnection.request].
-  Map<String, Object?> _narrowing({
-    required String? parentId,
-    required List<JellyfinItemKind> includeItemTypes,
-    required List<JellyfinItemKind> excludeItemTypes,
-    required List<JellyfinMediaType> mediaTypes,
-    required String? searchTerm,
-    required List<JellyfinItemFilter> filters,
-    required List<String> ids,
-    required List<String> excludeItemIds,
-    required List<String> genreIds,
-    required List<String> genres,
-    required List<String> artistIds,
-    required List<String> artists,
-    required List<String> albumArtistIds,
-    required List<String> contributingArtistIds,
-    required List<String> albumIds,
-    required List<String> albums,
-    required List<String> studioIds,
-    required List<String> studios,
-    required List<String> personIds,
-    required List<String> tags,
-    required List<String> officialRatings,
-    required List<int> years,
-    required String? nameStartsWith,
-    required bool? isFavorite,
-    required bool? isPlayed,
-    required bool recursive,
-    required bool enableTotalRecordCount,
-  }) {
-    final qp = <String, Object?>{
-      'userId': ?_http.userId,
-      'recursive': recursive,
-      'enableTotalRecordCount': enableTotalRecordCount,
-      'parentId': ?parentId,
-    };
-    if (includeItemTypes.isNotEmpty) {
-      qp['includeItemTypes'] = includeItemTypes;
-    }
-    if (excludeItemTypes.isNotEmpty) {
-      qp['excludeItemTypes'] = excludeItemTypes;
-    }
-    if (mediaTypes.isNotEmpty) qp['mediaTypes'] = mediaTypes;
-    if (searchTerm != null && searchTerm.isNotEmpty) {
-      qp['searchTerm'] = searchTerm;
-    }
-    if (filters.isNotEmpty) qp['filters'] = filters;
-    if (ids.isNotEmpty) qp['ids'] = ids;
-    if (excludeItemIds.isNotEmpty) qp['excludeItemIds'] = excludeItemIds;
-    if (genreIds.isNotEmpty) qp['genreIds'] = genreIds;
-    if (genres.isNotEmpty) qp['genres'] = genres;
-    if (artistIds.isNotEmpty) qp['artistIds'] = artistIds;
-    if (artists.isNotEmpty) qp['artists'] = artists;
-    if (albumArtistIds.isNotEmpty) qp['albumArtistIds'] = albumArtistIds;
-    if (contributingArtistIds.isNotEmpty) {
-      qp['contributingArtistIds'] = contributingArtistIds;
-    }
-    if (albumIds.isNotEmpty) qp['albumIds'] = albumIds;
-    if (albums.isNotEmpty) qp['albums'] = albums;
-    if (studioIds.isNotEmpty) qp['studioIds'] = studioIds;
-    if (studios.isNotEmpty) qp['studios'] = studios;
-    if (personIds.isNotEmpty) qp['personIds'] = personIds;
-    if (tags.isNotEmpty) qp['tags'] = tags;
-    if (officialRatings.isNotEmpty) qp['officialRatings'] = officialRatings;
-    if (years.isNotEmpty) qp['years'] = years;
-    if (nameStartsWith != null) qp['nameStartsWith'] = nameStartsWith;
-    if (isFavorite != null) qp['isFavorite'] = isFavorite;
-    if (isPlayed != null) qp['isPlayed'] = isPlayed;
-    return qp;
+    return page.totalRecordCount;
   }
 
   /// The items with these ids, in the order of [itemIds]: a saved queue,
@@ -431,27 +332,18 @@ class JellyfinItemsApi {
     List<String> enableImageTypes = const [],
     bool enableUserData = true,
     bool enableTotalRecordCount = true,
-  }) async {
-    final userId = _http.userId;
-    final qp = <String, Object?>{
-      'userId': ?userId,
-      'startIndex': startIndex,
-      'enableImages': true,
-      'enableUserData': enableUserData,
-      'limit': ?limit,
-      'parentId': ?parentId,
-      if (mediaTypes.isNotEmpty) 'mediaTypes': mediaTypes,
-      if (fields.isNotEmpty) 'fields': fields,
-      'imageTypeLimit': ?imageTypeLimit,
-      if (enableImageTypes.isNotEmpty) 'enableImageTypes': enableImageTypes,
-      if (!enableTotalRecordCount) 'enableTotalRecordCount': false,
-    };
-    return _http.requestJson(
-      '/UserItems/Resume',
-      queryParameters: qp,
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+  }) => _http.itemPage('/UserItems/Resume', {
+    'startIndex': startIndex,
+    'enableImages': true,
+    'enableUserData': enableUserData,
+    'limit': limit,
+    'parentId': parentId,
+    'mediaTypes': mediaTypes,
+    'fields': fields,
+    'imageTypeLimit': imageTypeLimit,
+    'enableImageTypes': enableImageTypes,
+    if (!enableTotalRecordCount) 'enableTotalRecordCount': false,
+  });
 
   /// `GET /Items/Root` — the user's root folder. Returned as a
   /// single [JellyfinItem]; treat it as the "Home" parent.
@@ -470,14 +362,7 @@ class JellyfinItemsApi {
   /// the server schedules ahead of this item).
   Future<JellyfinQueryResult<JellyfinItem>> intros({
     required String itemId,
-  }) async {
-    final userId = _http.userId;
-    return _http.requestJson(
-      '/Items/${seg(itemId)}/Intros',
-      queryParameters: {'userId': ?userId},
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+  }) async => _http.itemPage('/Items/${seg(itemId)}/Intros', {});
 
   /// `GET /Items/{itemId}/LocalTrailers` — every local trailer file
   /// attached to the item (returned as a flat list).

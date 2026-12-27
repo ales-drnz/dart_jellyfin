@@ -9,7 +9,6 @@ library;
 
 import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
-import '../jellyfin_parsing.dart';
 import '../jellyfin_vocabulary.dart';
 import 'jellyfin_lookup_helpers.dart';
 import 'jellyfin_persons_api.dart';
@@ -175,27 +174,25 @@ class JellyfinArtistsApi {
     int? imageTypeLimit,
     List<String> enableImageTypes = const [],
     bool enableTotalRecordCount = true,
-  }) => _artistsRoute(
-    '/Artists',
-    parentId: parentId,
-    searchTerm: searchTerm,
-    startIndex: startIndex,
-    limit: limit,
-    sortBy: sortBy,
-    descending: descending,
-    fields: fields,
-    filters: filters,
-    isFavorite: isFavorite,
-    genreIds: genreIds,
-    genres: genres,
-    years: years,
-    nameStartsWith: nameStartsWith,
-    enableUserData: enableUserData,
-    enableImages: enableImages,
-    imageTypeLimit: imageTypeLimit,
-    enableImageTypes: enableImageTypes,
-    enableTotalRecordCount: enableTotalRecordCount,
-  );
+  }) => _http.itemPage('/Artists', {
+    'startIndex': startIndex,
+    'enableUserData': enableUserData,
+    'enableImages': enableImages,
+    'parentId': parentId,
+    'searchTerm': searchTerm,
+    'limit': limit,
+    ...sorting(sortBy, descending),
+    'fields': fields,
+    'filters': filters,
+    'isFavorite': isFavorite,
+    'nameStartsWith': nameStartsWith,
+    'imageTypeLimit': imageTypeLimit,
+    'enableImageTypes': enableImageTypes,
+    if (!enableTotalRecordCount) 'enableTotalRecordCount': false,
+    'genreIds': genreIds,
+    'genres': genres,
+    'years': years,
+  });
 
   /// `GET /Artists/AlbumArtists` — the `MusicArtist` items credited as
   /// album artist, the ones with an album of their own.
@@ -220,78 +217,25 @@ class JellyfinArtistsApi {
     int? imageTypeLimit,
     List<String> enableImageTypes = const [],
     bool enableTotalRecordCount = true,
-  }) => _artistsRoute(
-    '/Artists/AlbumArtists',
-    parentId: parentId,
-    searchTerm: searchTerm,
-    startIndex: startIndex,
-    limit: limit,
-    sortBy: sortBy,
-    descending: descending,
-    fields: fields,
-    filters: filters,
-    isFavorite: isFavorite,
-    genreIds: genreIds,
-    genres: genres,
-    years: years,
-    nameStartsWith: nameStartsWith,
-    enableUserData: enableUserData,
-    enableImages: enableImages,
-    imageTypeLimit: imageTypeLimit,
-    enableImageTypes: enableImageTypes,
-    enableTotalRecordCount: enableTotalRecordCount,
-  );
-
-  Future<JellyfinQueryResult<JellyfinItem>> _artistsRoute(
-    String path, {
-    required String? parentId,
-    required String? searchTerm,
-    required int startIndex,
-    required int? limit,
-    required List<JellyfinSortField> sortBy,
-    required bool descending,
-    required List<JellyfinItemField> fields,
-    required List<JellyfinItemFilter> filters,
-    required bool? isFavorite,
-    required List<String> genreIds,
-    required List<String> genres,
-    required List<int> years,
-    required String? nameStartsWith,
-    required bool enableUserData,
-    required bool enableImages,
-    required int? imageTypeLimit,
-    required List<String> enableImageTypes,
-    required bool enableTotalRecordCount,
-  }) {
-    final qp = <String, Object?>{
-      'startIndex': startIndex,
-      'enableUserData': enableUserData,
-      'enableImages': enableImages,
-      ...browseQuery(
-        userId: _http.userId,
-        parentId: parentId,
-        searchTerm: searchTerm,
-        limit: limit,
-        sortBy: sortBy,
-        descending: descending,
-        fields: fields,
-        filters: filters,
-        isFavorite: isFavorite,
-        nameStartsWith: nameStartsWith,
-        imageTypeLimit: imageTypeLimit,
-        enableImageTypes: enableImageTypes,
-        enableTotalRecordCount: enableTotalRecordCount,
-      ),
-      if (genreIds.isNotEmpty) 'genreIds': genreIds,
-      if (genres.isNotEmpty) 'genres': genres,
-      if (years.isNotEmpty) 'years': years,
-    };
-    return _http.requestJson(
-      path,
-      queryParameters: qp,
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+  }) => _http.itemPage('/Artists/AlbumArtists', {
+    'startIndex': startIndex,
+    'enableUserData': enableUserData,
+    'enableImages': enableImages,
+    'parentId': parentId,
+    'searchTerm': searchTerm,
+    'limit': limit,
+    ...sorting(sortBy, descending),
+    'fields': fields,
+    'filters': filters,
+    'isFavorite': isFavorite,
+    'nameStartsWith': nameStartsWith,
+    'imageTypeLimit': imageTypeLimit,
+    'enableImageTypes': enableImageTypes,
+    if (!enableTotalRecordCount) 'enableTotalRecordCount': false,
+    'genreIds': genreIds,
+    'genres': genres,
+    'years': years,
+  });
 
   /// The artist or album artist named [name], or `null` when there is
   /// none.

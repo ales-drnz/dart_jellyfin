@@ -135,20 +135,11 @@ class JellyfinPlaylistsApi {
     int startIndex = 0,
     int? limit,
     List<JellyfinItemField> fields = const [],
-  }) async {
-    final userId = _http.userId;
-    final qp = <String, Object?>{
-      'userId': ?userId,
-      'startIndex': startIndex,
-      if (fields.isNotEmpty) 'fields': fields,
-      'limit': ?limit,
-    };
-    return _http.requestJson(
-      '/Playlists/${seg(playlistId)}/Items',
-      queryParameters: qp,
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+  }) async => _http.itemPage('/Playlists/${seg(playlistId)}/Items', {
+    'startIndex': startIndex,
+    'fields': fields,
+    'limit': limit,
+  });
 
   /// Append items to a playlist, in the order of [itemIds].
   ///

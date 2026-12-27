@@ -130,19 +130,11 @@ class JellyfinLibraryApi {
     int? startIndex,
     int? limit,
     List<JellyfinItemField> fields = const [],
-  }) async {
-    final qp = <String, Object?>{
-      'userId': ?_http.userId,
-      'startIndex': ?startIndex,
-      'limit': ?limit,
-      if (fields.isNotEmpty) 'fields': fields,
-    };
-    return _http.requestJson(
-      '/Items/${seg(itemId)}/Collections',
-      queryParameters: qp,
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+  }) async => _http.itemPage('/Items/${seg(itemId)}/Collections', {
+    'startIndex': startIndex,
+    'limit': limit,
+    'fields': fields,
+  });
 
   /// `GET /Items/{itemId}/ThemeMedia` — title-screen theme media
   /// (songs and videos) plus inherited ones, returned together.
@@ -308,36 +300,17 @@ class JellyfinLibraryApi {
     int? limit,
     List<JellyfinItemField> fields = const [],
     String? userId,
-  }) async {
-    final qp = <String, Object?>{};
-    final uid = userId ?? _http.userId;
-    if (uid != null) qp['userId'] = uid;
-    if (excludeArtistIds.isNotEmpty) {
-      qp['excludeArtistIds'] = excludeArtistIds;
-    }
-    if (limit != null) qp['limit'] = limit;
-    if (fields.isNotEmpty) qp['fields'] = fields;
-    return _http.requestJson(
-      path,
-      queryParameters: qp,
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+  }) => _http.itemPage(path, {
+    'userId': ?userId,
+    'excludeArtistIds': excludeArtistIds,
+    'limit': limit,
+    'fields': fields,
+  });
 
   Future<JellyfinQueryResult<JellyfinItem>> _themeBucket(
     String path,
     bool inheritFromParent,
-  ) async {
-    final qp = <String, Object?>{
-      'inheritFromParent': inheritFromParent,
-      'userId': ?_http.userId,
-    };
-    return _http.requestJson(
-      path,
-      queryParameters: qp,
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+  ) => _http.itemPage(path, {'inheritFromParent': inheritFromParent});
 
   Future<void> _notifyExternal(
     String path, {

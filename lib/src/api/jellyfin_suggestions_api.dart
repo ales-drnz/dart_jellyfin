@@ -8,8 +8,8 @@ library;
 
 import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
-import '../jellyfin_parsing.dart';
 import '../jellyfin_vocabulary.dart';
+import 'jellyfin_query_helpers.dart';
 
 /// `/Items/Suggestions` — server-curated picks for the current user.
 ///
@@ -35,20 +35,11 @@ class JellyfinSuggestionsApi {
     int? startIndex,
     int? limit,
     bool enableTotalRecordCount = true,
-  }) async {
-    final qp = <String, Object?>{
-      'enableTotalRecordCount': enableTotalRecordCount,
-      'userId': ?_http.userId,
-      if (mediaType.isNotEmpty) 'mediaType': mediaType,
-      if (type.isNotEmpty) 'type': type,
-      'startIndex': ?startIndex,
-      'limit': ?limit,
-    };
-
-    return _http.requestJson(
-      '/Items/Suggestions',
-      queryParameters: qp,
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+  }) => _http.itemPage('/Items/Suggestions', {
+    'enableTotalRecordCount': enableTotalRecordCount,
+    'mediaType': mediaType,
+    'type': type,
+    'startIndex': startIndex,
+    'limit': limit,
+  });
 }

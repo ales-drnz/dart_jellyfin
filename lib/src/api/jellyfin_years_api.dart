@@ -40,33 +40,21 @@ class JellyfinYearsApi {
     List<String> enableImageTypes = const [],
     bool recursive = true,
     bool enableImages = true,
-  }) async {
-    final qp = <String, Object?>{
-      'startIndex': startIndex,
-      'recursive': recursive,
-      'enableUserData': enableUserData,
-      'enableImages': enableImages,
-      ...browseQuery(
-        userId: _http.userId,
-        parentId: parentId,
-        limit: limit,
-        sortBy: sortBy,
-        descending: descending,
-        fields: fields,
-        includeItemTypes: includeItemTypes,
-        excludeItemTypes: excludeItemTypes,
-        imageTypeLimit: imageTypeLimit,
-        enableImageTypes: enableImageTypes,
-      ),
-      if (mediaTypes.isNotEmpty) 'mediaTypes': mediaTypes,
-    };
-
-    return _http.requestJson(
-      '/Years',
-      queryParameters: qp,
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+  }) => _http.itemPage('/Years', {
+    'startIndex': startIndex,
+    'recursive': recursive,
+    'enableUserData': enableUserData,
+    'enableImages': enableImages,
+    'parentId': parentId,
+    'limit': limit,
+    ...sorting(sortBy, descending),
+    'fields': fields,
+    'includeItemTypes': includeItemTypes,
+    'excludeItemTypes': excludeItemTypes,
+    'imageTypeLimit': imageTypeLimit,
+    'enableImageTypes': enableImageTypes,
+    'mediaTypes': mediaTypes,
+  });
 
   /// `GET /Years/{year}` — the entry of a single year.
   ///

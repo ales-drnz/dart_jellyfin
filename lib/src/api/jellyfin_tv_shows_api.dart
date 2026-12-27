@@ -8,8 +8,8 @@ library;
 
 import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
-import '../jellyfin_parsing.dart';
 import '../jellyfin_vocabulary.dart';
+import 'jellyfin_query_helpers.dart';
 import 'jellyfin_url_helpers.dart';
 
 /// `/Shows/*` — TV-series-specific browsing.
@@ -49,32 +49,22 @@ class JellyfinTvShowsApi {
     bool enableUserData = true,
     int? imageTypeLimit,
     List<String> enableImageTypes = const [],
-  }) async {
-    final qp = <String, Object?>{
-      'enableImages': enableImages,
-      'enableUserData': enableUserData,
-      'userId': ?_http.userId,
-      'season': ?season,
-      'seasonId': ?seasonId,
-      'isMissing': ?isMissing,
-      'adjacentTo': ?adjacentTo,
-      'startItemId': ?startItemId,
-      'startIndex': ?startIndex,
-      'limit': ?limit,
-      if (fields.isNotEmpty) 'fields': fields,
-      'sortBy': ?sortBy,
-      'imageTypeLimit': ?imageTypeLimit,
-    };
-    if (enableImageTypes.isNotEmpty) {
-      qp['enableImageTypes'] = enableImageTypes;
-    }
+  }) async => _http.itemPage('/Shows/${seg(seriesId)}/Episodes', {
+    'enableImages': enableImages,
+    'enableUserData': enableUserData,
+    'season': season,
+    'seasonId': seasonId,
+    'isMissing': isMissing,
+    'adjacentTo': adjacentTo,
+    'startItemId': startItemId,
+    'startIndex': startIndex,
+    'limit': limit,
+    'fields': fields,
+    'sortBy': sortBy,
+    'imageTypeLimit': imageTypeLimit,
 
-    return _http.requestJson(
-      '/Shows/${seg(seriesId)}/Episodes',
-      queryParameters: qp,
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+    'enableImageTypes': enableImageTypes,
+  });
 
   /// `/Shows/{seriesId}/Seasons` — seasons of a series.
   Future<JellyfinQueryResult<JellyfinItem>> seasons({
@@ -87,27 +77,17 @@ class JellyfinTvShowsApi {
     bool enableUserData = true,
     int? imageTypeLimit,
     List<String> enableImageTypes = const [],
-  }) async {
-    final qp = <String, Object?>{
-      'enableImages': enableImages,
-      'enableUserData': enableUserData,
-      'userId': ?_http.userId,
-      'isSpecialSeason': ?isSpecialSeason,
-      'isMissing': ?isMissing,
-      'adjacentTo': ?adjacentTo,
-      if (fields.isNotEmpty) 'fields': fields,
-      'imageTypeLimit': ?imageTypeLimit,
-    };
-    if (enableImageTypes.isNotEmpty) {
-      qp['enableImageTypes'] = enableImageTypes;
-    }
+  }) async => _http.itemPage('/Shows/${seg(seriesId)}/Seasons', {
+    'enableImages': enableImages,
+    'enableUserData': enableUserData,
+    'isSpecialSeason': isSpecialSeason,
+    'isMissing': isMissing,
+    'adjacentTo': adjacentTo,
+    'fields': fields,
+    'imageTypeLimit': imageTypeLimit,
 
-    return _http.requestJson(
-      '/Shows/${seg(seriesId)}/Seasons',
-      queryParameters: qp,
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+    'enableImageTypes': enableImageTypes,
+  });
 
   /// `/Shows/NextUp` — server-curated "what to watch next" episodes.
   Future<JellyfinQueryResult<JellyfinItem>> nextUp({
@@ -124,32 +104,22 @@ class JellyfinTvShowsApi {
     bool enableTotalRecordCount = true,
     bool enableResumable = true,
     bool enableRewatching = false,
-  }) async {
-    final qp = <String, Object?>{
-      'enableImages': enableImages,
-      'enableUserData': enableUserData,
-      'enableTotalRecordCount': enableTotalRecordCount,
-      'enableResumable': enableResumable,
-      'enableRewatching': enableRewatching,
-      'userId': ?_http.userId,
-      'seriesId': ?seriesId,
-      'parentId': ?parentId,
-      'startIndex': ?startIndex,
-      'limit': ?limit,
-      if (fields.isNotEmpty) 'fields': fields,
-      'nextUpDateCutoff': ?nextUpDateCutoff,
-      'imageTypeLimit': ?imageTypeLimit,
-    };
-    if (enableImageTypes.isNotEmpty) {
-      qp['enableImageTypes'] = enableImageTypes;
-    }
+  }) => _http.itemPage('/Shows/NextUp', {
+    'enableImages': enableImages,
+    'enableUserData': enableUserData,
+    'enableTotalRecordCount': enableTotalRecordCount,
+    'enableResumable': enableResumable,
+    'enableRewatching': enableRewatching,
+    'seriesId': seriesId,
+    'parentId': parentId,
+    'startIndex': startIndex,
+    'limit': limit,
+    'fields': fields,
+    'nextUpDateCutoff': nextUpDateCutoff,
+    'imageTypeLimit': imageTypeLimit,
 
-    return _http.requestJson(
-      '/Shows/NextUp',
-      queryParameters: qp,
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+    'enableImageTypes': enableImageTypes,
+  });
 
   /// `/Shows/Upcoming` — episodes whose premiere date is in the future.
   Future<JellyfinQueryResult<JellyfinItem>> upcoming({
@@ -161,25 +131,15 @@ class JellyfinTvShowsApi {
     bool enableUserData = true,
     int? imageTypeLimit,
     List<String> enableImageTypes = const [],
-  }) async {
-    final qp = <String, Object?>{
-      'enableImages': enableImages,
-      'enableUserData': enableUserData,
-      'userId': ?_http.userId,
-      'parentId': ?parentId,
-      'startIndex': ?startIndex,
-      'limit': ?limit,
-      if (fields.isNotEmpty) 'fields': fields,
-      'imageTypeLimit': ?imageTypeLimit,
-    };
-    if (enableImageTypes.isNotEmpty) {
-      qp['enableImageTypes'] = enableImageTypes;
-    }
+  }) => _http.itemPage('/Shows/Upcoming', {
+    'enableImages': enableImages,
+    'enableUserData': enableUserData,
+    'parentId': parentId,
+    'startIndex': startIndex,
+    'limit': limit,
+    'fields': fields,
+    'imageTypeLimit': imageTypeLimit,
 
-    return _http.requestJson(
-      '/Shows/Upcoming',
-      queryParameters: qp,
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+    'enableImageTypes': enableImageTypes,
+  });
 }

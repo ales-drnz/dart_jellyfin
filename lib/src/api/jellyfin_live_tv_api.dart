@@ -44,23 +44,15 @@ class JellyfinLiveTvApi {
     bool enableUserData = true,
     List<JellyfinSortField> sortBy = const [],
     bool descending = false,
-  }) async {
-    final qp = <String, Object?>{
-      'userId': ?_http.userId,
-      'startIndex': startIndex,
-      'enableUserData': enableUserData,
-      if (sortBy.isNotEmpty) 'sortBy': sortBy,
-      'sortOrder': descending ? 'Descending' : 'Ascending',
-      'limit': ?limit,
-      'isFavorite': ?isFavorite,
-      'type': ?type,
-    };
-    return _http.requestJson(
-      '/LiveTv/Channels',
-      queryParameters: qp,
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+  }) => _http.itemPage('/LiveTv/Channels', {
+    'startIndex': startIndex,
+    'enableUserData': enableUserData,
+    'sortBy': sortBy,
+    'sortOrder': descending ? 'Descending' : 'Ascending',
+    'limit': limit,
+    'isFavorite': isFavorite,
+    'type': type,
+  });
 
   /// `GET /LiveTv/Channels/{channelId}` — single channel by id.
   ///
@@ -100,31 +92,23 @@ class JellyfinLiveTvApi {
     int? limit,
     List<JellyfinSortField> sortBy = const [JellyfinSortField.startDate],
     bool descending = false,
-  }) async {
-    final qp = <String, Object?>{
-      'userId': ?_http.userId,
-      'startIndex': startIndex,
-      'sortOrder': descending ? 'Descending' : 'Ascending',
-      if (sortBy.isNotEmpty) 'sortBy': sortBy,
-      if (channelIds.isNotEmpty) 'channelIds': channelIds,
-      'minStartDate': ?minStartDate,
-      'maxStartDate': ?maxStartDate,
-      'minEndDate': ?minEndDate,
-      'maxEndDate': ?maxEndDate,
-      'isMovie': ?isMovie,
-      'isSeries': ?isSeries,
-      'isNews': ?isNews,
-      'isKids': ?isKids,
-      'isSports': ?isSports,
-      'hasAired': ?hasAired,
-      'limit': ?limit,
-    };
-    return _http.requestJson(
-      '/LiveTv/Programs',
-      queryParameters: qp,
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+  }) => _http.itemPage('/LiveTv/Programs', {
+    'startIndex': startIndex,
+    'sortOrder': descending ? 'Descending' : 'Ascending',
+    'sortBy': sortBy,
+    'channelIds': channelIds,
+    'minStartDate': minStartDate,
+    'maxStartDate': maxStartDate,
+    'minEndDate': minEndDate,
+    'maxEndDate': maxEndDate,
+    'isMovie': isMovie,
+    'isSeries': isSeries,
+    'isNews': isNews,
+    'isKids': isKids,
+    'isSports': isSports,
+    'hasAired': hasAired,
+    'limit': limit,
+  });
 
   /// `GET /LiveTv/Programs/Recommended` — algorithm-curated picks.
   Future<JellyfinQueryResult<JellyfinItem>> recommendedPrograms({
@@ -136,24 +120,16 @@ class JellyfinLiveTvApi {
     bool? isSports,
     bool? isNews,
     bool? isKids,
-  }) async {
-    final qp = <String, Object?>{
-      'userId': ?_http.userId,
-      'isAiring': isAiring,
-      'limit': ?limit,
-      'hasAired': ?hasAired,
-      'isSeries': ?isSeries,
-      'isMovie': ?isMovie,
-      'isSports': ?isSports,
-      'isNews': ?isNews,
-      'isKids': ?isKids,
-    };
-    return _http.requestJson(
-      '/LiveTv/Programs/Recommended',
-      queryParameters: qp,
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+  }) => _http.itemPage('/LiveTv/Programs/Recommended', {
+    'isAiring': isAiring,
+    'limit': limit,
+    'hasAired': hasAired,
+    'isSeries': isSeries,
+    'isMovie': isMovie,
+    'isSports': isSports,
+    'isNews': isNews,
+    'isKids': isKids,
+  });
 
   // ─── Recordings ────────────────────────────────────────────────────
 
@@ -169,22 +145,14 @@ class JellyfinLiveTvApi {
     int startIndex = 0,
     int? limit,
     bool enableUserData = true,
-  }) async {
-    final qp = <String, Object?>{
-      'userId': ?_http.userId,
-      'startIndex': startIndex,
-      'enableUserData': enableUserData,
-      'channelId': ?channelId,
-      'seriesTimerId': ?seriesTimerId,
-      'isInProgress': ?isInProgress,
-      'limit': ?limit,
-    };
-    return _http.requestJson(
-      '/LiveTv/Recordings',
-      queryParameters: qp,
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+  }) => _http.itemPage('/LiveTv/Recordings', {
+    'startIndex': startIndex,
+    'enableUserData': enableUserData,
+    'channelId': channelId,
+    'seriesTimerId': seriesTimerId,
+    'isInProgress': isInProgress,
+    'limit': limit,
+  });
 
   /// `GET /LiveTv/Recordings/{recordingId}`; `null` when there is no
   /// such recording (a `404`).
@@ -453,16 +421,7 @@ class JellyfinLiveTvApi {
   /// recording storage.
   Future<JellyfinQueryResult<JellyfinItem>> recordingFolders({
     String? userId,
-  }) async {
-    final qp = <String, Object?>{};
-    final u = userId ?? _http.userId;
-    if (u != null) qp['userId'] = u;
-    return _http.requestJson(
-      '/LiveTv/Recordings/Folders',
-      queryParameters: qp,
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+  }) => _http.itemPage('/LiveTv/Recordings/Folders', {'userId': ?userId});
 
   /// `GET /LiveTv/Programs/{programId}` — fetch a single program
   /// (EPG entry) by id; `null` when there is no such program (a `404`).

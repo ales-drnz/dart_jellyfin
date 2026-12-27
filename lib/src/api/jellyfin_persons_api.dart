@@ -7,7 +7,6 @@ library;
 
 import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
-import '../jellyfin_parsing.dart';
 import '../jellyfin_vocabulary.dart';
 import 'jellyfin_lookup_helpers.dart';
 import 'jellyfin_query_helpers.dart';
@@ -50,37 +49,25 @@ class JellyfinPersonsApi {
     List<String> excludePersonTypes = const [],
     String? appearsInItemId,
     bool enableImages = true,
-  }) async {
-    final qp = <String, Object?>{
-      'enableUserData': enableUserData,
-      'enableImages': enableImages,
-      'startIndex': ?startIndex,
-      ...browseQuery(
-        userId: _http.userId,
-        parentId: parentId,
-        searchTerm: searchTerm,
-        limit: limit,
-        fields: fields,
-        filters: filters,
-        isFavorite: isFavorite,
-        imageTypeLimit: imageTypeLimit,
-        enableImageTypes: enableImageTypes,
-        nameStartsWith: nameStartsWith,
-        nameStartsWithOrGreater: nameStartsWithOrGreater,
-        nameLessThan: nameLessThan,
-      ),
-      if (personTypes.isNotEmpty) 'personTypes': personTypes,
-      if (excludePersonTypes.isNotEmpty)
-        'excludePersonTypes': excludePersonTypes,
-      'appearsInItemId': ?appearsInItemId,
-    };
-
-    return _http.requestJson(
-      '/Persons',
-      queryParameters: qp,
-      queryResultOf(JellyfinItem.fromJson),
-    );
-  }
+  }) => _http.itemPage('/Persons', {
+    'enableUserData': enableUserData,
+    'enableImages': enableImages,
+    'startIndex': startIndex,
+    'parentId': parentId,
+    'searchTerm': searchTerm,
+    'limit': limit,
+    'fields': fields,
+    'filters': filters,
+    'isFavorite': isFavorite,
+    'imageTypeLimit': imageTypeLimit,
+    'enableImageTypes': enableImageTypes,
+    'nameStartsWith': nameStartsWith,
+    'nameStartsWithOrGreater': nameStartsWithOrGreater,
+    'nameLessThan': nameLessThan,
+    'personTypes': personTypes,
+    'excludePersonTypes': excludePersonTypes,
+    'appearsInItemId': appearsInItemId,
+  });
 
   /// `GET /Persons/{name}` — lookup a person by exact name. Returns
   /// null on 404.

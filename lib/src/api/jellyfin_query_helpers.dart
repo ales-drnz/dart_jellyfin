@@ -9,6 +9,8 @@ import 'dart:math' show min;
 
 import '../jellyfin_connection.dart';
 import '../jellyfin_exception.dart';
+import '../jellyfin_models.dart';
+import '../jellyfin_parsing.dart';
 import '../jellyfin_vocabulary.dart';
 import 'jellyfin_text_body.dart';
 
@@ -36,8 +38,28 @@ Iterable<List<T>> idGroups<T>(List<T> ids) sync* {
   }
 }
 
-/// Requests that read one thing.
+/// Requests that several sub-APIs send.
 extension JellyfinLookups on JellyfinConnection {
+  /// The items a list route answers to the signed-in user.
+  ///
+  /// An entry of [query] that asks for nothing is not sent: `null`, an
+  /// empty list, an empty `searchTerm`. A `userId` in it wins over the
+  /// signed-in one.
+  Future<JellyfinQueryResult<JellyfinItem>> itemPage(
+    String path,
+    Map<String, Object?> query,
+  ) => requestJson(
+    path,
+    queryResultOf(JellyfinItem.fromJson),
+    queryParameters: {
+      for (final MapEntry(:key, :value) in {'userId': userId, ...query}.entries)
+        if (value != null &&
+            !(value is List && value.isEmpty) &&
+            !(key == 'searchTerm' && value == ''))
+          key: value,
+    },
+  );
+
   /// [JellyfinConnection.requestJson], answering `null` on a `404` (see
   /// [nullOnNotFound]) and for an empty body, as [parse] decides.
   Future<R?> requestJsonOrNull<R>(
@@ -60,50 +82,12 @@ extension JellyfinLookups on JellyfinConnection {
   });
 }
 
-/// The query entries the list routes for genres, studios, people, years
-/// and artists have in common, each left out when its argument is `null`
-/// or empty. A route's own entries go beside it:
-/// `{'startIndex': startIndex, ...browseQuery(...)}`.
-///
-/// [searchTerm] is left out when empty too, and `sortOrder` travels only
-/// with a [sortBy]: the server ignores an order without a column.
-Map<String, Object?> browseQuery({
-  String? userId,
-  String? parentId,
-  String? searchTerm,
-  int? limit,
-  List<JellyfinSortField> sortBy = const [],
-  bool descending = false,
-  List<JellyfinItemField> fields = const [],
-  List<JellyfinItemFilter> filters = const [],
-  List<JellyfinItemKind> includeItemTypes = const [],
-  List<JellyfinItemKind> excludeItemTypes = const [],
-  bool? isFavorite,
-  int? imageTypeLimit,
-  List<String> enableImageTypes = const [],
-  String? nameStartsWith,
-  String? nameStartsWithOrGreater,
-  String? nameLessThan,
-  bool enableTotalRecordCount = true,
-}) => {
-  'userId': ?userId,
-  'parentId': ?parentId,
-  if (searchTerm != null && searchTerm.isNotEmpty) 'searchTerm': searchTerm,
-  'limit': ?limit,
-  if (sortBy.isNotEmpty) ...{
-    'sortBy': sortBy,
-    'sortOrder': descending ? 'Descending' : 'Ascending',
-  },
-  if (fields.isNotEmpty) 'fields': fields,
-  if (filters.isNotEmpty) 'filters': filters,
-  if (includeItemTypes.isNotEmpty) 'includeItemTypes': includeItemTypes,
-  if (excludeItemTypes.isNotEmpty) 'excludeItemTypes': excludeItemTypes,
-  'isFavorite': ?isFavorite,
-  'imageTypeLimit': ?imageTypeLimit,
-  if (enableImageTypes.isNotEmpty) 'enableImageTypes': enableImageTypes,
-  'nameStartsWith': ?nameStartsWith,
-  'nameStartsWithOrGreater': ?nameStartsWithOrGreater,
-  'nameLessThan': ?nameLessThan,
-  // The server counts unless told not to: sent only to turn it off.
-  if (!enableTotalRecordCount) 'enableTotalRecordCount': false,
-};
+/// `sortBy` with its `sortOrder`, or nothing without a column: the server
+/// ignores an order that has none.
+Map<String, Object?> sorting(List<JellyfinSortField> sortBy, bool descending) =>
+    {
+      if (sortBy.isNotEmpty) ...{
+        'sortBy': sortBy,
+        'sortOrder': descending ? 'Descending' : 'Ascending',
+      },
+    };
