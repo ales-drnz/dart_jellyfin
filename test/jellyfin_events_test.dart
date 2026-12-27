@@ -382,4 +382,86 @@ void main() {
       expect(e.entries.single.name, 'alice is online from Web');
     });
   });
+
+  test('an event says in a log what happened', () {
+    String log(String name) => '${_frame(name).event}';
+    String made(String type, [Object? data]) =>
+        '${JellyfinEvent.fromFrame({'MessageType': type, 'Data': ?data})}';
+
+    expect(
+      log('user_data_changed_favorite'),
+      'JellyfinUserDataChangedEvent($_track, $_album)',
+    );
+    expect(
+      log('library_changed'),
+      'JellyfinLibraryChangedEvent(added 0, updated 1, removed 0)',
+    );
+    expect(log('sessions_playing'), 'JellyfinSessionsEvent(sessions: 2)');
+    expect(log('play'), 'JellyfinPlayEvent(PlayNow $_track)');
+    expect(log('playstate_pause'), 'JellyfinPlaystateEvent(Pause)');
+    expect(
+      log('playstate_seek'),
+      startsWith('JellyfinPlaystateEvent(Seek at '),
+    );
+    expect(log('force_keep_alive'), 'JellyfinKeepAliveEvent(forced, 60 s)');
+    expect(log('keep_alive'), 'JellyfinKeepAliveEvent()');
+    expect(
+      made('UserDataChanged', {
+        'UserDataList': [
+          for (final id in 'abcde'.split('')) {'ItemId': id},
+        ],
+      }),
+      'JellyfinUserDataChangedEvent(a, b, c and 2 more)',
+    );
+    expect(
+      made('GeneralCommand', {
+        'Name': 'DisplayMessage',
+        'Arguments': {'Text': 'private'},
+      }),
+      'JellyfinGeneralCommandEvent(DisplayMessage)',
+    );
+    expect(made('RestartRequired'), 'JellyfinRestartRequiredEvent()');
+    expect(made('Play'), 'JellyfinUnknownEvent(Play, malformed)');
+    expect(made('Odd'), 'JellyfinUnknownEvent(Odd)');
+  });
+
+  // An app compiled for the web renames its classes, so the default
+  // `Instance of ...` says nothing there.
+  test('every type of event has a text of its own', () {
+    const objects = [
+      'LibraryChanged',
+      'Play',
+      'Playstate',
+      'GeneralCommand',
+      'RefreshProgress',
+      'ScheduledTaskEnded',
+      'SyncPlayCommand',
+      'SyncPlayGroupUpdate',
+      'UserUpdated',
+      'TimerCreated',
+      'PackageInstalling',
+      'PackageUninstalled',
+      'UserDataChanged',
+    ];
+    const lists = ['Sessions', 'ScheduledTasksInfo', 'ActivityLogEntry'];
+    const others = [
+      'RestartRequired',
+      'ServerRestarting',
+      'ServerShuttingDown',
+      'KeepAlive',
+      'UserDeleted',
+    ];
+    for (final type in [...objects, ...lists, ...others]) {
+      final event = JellyfinEvent.fromFrame({
+        'MessageType': type,
+        'Data': objects.contains(type)
+            ? <String, Object?>{}
+            : lists.contains(type)
+            ? <Object?>[]
+            : 'u',
+      });
+      expect(event, isNot(isA<JellyfinUnknownEvent>()), reason: type);
+      expect('$event', matches(r'^Jellyfin\w+Event\(.*\)$'), reason: type);
+    }
+  });
 }

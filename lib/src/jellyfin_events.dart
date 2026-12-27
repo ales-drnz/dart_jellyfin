@@ -23,9 +23,9 @@ import 'jellyfin_models.dart';
 /// Switch over the subtypes:
 ///
 /// ```dart
-/// final socket = await jf.notifications.connect();
+/// final messages = await jf.notifications.connect();
 /// jf.notifications.startSessions();
-/// socket.events().listen((event) {
+/// messages.events().listen((event) {
 ///   switch (event) {
 ///     case JellyfinUserDataChangedEvent(:final changes):
 ///       for (final c in changes) {
@@ -57,6 +57,11 @@ sealed class JellyfinEvent {
 
   /// The frame's `MessageId`, unique per frame; `null` when not sent.
   String? get messageId => asString(raw['MessageId']);
+
+  /// The class with what happened, short enough for a log. Names of users,
+  /// texts and tokens stay out of it.
+  @override
+  String toString();
 
   /// Decodes [notification]; same as `notification.event`.
   static JellyfinEvent fromNotification(JellyfinNotification notification) =>
@@ -203,6 +208,10 @@ final class JellyfinUserDataChangedEvent extends JellyfinEvent {
     }
     return null;
   }
+
+  @override
+  String toString() =>
+      'JellyfinUserDataChangedEvent(${_some([for (final c in changes) c.itemId])})';
 }
 
 /// One item's new user data inside a [JellyfinUserDataChangedEvent] (a
@@ -293,6 +302,10 @@ final class JellyfinLibraryChangedEvent extends JellyfinEvent {
       foldersAddedTo.isEmpty &&
       foldersRemovedFrom.isEmpty &&
       collectionFolders.isEmpty;
+
+  @override
+  String toString() =>
+      'JellyfinLibraryChangedEvent(added ${itemsAdded.length}, updated ${itemsUpdated.length}, removed ${itemsRemoved.length})';
 }
 
 /// `Sessions`: the active sessions, after
@@ -305,6 +318,9 @@ final class JellyfinSessionsEvent extends JellyfinEvent {
 
   JellyfinSessionsEvent._(super.raw, List<Object?> data)
     : sessions = asObjectList(data, JellyfinSession.fromJson);
+
+  @override
+  String toString() => 'JellyfinSessionsEvent(sessions: ${sessions.length})';
 }
 
 /// `Play`: another client asked this one to play items
@@ -344,6 +360,9 @@ final class JellyfinPlayEvent extends JellyfinEvent {
       audioStreamIndex = asInt(data['AudioStreamIndex']),
       subtitleStreamIndex = asInt(data['SubtitleStreamIndex']),
       controllingUserId = asString(data['ControllingUserId']);
+
+  @override
+  String toString() => 'JellyfinPlayEvent($playCommand ${_some(itemIds)})';
 }
 
 /// `Playstate`: another client asked this one to pause, stop, seek, skip, …
@@ -365,6 +384,9 @@ final class JellyfinPlaystateEvent extends JellyfinEvent {
 
   /// [seekPositionTicks] as a [Duration].
   Duration? get seekPosition => asTicksDuration(seekPositionTicks);
+
+  @override
+  String toString() => 'JellyfinPlaystateEvent($command${_at(seekPosition)})';
 }
 
 /// `GeneralCommand`: another client sent a command such as `SetVolume` or
@@ -388,6 +410,9 @@ final class JellyfinGeneralCommandEvent extends JellyfinEvent {
             '${e.key}': asString(e.value),
       },
       controllingUserId = asString(data['ControllingUserId']);
+
+  @override
+  String toString() => 'JellyfinGeneralCommandEvent($name)';
 }
 
 /// `RefreshProgress`: a library (or the root folder) is being refreshed.
@@ -406,6 +431,10 @@ final class JellyfinRefreshProgressEvent extends JellyfinEvent {
 
   /// The refresh reached 100.
   bool get isDone => progress != null && progress! >= 100;
+
+  @override
+  String toString() =>
+      'JellyfinRefreshProgressEvent($itemId, ${progress ?? '?'} %)';
 }
 
 /// `ScheduledTasksInfo`: every scheduled task with its state, after
@@ -421,6 +450,10 @@ final class JellyfinScheduledTasksInfoEvent extends JellyfinEvent {
   /// The tasks whose state is `Running`.
   Iterable<JellyfinScheduledTask> get running =>
       tasks.where((t) => t.state == 'Running');
+
+  @override
+  String toString() =>
+      'JellyfinScheduledTasksInfoEvent(running: ${_some([for (final t in running) t.key])})';
 }
 
 /// `ScheduledTaskEnded`: a scheduled task finished. Listed by the API
@@ -440,6 +473,10 @@ final class JellyfinScheduledTaskEndedEvent extends JellyfinEvent {
 
   /// The task's id.
   String? get taskId => result.id;
+
+  @override
+  String toString() =>
+      'JellyfinScheduledTaskEndedEvent(${key ?? taskId}, ${result.status})';
 }
 
 /// `KeepAlive` (the answer to this client's keep-alive) or `ForceKeepAlive`
@@ -458,6 +495,11 @@ final class JellyfinKeepAliveEvent extends JellyfinEvent {
         final int s => Duration(seconds: s),
         null => null,
       };
+
+  @override
+  String toString() => isForced
+      ? 'JellyfinKeepAliveEvent(forced, ${timeout?.inSeconds} s)'
+      : 'JellyfinKeepAliveEvent()';
 }
 
 /// `SyncPlayCommand`: the SyncPlay group asks this client to play, pause,
@@ -492,6 +534,9 @@ final class JellyfinSyncPlayCommandEvent extends JellyfinEvent {
 
   /// [positionTicks] as a [Duration].
   Duration? get position => asTicksDuration(positionTicks);
+
+  @override
+  String toString() => 'JellyfinSyncPlayCommandEvent($command${_at(position)})';
 }
 
 /// `SyncPlayGroupUpdate`: something changed in this client's SyncPlay
@@ -538,6 +583,9 @@ final class JellyfinSyncPlayGroupUpdateEvent extends JellyfinEvent {
     final Map<String, Object?> m => asString(m[key]),
     _ => null,
   };
+
+  @override
+  String toString() => 'JellyfinSyncPlayGroupUpdateEvent($updateType)';
 }
 
 /// `UserUpdated`: a user's name, policy or configuration changed. Sent to
@@ -548,6 +596,9 @@ final class JellyfinUserUpdatedEvent extends JellyfinEvent {
 
   JellyfinUserUpdatedEvent._(super.raw, Map<String, Object?> data)
     : user = JellyfinUser.fromJson(data);
+
+  @override
+  String toString() => 'JellyfinUserUpdatedEvent(user ${user.id})';
 }
 
 /// `UserDeleted`: a user was deleted.
@@ -556,23 +607,35 @@ final class JellyfinUserDeletedEvent extends JellyfinEvent {
   final String userId;
 
   JellyfinUserDeletedEvent._(super.raw, this.userId);
+
+  @override
+  String toString() => 'JellyfinUserDeletedEvent(user $userId)';
 }
 
 /// `RestartRequired`: a change (a plugin, a setting) takes effect only
 /// after the server restarts. Sent to admins.
 final class JellyfinRestartRequiredEvent extends JellyfinEvent {
   JellyfinRestartRequiredEvent._(super.raw);
+
+  @override
+  String toString() => 'JellyfinRestartRequiredEvent()';
 }
 
 /// `ServerRestarting`: the server is restarting; the socket closes and the
 /// server comes back.
 final class JellyfinServerRestartingEvent extends JellyfinEvent {
   JellyfinServerRestartingEvent._(super.raw);
+
+  @override
+  String toString() => 'JellyfinServerRestartingEvent()';
 }
 
 /// `ServerShuttingDown`: the server is stopping; the socket closes.
 final class JellyfinServerShuttingDownEvent extends JellyfinEvent {
   JellyfinServerShuttingDownEvent._(super.raw);
+
+  @override
+  String toString() => 'JellyfinServerShuttingDownEvent()';
 }
 
 /// `TimerCreated`, `TimerCancelled`, `SeriesTimerCreated` or
@@ -597,6 +660,9 @@ final class JellyfinTimerEvent extends JellyfinEvent {
 
   /// The timer was cancelled rather than created.
   bool get isCancelled => messageType.endsWith('Cancelled');
+
+  @override
+  String toString() => 'JellyfinTimerEvent($messageType $timerId)';
 }
 
 /// `PackageInstalling`, `PackageInstallationCompleted`,
@@ -638,6 +704,10 @@ final class JellyfinPluginInstallationEvent extends JellyfinEvent {
 
   /// The install was cancelled.
   bool get isCancelled => messageType == 'PackageInstallationCancelled';
+
+  @override
+  String toString() =>
+      'JellyfinPluginInstallationEvent($messageType, $name ${version ?? ''})';
 }
 
 /// `PackageUninstalled`: a plugin was uninstalled. Sent to admins.
@@ -647,6 +717,9 @@ final class JellyfinPluginUninstalledEvent extends JellyfinEvent {
 
   JellyfinPluginUninstalledEvent._(super.raw, Map<String, Object?> data)
     : plugin = JellyfinPluginInfo.fromJson(data);
+
+  @override
+  String toString() => 'JellyfinPluginUninstalledEvent(${plugin.name})';
 }
 
 /// `ActivityLogEntry`: new entries in the activity log, after
@@ -657,6 +730,9 @@ final class JellyfinActivityLogEvent extends JellyfinEvent {
 
   JellyfinActivityLogEvent._(super.raw, List<Object?> data)
     : entries = asObjectList(data, JellyfinActivityLogEntry.fromJson);
+
+  @override
+  String toString() => 'JellyfinActivityLogEvent(entries: ${entries.length})';
 }
 
 /// A frame without a typed event (a `MessageType` the API document does not
@@ -680,7 +756,22 @@ final class JellyfinUnknownEvent extends JellyfinEvent {
 
   /// The frame's `Data`.
   Object? get data => raw['Data'];
+
+  @override
+  String toString() =>
+      'JellyfinUnknownEvent($messageType${isMalformed ? ', malformed' : ''})';
 }
+
+/// The first three of [ids] for a log, and how many more there are.
+String _some(List<String> ids) => switch (ids) {
+  [] => 'none',
+  [_, _, _, _, ...] => '${ids.take(3).join(', ')} and ${ids.length - 3} more',
+  _ => ids.join(', '),
+};
+
+/// [position] for a log, after the command it belongs to.
+String _at(Duration? position) =>
+    position == null ? '' : ' at ${position.inMilliseconds} ms';
 
 /// One frame received from the Jellyfin `/socket` WebSocket.
 final class JellyfinNotification {
