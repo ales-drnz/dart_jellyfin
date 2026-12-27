@@ -23,6 +23,17 @@ class JellyfinAudioApi {
   /// Wraps a [JellyfinConnection]; obtain through [JellyfinClient].
   JellyfinAudioApi(this._http);
 
+  static const _aacInM4a = 'm4a|aac';
+  static const _containers = [
+    'mp3',
+    'aac',
+    _aacInM4a,
+    'flac',
+    'ogg',
+    'opus',
+    'wav',
+  ];
+
   /// `GET /Audio/{itemId}/universal` — the recommended streaming
   /// endpoint. The server decides whether to direct-play or transcode
   /// based on the supplied parameters.
@@ -32,19 +43,16 @@ class JellyfinAudioApi {
   /// players cannot read the ALAC that others hold, so that one is
   /// converted. Pass `m4a` when yours can.
   ///
+  /// With [maxAudioChannels], [maxAudioSampleRate] or [maxAudioBitDepth] the
+  /// default list has no `m4a|aac`: the server (12.4) does not hold a
+  /// container that names its codec to these limits. A list of yours is sent
+  /// as it is.
+  ///
   /// Returns a fully signed URL with `ApiKey` set so `<audio>` /
   /// `Uri.parse` users don't need extra headers.
   String universalStreamUrl({
     required String itemId,
-    List<String> containers = const [
-      'mp3',
-      'aac',
-      'm4a|aac',
-      'flac',
-      'ogg',
-      'opus',
-      'wav',
-    ],
+    List<String> containers = _containers,
     String? mediaSourceId,
     int? maxStreamingBitrate,
     int? audioBitRate,
@@ -62,10 +70,18 @@ class JellyfinAudioApi {
     bool enableRemoteMedia = false,
     bool breakOnNonKeyFrames = false,
   }) {
+    final limited =
+        maxAudioChannels != null ||
+        maxAudioSampleRate != null ||
+        maxAudioBitDepth != null;
     return _http.signedUrl('/Audio/$itemId/universal', {
       'UserId': _http.userId,
       'DeviceId': _http.credentials.deviceId,
-      'Container': containers.join(','),
+      'Container':
+          (limited && identical(containers, _containers)
+                  ? containers.where((c) => c != _aacInM4a)
+                  : containers)
+              .join(','),
       'TranscodingContainer': transcodingContainer,
       'TranscodingProtocol': transcodingProtocol,
       'EnableAudioVbrEncoding': enableAudioVbrEncoding,

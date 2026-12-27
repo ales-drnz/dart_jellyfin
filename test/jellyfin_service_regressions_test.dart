@@ -382,6 +382,25 @@ void main() {
         containsAll(<String>['m4a|aac', 'wav']),
       );
     });
+
+    test('audio.universalStreamUrl converts an M4A when the sound has a '
+        'limit, which the server would not hold it to', () {
+      List<String> sent(String url) =>
+          Uri.parse(url).queryParameters['Container']!.split(',');
+      for (final url in [
+        jf.audio.universalStreamUrl(itemId: 'i', maxAudioChannels: 2),
+        jf.audio.universalStreamUrl(itemId: 'i', maxAudioSampleRate: 48000),
+        jf.audio.universalStreamUrl(itemId: 'i', maxAudioBitDepth: 16),
+      ]) {
+        expect(sent(url), ['mp3', 'aac', 'flac', 'ogg', 'opus', 'wav']);
+      }
+      final own = jf.audio.universalStreamUrl(
+        itemId: 'i',
+        containers: ['m4a|aac', 'mp3'],
+        maxAudioChannels: 2,
+      );
+      expect(sent(own), ['m4a|aac', 'mp3']);
+    });
   });
 
   // No server sends these; one odd field still must not fail the page it is
