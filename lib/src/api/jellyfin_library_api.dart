@@ -6,11 +6,11 @@
 /// @docImport '../jellyfin_error_type.dart';
 library;
 
-import '../jellyfin_client_session.dart';
 import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
 import '../jellyfin_vocabulary.dart';
+import '../shared/client_session.dart';
 import 'jellyfin_query_helpers.dart';
 import 'jellyfin_url_helpers.dart';
 

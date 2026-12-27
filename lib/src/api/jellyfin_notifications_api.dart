@@ -14,8 +14,8 @@ import '../jellyfin_connection.dart';
 import '../jellyfin_error_type.dart';
 import '../jellyfin_events.dart';
 import '../jellyfin_exception.dart';
-import '../notifications/ws_connect_io.dart'
-    if (dart.library.js_interop) '../notifications/ws_connect_web.dart';
+import '../shared/ws_connect_io.dart'
+    if (dart.library.js_interop) '../shared/ws_connect_web.dart';
 
 /// Opens the notifications WebSocket at [uri] in the app's own way; see
 /// the `webSocketConnector` of [JellyfinClient.new].

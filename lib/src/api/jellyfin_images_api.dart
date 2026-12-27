@@ -11,7 +11,7 @@ import 'dart:typed_data';
 import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
-import '../transport/jellyfin_cancel_token.dart';
+import '../shared/cancel_token.dart';
 import 'jellyfin_query_helpers.dart';
 import 'jellyfin_url_helpers.dart';
 

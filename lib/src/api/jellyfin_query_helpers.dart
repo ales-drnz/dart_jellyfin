@@ -12,7 +12,7 @@ import '../jellyfin_exception.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
 import '../jellyfin_vocabulary.dart';
-import 'jellyfin_text_body.dart';
+import '../shared/text_body.dart';
 
 /// The answer of [call], or `null` when the server answers `404`: for a
 /// read of one thing by its id or name, a confirmed absence is an answer,

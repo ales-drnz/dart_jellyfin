@@ -11,13 +11,13 @@ import 'dart:async';
 
 import 'package:meta/meta.dart';
 
-import '../jellyfin_client_session.dart';
 import '../jellyfin_connection.dart';
 import '../jellyfin_exception.dart';
 import '../jellyfin_json.dart' show kept;
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
 import '../jellyfin_vocabulary.dart';
+import '../shared/client_session.dart';
 import 'jellyfin_query_helpers.dart';
 import 'jellyfin_url_helpers.dart';
 
@@ -198,7 +198,7 @@ class JellyfinPlaylistsApi {
   /// change, which writes its `playlist.xml` back to disk, an orphan a
   /// later library scan may bring back.
   Future<void> delete({required String playlistId}) async {
-    final check = sameSession(_http, groups: false);
+    final check = sameSession(_http);
     await _settle(playlistId);
     check();
     await _http.request<void>('/Items/${seg(playlistId)}', method: 'DELETE');
@@ -229,7 +229,7 @@ class JellyfinPlaylistsApi {
     required String playlistId,
     required String name,
   }) async {
-    final check = sameSession(_http, groups: false);
+    final check = sameSession(_http);
     await _settle(playlistId);
     check();
     // /Playlists/{id} POST with a new name updates the playlist.
@@ -287,7 +287,7 @@ class JellyfinPlaylistsApi {
       'Ids': ?ids,
       ...extra,
     };
-    final check = sameSession(_http, groups: false);
+    final check = sameSession(_http);
     await _settle(playlistId);
     check();
     await _http.request<void>(

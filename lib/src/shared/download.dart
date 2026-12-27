@@ -5,12 +5,12 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'jellyfin_client.dart';
-import 'jellyfin_client_session.dart';
-import 'jellyfin_error_type.dart';
-import 'jellyfin_exception.dart';
-import 'transport/jellyfin_cancel_token.dart';
-import 'transport/jellyfin_response.dart';
+import '../jellyfin_client.dart';
+import '../jellyfin_error_type.dart';
+import '../jellyfin_exception.dart';
+import 'cancel_token.dart';
+import 'client_session.dart';
+import 'response.dart';
 
 /// Downloads straight to disk.
 ///
@@ -33,7 +33,7 @@ extension JellyfinDownload on JellyfinClient {
   /// with [resume] asks for the rest only (`Range`, with `If-Range` so a
   /// file changed on the server meanwhile is sent whole again) and
   /// appends it. A range whose `ETag` or `Last-Modified` is not the
-  /// part's is not appended: Plex Media Server sends the range even when
+  /// part's is not appended: PMS sends the range even when
   /// `If-Range` names another version. A server that answers with the
   /// whole file, a range of another version, or a part kept
   /// without the server's `ETag` or `Last-Modified`, starts it over. An

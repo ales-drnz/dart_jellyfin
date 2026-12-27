@@ -14,8 +14,10 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 /// and `ready` fails with a [TimeoutException]. A timeout on `ready`
 /// alone left the TCP connect to an address that never answers running
 /// for the system's own limit, about two minutes, holding a socket and
-/// keeping the isolate alive after `close()`. The same opener as
-/// dart_plex's.
+/// keeping the isolate alive after `close()`.
+///
+/// No ping interval: PMS answers only the first ping of a connection, so
+/// `dart:io` would close a healthy socket on the second.
 WebSocketChannel connectNotificationsSocket(
   Uri uri, {
   Duration? connectTimeout,

@@ -15,6 +15,7 @@ import 'dart:isolate';
 import 'package:dart_jellyfin/dart_jellyfin.dart';
 import 'package:dart_jellyfin/src/jellyfin_connection.dart';
 import 'package:dart_jellyfin/src/jellyfin_parsing.dart';
+import 'package:dart_jellyfin/src/shared/transport.dart';
 import 'package:http/http.dart' as http;
 import 'package:test/test.dart';
 
@@ -70,7 +71,7 @@ Future<JellyfinException> _caught(Future<Object?> call) async {
 void main() {
   group('query encoding (as the 0.1 Dio transport sent it)', () {
     Uri build(Map<String, dynamic> qp, [String url = 'https://h/p']) =>
-        JellyfinConnection.buildUri(url, qp);
+        buildUri(url, qp);
 
     test('keys and string values are form-encoded', () {
       final uri = build({'searchTerm': 'Rock & Roll/2', 'year>>': '2009'});

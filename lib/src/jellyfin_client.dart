@@ -69,13 +69,13 @@ import 'api/jellyfin_user_data_api.dart';
 import 'api/jellyfin_user_views_api.dart';
 import 'api/jellyfin_videos_api.dart';
 import 'api/jellyfin_years_api.dart';
-import 'jellyfin_client_session.dart';
 import 'jellyfin_connection.dart';
 import 'jellyfin_credentials.dart';
-import 'transport/jellyfin_cancel_token.dart';
-import 'transport/jellyfin_response.dart';
-import 'transport/jellyfin_retry_policy.dart';
-import 'transport/raw_json.dart';
+import 'shared/cancel_token.dart';
+import 'shared/client_session.dart';
+import 'shared/raw_json.dart';
+import 'shared/response.dart';
+import 'shared/retry_policy.dart';
 
 /// Stateful façade over the Jellyfin API.
 ///

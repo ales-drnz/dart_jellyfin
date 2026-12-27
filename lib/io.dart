@@ -8,4 +8,4 @@
 /// usable on the web.
 library;
 
-export 'src/jellyfin_download.dart';
+export 'src/shared/download.dart';

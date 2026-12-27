@@ -25,7 +25,7 @@ import 'dart:convert';
 /// A declared `charset=utf-8` the bytes contradict still degrades to
 /// Latin-1 rather than throwing.
 ///
-/// Not exported from the package barrel; the same logic serves `dart_plex`.
+/// Not exported.
 String decodeTextBody(List<int> bytes, {String? contentType}) {
   if (bytes.length >= 3 &&
       bytes[0] == 0xEF &&

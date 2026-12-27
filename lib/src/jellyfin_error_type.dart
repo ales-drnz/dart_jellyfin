@@ -3,7 +3,7 @@
 // Use of this source code is governed by BSD 3-Clause license that can be found in the LICENSE file.
 
 /// @docImport 'jellyfin_client.dart';
-/// @docImport 'transport/jellyfin_cancel_token.dart';
+/// @docImport 'shared/cancel_token.dart';
 library;
 
 /// Semantic categories for failures coming out of [JellyfinClient].
