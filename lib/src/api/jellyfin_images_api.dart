@@ -8,14 +8,8 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:dart_jellyfin/dart_jellyfin.dart' show JellyfinImageInfo;
-
-import 'package:dart_jellyfin/src/jellyfin_models.dart' show JellyfinImageInfo;
-
-import 'package:dart_jellyfin/src/models/jellyfin_metadata_models.dart'
-    show JellyfinImageInfo;
-
 import '../jellyfin_connection.dart';
+import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
 import '../transport/jellyfin_cancel_token.dart';
 import 'jellyfin_query_helpers.dart';

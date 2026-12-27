@@ -11,6 +11,7 @@ import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
 import '../jellyfin_vocabulary.dart';
+import 'jellyfin_lookup_helpers.dart';
 import 'jellyfin_query_helpers.dart';
 import 'jellyfin_url_helpers.dart';
 
@@ -306,14 +307,8 @@ class JellyfinItemsApi {
   /// `GET /Items/{itemId}` always returns the full `BaseItemDto`; it has
   /// no `fields` parameter, so none is sent. Use [byIds] if you need
   /// server-side field selection.
-  Future<JellyfinItem?> byId({required String itemId}) async {
-    final userId = _http.userId;
-    return _http.requestJsonOrNull(
-      '/Items/${seg(itemId)}',
-      objectOf(JellyfinItem.fromJson),
-      queryParameters: {'userId': ?userId},
-    );
-  }
+  Future<JellyfinItem?> byId({required String itemId}) async =>
+      lookupItem('/Items/${seg(itemId)}', _http);
 
   /// "Continue Listening / Watching" — items with playback position > 0.
   ///
@@ -348,14 +343,11 @@ class JellyfinItemsApi {
   /// `GET /Items/Root` — the user's root folder. Returned as a
   /// single [JellyfinItem]; treat it as the "Home" parent.
   Future<JellyfinItem?> root() async {
-    final userId = _http.userId;
-    final res = await _http.request<Map<String, Object?>>(
+    return _http.requestJson(
       '/Items/Root',
-      queryParameters: {'userId': ?userId},
+      queryParameters: {'userId': ?_http.userId},
+      objectOf(JellyfinItem.fromJson),
     );
-    final data = res.data;
-    if (data == null) return null;
-    return JellyfinItem.fromJson(data);
   }
 
   /// `GET /Items/{itemId}/Intros` — pre-roll items (intros/trailers

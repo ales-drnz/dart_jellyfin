@@ -117,10 +117,6 @@ class JellyfinGenresApi {
     required String parentId,
   }) async {
     final page = await list(parentId: parentId, searchTerm: name);
-    final wanted = name.toLowerCase();
-    for (final genre in page.items) {
-      if (genre.name.toLowerCase() == wanted) return genre;
-    }
-    return null;
+    return page.named(name);
   }
 }

@@ -13,6 +13,7 @@ import '../jellyfin_vocabulary.dart';
 import 'jellyfin_lookup_helpers.dart';
 import 'jellyfin_persons_api.dart';
 import 'jellyfin_query_helpers.dart';
+import 'jellyfin_url_helpers.dart';
 
 /// Music artists, through the people routes.
 ///
@@ -254,14 +255,10 @@ class JellyfinArtistsApi {
       enableUserData: false,
       enableImages: false,
     );
-    final wanted = name.toLowerCase();
-    for (final person in page.items) {
-      if (person.name.toLowerCase() == wanted) {
-        return person.name.contains('/')
-            ? lookupItemById(person.id, _http)
-            : _persons.byName(name: person.name);
-      }
-    }
-    return null;
+    final person = page.named(name);
+    if (person == null) return null;
+    return person.name.contains('/')
+        ? lookupItem('/Items/${seg(person.id)}', _http)
+        : _persons.byName(name: person.name);
   }
 }
