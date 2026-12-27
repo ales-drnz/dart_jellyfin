@@ -69,7 +69,7 @@ There is no second page here. With `musicArtist` as the only kind the answer is 
 
 `hints` looks at media and artists. If your app also shows genres, studios or people, turn them on.
 
-<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/search.svg" width="100%" alt="A table of switches for search.hints(): this library turns on includeArtists and includeMedia and leaves includeGenres, includeStudios and includePeople off, while the server alone has all five on."></picture>
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/search.svg" width="100%" alt="A table of switches for search.hints(): this library turns on includeArtists and includeMedia and leaves includeGenres, includeStudios and includePeople off, while the server alone has all five on. Without a limit the server sends 100 at most"></picture>
 
 ### Searching inside a library
 
