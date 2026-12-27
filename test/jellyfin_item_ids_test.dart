@@ -6,7 +6,10 @@
 /// lists of them split over several requests.
 library;
 
+import 'dart:convert';
+
 import 'package:dart_jellyfin/dart_jellyfin.dart';
+import 'package:http/http.dart' as http;
 import 'package:test/test.dart';
 
 import '_helpers/capturing_client.dart';
@@ -365,6 +368,47 @@ void main() {
       }
     });
 
+    test('four groups at a time, however many there are', () async {
+      final client = _SlowClient();
+      final slow = JellyfinClient(
+        baseUrl: 'https://jf.example.test',
+        credentials: jf.credentials,
+        httpClient: client,
+      )..setSession(token: 'tok', userId: 'user-1');
+      final items = await slow.items.byIds(itemIds: _ids(1050));
+      expect(items.map((i) => i.id), _ids(1050));
+      expect(client.asked, 11);
+      expect(client.most, 4);
+    });
+
+    test('a change of user stops it before the fifth group', () async {
+      serve((_) => true);
+      final pending = jf.items.byIds(itemIds: _ids(450));
+      jf.setSession(token: 'tok-b', userId: 'user-2');
+      await expectLater(
+        pending,
+        throwsA(
+          isA<JellyfinException>().having(
+            (e) => e.type,
+            'type',
+            JellyfinErrorType.state,
+          ),
+        ),
+      );
+      expect(adapter.requests, hasLength(4));
+    });
+
+    test('a failure is thrown, and no group is sent after it', () async {
+      adapter.respond = (_) => CannedResponse(403, const []);
+      await expectLater(
+        jf.items.byIds(itemIds: _ids(2000)),
+        throwsA(
+          isA<JellyfinException>().having((e) => e.statusCode, 'status', 403),
+        ),
+      );
+      expect(adapter.requests, hasLength(4));
+    });
+
     test('an id given twice comes back twice and is asked once', () async {
       serve((_) => true);
       final items = await jf.items.byIds(itemIds: ['b', 'a', 'b']);
@@ -396,4 +440,33 @@ void main() {
       expect(adapter.query['limit'], ['2']);
     });
   });
+}
+
+/// Answers each request a little later, and counts how many wait together.
+final class _SlowClient extends http.BaseClient {
+  int asked = 0;
+  int most = 0;
+  int _waiting = 0;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    asked++;
+    if (++_waiting > most) most = _waiting;
+    await pumpEventQueue();
+    _waiting--;
+    final ids = request.url.queryParametersAll['ids']!;
+    return http.StreamedResponse(
+      Stream.value(
+        utf8.encode(
+          jsonEncode({
+            'Items': [
+              for (final id in ids) {'Id': id},
+            ],
+          }),
+        ),
+      ),
+      200,
+      headers: {'content-type': 'application/json'},
+    );
+  }
 }
