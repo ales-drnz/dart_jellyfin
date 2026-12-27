@@ -168,7 +168,10 @@ extension JellyfinDownload on JellyfinClient {
           offset > 0 &&
           res.statusCode == 206 &&
           _rangeStart(res.headers['content-range']) == offset;
-      if (offset > 0 && res.statusCode == 206 && !appending) {
+      final start = _rangeStart(res.headers['content-range']);
+      if (res.statusCode == 206 &&
+          start != offset &&
+          (offset > 0 || start != null)) {
         throw JellyfinException(
           'The server sent a range that does not start at $offset: '
           '${res.headers['content-range']}',
@@ -191,7 +194,7 @@ extension JellyfinDownload on JellyfinClient {
       }
       // What a range leaves out only its header tells: its length is that
       // of the piece.
-      final whole = appending
+      final whole = res.statusCode == 206
           ? _rangeTotal(res.headers['content-range'])
           : null;
       final total =

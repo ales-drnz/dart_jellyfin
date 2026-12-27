@@ -505,6 +505,21 @@ abstract base class JellyfinTransport {
     final res = opened.response;
     final gzipped = _isGzipped(res.headers);
     final body = _guard(opened);
+    // Only the default client leaves the header true: another one may have
+    // decoded the body already.
+    final encoding = res.headers['content-encoding']?.trim().toLowerCase();
+    if (_shared.inflates &&
+        !gzipped &&
+        encoding != null &&
+        encoding.isNotEmpty &&
+        encoding != 'identity') {
+      body.listen(null).cancel().ignore();
+      throw _parseError(
+        'the body is encoded as "$encoding", which was not asked for',
+        StackTrace.current,
+        opened.uri,
+      );
+    }
     return JellyfinStreamedResponse(
       stream: gzipped
           ? platform
