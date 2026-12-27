@@ -100,20 +100,6 @@ DateTime? isoUtcFast(String s) {
   return date.day == day ? date : null;
 }
 
-/// `YYYY-MM-DD` as UTC midnight, read without the general parser; `null`
-/// for any other shape or a field out of range.
-DateTime? isoDateFast(String s) {
-  if (s.length != 10 || s.codeUnitAt(4) != 0x2D || s.codeUnitAt(7) != 0x2D) {
-    return null;
-  }
-  final year = _digits(s, 0, 4);
-  final month = _digits(s, 5, 2);
-  final day = _digits(s, 8, 2);
-  if (year < 0 || month < 1 || month > 12 || day < 1 || day > 31) return null;
-  final date = DateTime.utc(year, month, day);
-  return date.day == day ? date : null;
-}
-
 /// The [count] decimal digits of [s] at [start] as a number; -1 when one
 /// is not a digit.
 int _digits(String s, int start, int count) {

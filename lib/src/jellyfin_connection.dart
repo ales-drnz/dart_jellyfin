@@ -233,22 +233,6 @@ final class JellyfinConnection {
   bool get isAuthenticated =>
       baseUrl != null && token != null && userId != null;
 
-  /// Returns the authenticated [userId], or throws a [JellyfinException] of
-  /// type [JellyfinErrorType.state] when no session user is set.
-  ///
-  /// Centralizes the "no user" guard shared by every user-scoped endpoint —
-  /// sub-APIs call this instead of re-checking [userId] themselves.
-  String requireUserId() {
-    final id = userId;
-    if (id == null) {
-      throw const JellyfinException(
-        'No user — call JellyfinClient.setSession() with a userId first.',
-        type: JellyfinErrorType.state,
-      );
-    }
-    return id;
-  }
-
   /// Closes the HTTP client if this connection created it. Requests made
   /// afterwards fail with [JellyfinErrorType.state].
   void close() {
@@ -1099,7 +1083,7 @@ final class JellyfinConnection {
     if (data is Map &&
         contentType != null &&
         contentType.startsWith('application/x-www-form-urlencoded')) {
-      request.bodyBytes = utf8.encode(_formEncode(data));
+      request.bodyBytes = utf8.encode(_encodePairs(data));
       return;
     }
     if (data is Map || data is List || data is String) {
@@ -1190,11 +1174,8 @@ final class JellyfinConnection {
     return Uri.parse('$url$sep$query').normalizePath();
   }
 
-  /// A form body (`application/x-www-form-urlencoded`) for [data], with
-  /// the same rules as the query string.
-  static String _formEncode(Map<Object?, Object?> data) => _encodePairs(data);
-
-  /// `k=v&k2=v2`, every key and value form-encoded. A top-level list
+  /// `k=v&k2=v2`, every key and value form-encoded: a query string, or a
+  /// form body. A top-level list
   /// repeats its key; a nested map or list is written
   /// `key[sub]` / `key[index]`.
   static String _encodePairs(Map<Object?, Object?> map) {

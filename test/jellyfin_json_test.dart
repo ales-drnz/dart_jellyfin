@@ -265,7 +265,7 @@ void main() {
     });
   });
 
-  group('isoUtcFast and isoDateFast', () {
+  group('isoUtcFast', () {
     test('read the shapes servers send as the general parser does', () {
       for (final s in [
         '2026-10-11T16:18:26.6391680Z', // Jellyfin: seven digits
@@ -278,7 +278,6 @@ void main() {
         expect(isoUtcFast(s), DateTime.parse(s).toUtc(), reason: s);
         expect(isoUtcFast(s)!.isUtc, isTrue);
       }
-      expect(isoDateFast('2020-01-01'), DateTime.utc(2020));
     });
 
     test('leave every other shape to the general parser', () {
@@ -293,9 +292,6 @@ void main() {
         '',
       ]) {
         expect(isoUtcFast(s), isNull, reason: s);
-      }
-      for (final s in ['2023-02-29', '2020-1-01', '2020-01-01T00:00:00Z']) {
-        expect(isoDateFast(s), isNull, reason: s);
       }
     });
 
