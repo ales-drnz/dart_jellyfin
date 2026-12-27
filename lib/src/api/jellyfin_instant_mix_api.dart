@@ -150,8 +150,8 @@ class JellyfinInstantMixApi {
   }) => _http.itemPage(path, {
     'enableImages': enableImages,
     'enableUserData': enableUserData,
-    'limit': limit,
+    'limit': ?limit,
     'fields': fields,
-    'imageTypeLimit': imageTypeLimit,
+    'imageTypeLimit': ?imageTypeLimit,
   });
 }

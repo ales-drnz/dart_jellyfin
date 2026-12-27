@@ -39,7 +39,7 @@ class JellyfinSuggestionsApi {
     'enableTotalRecordCount': enableTotalRecordCount,
     'mediaType': mediaType,
     'type': type,
-    'startIndex': startIndex,
-    'limit': limit,
+    'startIndex': ?startIndex,
+    'limit': ?limit,
   });
 }

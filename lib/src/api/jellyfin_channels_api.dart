@@ -35,12 +35,12 @@ class JellyfinChannelsApi {
     bool? supportsMediaDeletion,
     bool? isFavorite,
   }) => _http.itemPage('/Channels', {
-    'startIndex': startIndex,
-    'limit': limit,
+    'startIndex': ?startIndex,
+    'limit': ?limit,
 
-    'supportsLatestItems': supportsLatestItems,
-    'supportsMediaDeletion': supportsMediaDeletion,
-    'isFavorite': isFavorite,
+    'supportsLatestItems': ?supportsLatestItems,
+    'supportsMediaDeletion': ?supportsMediaDeletion,
+    'isFavorite': ?isFavorite,
   });
 
   /// `GET /Channels/{channelId}/Items` — items inside a channel,
@@ -55,9 +55,9 @@ class JellyfinChannelsApi {
     List<JellyfinItemFilter> filters = const [],
     List<JellyfinItemField> fields = const [],
   }) async => _http.itemPage('/Channels/${seg(channelId)}/Items', {
-    'folderId': folderId,
-    'startIndex': startIndex,
-    'limit': limit,
+    'folderId': ?folderId,
+    'startIndex': ?startIndex,
+    'limit': ?limit,
 
     ...sorting(sortBy, descending),
     'filters': filters,
@@ -72,8 +72,8 @@ class JellyfinChannelsApi {
     List<JellyfinItemFilter> filters = const [],
     List<JellyfinItemField> fields = const [],
   }) => _http.itemPage('/Channels/Items/Latest', {
-    'startIndex': startIndex,
-    'limit': limit,
+    'startIndex': ?startIndex,
+    'limit': ?limit,
     'channelIds': channelIds,
     'filters': filters,
     'fields': fields,

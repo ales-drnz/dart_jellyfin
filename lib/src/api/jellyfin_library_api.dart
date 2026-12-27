@@ -130,8 +130,8 @@ class JellyfinLibraryApi {
     int? limit,
     List<JellyfinItemField> fields = const [],
   }) async => _http.itemPage('/Items/${seg(itemId)}/Collections', {
-    'startIndex': startIndex,
-    'limit': limit,
+    'startIndex': ?startIndex,
+    'limit': ?limit,
     'fields': fields,
   });
 
@@ -302,7 +302,7 @@ class JellyfinLibraryApi {
   }) => _http.itemPage(path, {
     'userId': ?userId,
     'excludeArtistIds': excludeArtistIds,
-    'limit': limit,
+    'limit': ?limit,
     'fields': fields,
   });
 

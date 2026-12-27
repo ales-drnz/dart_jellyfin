@@ -52,7 +52,8 @@ extension JellyfinLookups on JellyfinConnection {
     path,
     queryResultOf(JellyfinItem.fromJson),
     queryParameters: {
-      for (final MapEntry(:key, :value) in {'userId': userId, ...query}.entries)
+      'userId': ?userId,
+      for (final MapEntry(:key, :value) in query.entries)
         if (value != null &&
             !(value is List && value.isEmpty) &&
             !(key == 'searchTerm' && value == ''))

@@ -137,7 +137,7 @@ class JellyfinPlaylistsApi {
   }) async => _http.itemPage('/Playlists/${seg(playlistId)}/Items', {
     'startIndex': startIndex,
     'fields': fields,
-    'limit': limit,
+    'limit': ?limit,
   });
 
   /// Append items to a playlist, in the order of [itemIds].

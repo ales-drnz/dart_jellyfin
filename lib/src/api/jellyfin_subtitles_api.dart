@@ -68,10 +68,10 @@ class JellyfinSubtitlesApi {
   }) => _http.signedUrl(
     '/Videos/$itemId/$mediaSourceId/Subtitles/$index/Stream.$format',
     {
-      'StartPositionTicks': startPositionTicks,
+      'StartPositionTicks': ?startPositionTicks,
       if (copyTimestamps) 'CopyTimestamps': 'true',
       if (addVttTimeMap) 'AddVttTimeMap': 'true',
-      'vttTimestampMapMpegts': vttTimestampMapMpegts,
+      'vttTimestampMapMpegts': ?vttTimestampMapMpegts,
     },
   );
 
@@ -94,8 +94,8 @@ class JellyfinSubtitlesApi {
     '/Videos/$itemId/$mediaSourceId/Subtitles/$index/$startPositionTicks/Stream.$format',
     {
       'StartPositionTicks': '$startPositionTicks',
-      'EndPositionTicks': endPositionTicks,
-      'vttTimestampMapMpegts': vttTimestampMapMpegts,
+      'EndPositionTicks': ?endPositionTicks,
+      'vttTimestampMapMpegts': ?vttTimestampMapMpegts,
     },
   );
 
@@ -208,7 +208,7 @@ class JellyfinSubtitlesApi {
     '/Videos/$itemId/$mediaSourceId/Subtitles/$index/subtitles.m3u8',
     {
       'segmentLength': segmentLength,
-      'vttTimestampMapMpegts': vttTimestampMapMpegts,
+      'vttTimestampMapMpegts': ?vttTimestampMapMpegts,
     },
   );
 

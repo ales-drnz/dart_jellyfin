@@ -49,9 +49,9 @@ class JellyfinLiveTvApi {
     'enableUserData': enableUserData,
     'sortBy': sortBy,
     'sortOrder': descending ? 'Descending' : 'Ascending',
-    'limit': limit,
-    'isFavorite': isFavorite,
-    'type': type,
+    'limit': ?limit,
+    'isFavorite': ?isFavorite,
+    'type': ?type,
   });
 
   /// `GET /LiveTv/Channels/{channelId}` — single channel by id.
@@ -97,17 +97,17 @@ class JellyfinLiveTvApi {
     'sortOrder': descending ? 'Descending' : 'Ascending',
     'sortBy': sortBy,
     'channelIds': channelIds,
-    'minStartDate': minStartDate,
-    'maxStartDate': maxStartDate,
-    'minEndDate': minEndDate,
-    'maxEndDate': maxEndDate,
-    'isMovie': isMovie,
-    'isSeries': isSeries,
-    'isNews': isNews,
-    'isKids': isKids,
-    'isSports': isSports,
-    'hasAired': hasAired,
-    'limit': limit,
+    'minStartDate': ?minStartDate,
+    'maxStartDate': ?maxStartDate,
+    'minEndDate': ?minEndDate,
+    'maxEndDate': ?maxEndDate,
+    'isMovie': ?isMovie,
+    'isSeries': ?isSeries,
+    'isNews': ?isNews,
+    'isKids': ?isKids,
+    'isSports': ?isSports,
+    'hasAired': ?hasAired,
+    'limit': ?limit,
   });
 
   /// `GET /LiveTv/Programs/Recommended` — algorithm-curated picks.
@@ -122,13 +122,13 @@ class JellyfinLiveTvApi {
     bool? isKids,
   }) => _http.itemPage('/LiveTv/Programs/Recommended', {
     'isAiring': isAiring,
-    'limit': limit,
-    'hasAired': hasAired,
-    'isSeries': isSeries,
-    'isMovie': isMovie,
-    'isSports': isSports,
-    'isNews': isNews,
-    'isKids': isKids,
+    'limit': ?limit,
+    'hasAired': ?hasAired,
+    'isSeries': ?isSeries,
+    'isMovie': ?isMovie,
+    'isSports': ?isSports,
+    'isNews': ?isNews,
+    'isKids': ?isKids,
   });
 
   // ─── Recordings ────────────────────────────────────────────────────
@@ -148,10 +148,10 @@ class JellyfinLiveTvApi {
   }) => _http.itemPage('/LiveTv/Recordings', {
     'startIndex': startIndex,
     'enableUserData': enableUserData,
-    'channelId': channelId,
-    'seriesTimerId': seriesTimerId,
-    'isInProgress': isInProgress,
-    'limit': limit,
+    'channelId': ?channelId,
+    'seriesTimerId': ?seriesTimerId,
+    'isInProgress': ?isInProgress,
+    'limit': ?limit,
   });
 
   /// `GET /LiveTv/Recordings/{recordingId}`; `null` when there is no

@@ -50,7 +50,7 @@ extension JellyfinUrls on JellyfinConnection {
         type: JellyfinErrorType.state,
       );
     }
-    return url(path, {'ApiKey': token, ...query});
+    return url(path, {'ApiKey': ?token, ...query});
   }
 }
 

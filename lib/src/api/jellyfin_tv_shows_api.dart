@@ -52,16 +52,16 @@ class JellyfinTvShowsApi {
   }) async => _http.itemPage('/Shows/${seg(seriesId)}/Episodes', {
     'enableImages': enableImages,
     'enableUserData': enableUserData,
-    'season': season,
-    'seasonId': seasonId,
-    'isMissing': isMissing,
-    'adjacentTo': adjacentTo,
-    'startItemId': startItemId,
-    'startIndex': startIndex,
-    'limit': limit,
+    'season': ?season,
+    'seasonId': ?seasonId,
+    'isMissing': ?isMissing,
+    'adjacentTo': ?adjacentTo,
+    'startItemId': ?startItemId,
+    'startIndex': ?startIndex,
+    'limit': ?limit,
     'fields': fields,
-    'sortBy': sortBy,
-    'imageTypeLimit': imageTypeLimit,
+    'sortBy': ?sortBy,
+    'imageTypeLimit': ?imageTypeLimit,
 
     'enableImageTypes': enableImageTypes,
   });
@@ -80,11 +80,11 @@ class JellyfinTvShowsApi {
   }) async => _http.itemPage('/Shows/${seg(seriesId)}/Seasons', {
     'enableImages': enableImages,
     'enableUserData': enableUserData,
-    'isSpecialSeason': isSpecialSeason,
-    'isMissing': isMissing,
-    'adjacentTo': adjacentTo,
+    'isSpecialSeason': ?isSpecialSeason,
+    'isMissing': ?isMissing,
+    'adjacentTo': ?adjacentTo,
     'fields': fields,
-    'imageTypeLimit': imageTypeLimit,
+    'imageTypeLimit': ?imageTypeLimit,
 
     'enableImageTypes': enableImageTypes,
   });
@@ -110,13 +110,13 @@ class JellyfinTvShowsApi {
     'enableTotalRecordCount': enableTotalRecordCount,
     'enableResumable': enableResumable,
     'enableRewatching': enableRewatching,
-    'seriesId': seriesId,
-    'parentId': parentId,
-    'startIndex': startIndex,
-    'limit': limit,
+    'seriesId': ?seriesId,
+    'parentId': ?parentId,
+    'startIndex': ?startIndex,
+    'limit': ?limit,
     'fields': fields,
-    'nextUpDateCutoff': nextUpDateCutoff,
-    'imageTypeLimit': imageTypeLimit,
+    'nextUpDateCutoff': ?nextUpDateCutoff,
+    'imageTypeLimit': ?imageTypeLimit,
 
     'enableImageTypes': enableImageTypes,
   });
@@ -134,11 +134,11 @@ class JellyfinTvShowsApi {
   }) => _http.itemPage('/Shows/Upcoming', {
     'enableImages': enableImages,
     'enableUserData': enableUserData,
-    'parentId': parentId,
-    'startIndex': startIndex,
-    'limit': limit,
+    'parentId': ?parentId,
+    'startIndex': ?startIndex,
+    'limit': ?limit,
     'fields': fields,
-    'imageTypeLimit': imageTypeLimit,
+    'imageTypeLimit': ?imageTypeLimit,
 
     'enableImageTypes': enableImageTypes,
   });

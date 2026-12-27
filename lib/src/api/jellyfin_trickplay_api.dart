@@ -43,7 +43,7 @@ class JellyfinTrickplayApi {
     required int index,
     String? mediaSourceId,
   }) => _http.signedUrl('/Videos/$itemId/Trickplay/$width/$index.jpg', {
-    'mediaSourceId': mediaSourceId,
+    'mediaSourceId': ?mediaSourceId,
   });
 
   /// `/Videos/{itemId}/Trickplay/{width}/tiles.m3u8` — HLS playlist
@@ -57,6 +57,6 @@ class JellyfinTrickplayApi {
     required int width,
     String? mediaSourceId,
   }) => _http.signedUrl('/Videos/$itemId/Trickplay/$width/tiles.m3u8', {
-    'mediaSourceId': mediaSourceId,
+    'mediaSourceId': ?mediaSourceId,
   });
 }

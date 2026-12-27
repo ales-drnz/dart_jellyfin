@@ -458,8 +458,8 @@ class JellyfinImagesApi {
   String userImageUrl({String? userId, String? tag, String? format}) {
     return _http.url('/UserImage', {
       'userId': userId ?? _http.userId,
-      'tag': tag,
-      'format': format,
+      'tag': ?tag,
+      'format': ?format,
     });
   }
 
@@ -560,7 +560,10 @@ class JellyfinImagesApi {
   /// [formatBmp]/[formatGif]/[formatJpg]/[formatPng]/[formatWebp]/[formatSvg]
   /// constants.
   String splashscreenUrl({String? tag, String? format}) {
-    return _http.url('/Branding/Splashscreen', {'tag': tag, 'format': format});
+    return _http.url('/Branding/Splashscreen', {
+      'tag': ?tag,
+      'format': ?format,
+    });
   }
 
   /// `POST /Branding/Splashscreen` — upload a custom splash screen.
