@@ -128,7 +128,10 @@ final class JellyfinItem {
   /// `RunTimeTicks`, where 1 ms = 10_000 ticks.
   final int? runTimeTicks;
 
-  /// File container (e.g. `'mp4'`, `'flac'`).
+  /// The container of the file, such as `'flac'`, or all the names of its
+  /// family: an `.m4a` has `'mov,mp4,m4a,3gp,3g2,mj2'` (12.4). For one name,
+  /// the extension of a download say, read [JellyfinMediaSource.container]
+  /// from [mediaSources].
   final String? container;
 
   /// Available media sources (file variants the server can serve).
@@ -803,7 +806,7 @@ final class JellyfinMediaSource {
   /// Server-local file path, when exposed by the server.
   final String? path;
 
-  /// File container (e.g. `'mp4'`, `'mkv'`, `'flac'`).
+  /// The container of the file: `'mp4'`, `'m4a'`, `'flac'`.
   final String? container;
 
   /// Overall bitrate in bits per second.

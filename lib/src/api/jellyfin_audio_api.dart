@@ -27,11 +27,24 @@ class JellyfinAudioApi {
   /// endpoint. The server decides whether to direct-play or transcode
   /// based on the supplied parameters.
   ///
+  /// [containers] are the files your player opens as they are; the server
+  /// converts any other. `m4a|aac` is an `.m4a` with AAC inside: many
+  /// players cannot read the ALAC that others hold, so that one is
+  /// converted. Pass `m4a` when yours can.
+  ///
   /// Returns a fully signed URL with `ApiKey` set so `<audio>` /
   /// `Uri.parse` users don't need extra headers.
   String universalStreamUrl({
     required String itemId,
-    List<String> containers = const ['mp3', 'aac', 'flac', 'ogg', 'opus'],
+    List<String> containers = const [
+      'mp3',
+      'aac',
+      'm4a|aac',
+      'flac',
+      'ogg',
+      'opus',
+      'wav',
+    ],
     String? mediaSourceId,
     int? maxStreamingBitrate,
     int? audioBitRate,

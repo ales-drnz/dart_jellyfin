@@ -372,5 +372,15 @@ void main() {
         'user-1',
       );
     });
+
+    test('audio.universalStreamUrl leaves an M4A with AAC and a WAV as they '
+        'are', () {
+      expect(
+        Uri.parse(
+          jf.audio.universalStreamUrl(itemId: 'i'),
+        ).queryParameters['Container']!.split(','),
+        containsAll(<String>['m4a|aac', 'wav']),
+      );
+    });
   });
 }
