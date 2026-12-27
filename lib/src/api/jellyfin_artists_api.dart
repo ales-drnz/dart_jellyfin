@@ -4,16 +4,15 @@
 
 /// @docImport '../jellyfin_client.dart';
 /// @docImport 'jellyfin_instant_mix_api.dart';
-/// @docImport 'jellyfin_items_api.dart';
 library;
 
 import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_vocabulary.dart';
+import 'jellyfin_items_api.dart';
 import 'jellyfin_lookup_helpers.dart';
 import 'jellyfin_persons_api.dart';
 import 'jellyfin_query_helpers.dart';
-import 'jellyfin_url_helpers.dart';
 
 /// Music artists, through the people routes.
 ///
@@ -242,23 +241,27 @@ class JellyfinArtistsApi {
   /// none.
   ///
   /// `GET /Persons/{name}` answers any person, an actor too, and the
-  /// person it answers carries no credit kind (12.4). So this first asks
-  /// `GET /Persons` for artists and album artists with [name] as the
-  /// search term and keeps the entry whose name equals [name], ignoring
-  /// case: the search also matches parts of names. Then it reads that
-  /// person through `GET /Persons/{name}`, or by its id when the name has a
-  /// slash, which that route cannot take.
+  /// person it answers carries no credit kind (12.4). So this reads the
+  /// person, then counts the items that name them as an artist: `null` when
+  /// there are none. Upper and lower case do not matter, accents do. A name
+  /// with a slash, which that route cannot take, is searched for among the
+  /// artists instead.
   Future<JellyfinItem?> byName({required String name}) async {
-    final page = await _persons.list(
-      personTypes: const ['Artist', 'AlbumArtist'],
-      searchTerm: name,
-      enableUserData: false,
-      enableImages: false,
-    );
-    final person = page.named(name);
+    if (!fitsInPath(name)) {
+      return lookupItemByName(
+        '/Persons',
+        name,
+        _http,
+        filter: const {
+          'personTypes': ['Artist', 'AlbumArtist'],
+        },
+      );
+    }
+    final check = _http.sameSession();
+    final person = await _persons.byName(name: name);
     if (person == null) return null;
-    return person.name.contains('/')
-        ? lookupItem('/Items/${seg(person.id)}', _http)
-        : _persons.byName(name: person.name);
+    check();
+    final credits = await JellyfinItemsApi(_http).count(artistIds: [person.id]);
+    return credits == 0 ? null : person;
   }
 }

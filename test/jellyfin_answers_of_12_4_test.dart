@@ -103,5 +103,74 @@ void main() {
         expect(await byName('AC/D'), isNull);
       });
     }
+
+    test('of artists.byName is searched for among the artists', () async {
+      await client.artists.byName(name: 'AC/DC');
+      expect(adapter.requests.first.uri.queryParametersAll['personTypes'], [
+        'Artist',
+        'AlbumArtist',
+      ]);
+    });
   });
+
+  // The search of `/Persons` takes the accents and the capitals off the term,
+  // but off the names only the ASCII capitals. That of `/Genres` and
+  // `/Studios` cleans both sides.
+  group('a name with a slash and letters outside ASCII', () {
+    const names = ['Café/Crème', 'Кино/Песня', 'Ä/Ö', 'Say "hi"/é', '日本/東京'];
+    const plain = {'é': 'e', 'è': 'e', 'ä': 'a', 'ö': 'o'};
+    String clean(String s) => s.toLowerCase().split('').map((c) {
+      return plain[c] ?? c;
+    }).join();
+    String lowerAscii(String s) =>
+        s.replaceAllMapped(RegExp('[A-Z]'), (m) => m[0]!.toLowerCase());
+
+    setUp(() {
+      adapter.respond = (r) {
+        final path = r.uri.pathSegments;
+        if (path case ['Items', final id]) {
+          return CannedResponse.json({'Id': id, 'Name': names[int.parse(id)]});
+        }
+        final seen = path.single == 'Persons' ? lowerAscii : clean;
+        final term = clean(r.uri.queryParameters['searchTerm']!);
+        return CannedResponse.json({
+          'Items': [
+            for (final (i, name) in names.indexed)
+              if (seen(name).contains(term)) {'Id': '$i', 'Name': name},
+          ],
+        });
+      };
+    });
+
+    for (final (i, name) in names.indexed) {
+      test('finds $name', () async {
+        expect((await client.artists.byName(name: name))?.id, '$i');
+        expect((await client.persons.byName(name: name))?.id, '$i');
+        expect((await client.genres.byName(name: name))?.id, '$i');
+        expect((await client.studios.byName(name: name))?.id, '$i');
+      });
+    }
+
+    test('is null when nobody has it', () async {
+      expect(await client.artists.byName(name: 'Ö/Ä'), isNull);
+      expect(await client.persons.byName(name: 'Caffè/Crème'), isNull);
+    });
+  });
+
+  test(
+    'a person named with dots is searched for, not put in the path',
+    () async {
+      adapter.respond = (r) => CannedResponse.json(
+        r.uri.path == '/Persons'
+            ? {
+                'Items': [
+                  {'Id': 'd', 'Name': '..'},
+                ],
+              }
+            : {'Id': 'd', 'Name': '..'},
+      );
+      expect((await client.persons.byName(name: '..'))?.id, 'd');
+      expect(adapter.path, '/Items/d');
+    },
+  );
 }

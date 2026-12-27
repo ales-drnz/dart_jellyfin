@@ -69,8 +69,8 @@ class JellyfinPersonsApi {
     'appearsInItemId': ?appearsInItemId,
   });
 
-  /// `GET /Persons/{name}` — lookup a person by exact name. Returns
-  /// null on 404.
+  /// `GET /Persons/{name}` — the person named [name], in upper or
+  /// lower case, or `null` when there is none.
   Future<JellyfinItem?> byName({required String name}) =>
       lookupItemByName('/Persons', name, _http);
 }

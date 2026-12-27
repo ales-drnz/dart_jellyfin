@@ -307,24 +307,48 @@ void main() {
       expect(adapter.query['filters'], ['IsFavorite']);
     });
 
-    test('byName finds an artist, then asks /Persons/{name}', () async {
-      adapter.respond = (r) => r.uri.path == '/Persons'
-          ? CannedResponse.json({
-              'Items': [
-                {'Id': 'p1', 'Name': 'Queen Tribute', 'Type': 'Person'},
-                {'Id': 'p2', 'Name': 'queen', 'Type': 'Person'},
-              ],
-              'TotalRecordCount': 2,
-            })
-          : CannedResponse.json({'Id': 'p2', 'Name': 'queen'});
-      final artist = await client.artists.byName(name: 'Queen');
+    // Two people with a credit as artist, and an actor. As 12.4 does, the
+    // search takes the accents off the term and not off the names.
+    void servePeople() => adapter.respond = (r) {
+      const people = {'p1': 'Queen', 'p2': 'Città', 'p3': 'Tom Hanks'};
+      final query = r.uri.queryParameters;
+      return switch (r.uri.pathSegments) {
+        ['Persons'] => CannedResponse.json({
+          'Items': [
+            for (final MapEntry(key: id, value: name) in people.entries)
+              if (id != 'p3' && name == query['searchTerm'])
+                if (name != 'Città') {'Id': id, 'Name': name},
+          ],
+        }),
+        ['Persons', final name] => switch (people.entries.where(
+          (e) => e.value.toLowerCase() == name.toLowerCase(),
+        )) {
+          Iterable(isEmpty: true) => CannedResponse(404, const []),
+          final found => CannedResponse.json({
+            'Id': found.first.key,
+            'Name': found.first.value,
+          }),
+        },
+        _ => CannedResponse.json({
+          'Items': <Object?>[],
+          'TotalRecordCount': query['artistIds'] == 'p3' ? 0 : 3,
+        }),
+      };
+    };
 
-      expect(artist!.id, 'p2');
-      final search = adapter.requests.first.uri.queryParametersAll;
-      expect(adapter.requests.first.uri.path, '/Persons');
-      expect(search['personTypes'], ['Artist', 'AlbumArtist']);
-      expect(search['searchTerm'], ['Queen']);
-      expect(adapter.last!.uri.path, '/Persons/queen');
+    test('byName reads the person, then counts what they play on', () async {
+      servePeople();
+      expect((await client.artists.byName(name: 'queen'))!.id, 'p1');
+      expect(adapter.requests, hasLength(2));
+      expect(adapter.requests.first.uri.path, '/Persons/queen');
+      expect(adapter.path, '/Items');
+      expect(adapter.query['artistIds'], ['p1']);
+      expect(adapter.query['limit'], ['0']);
+    });
+
+    test('byName finds a name with an accent', () async {
+      servePeople();
+      expect((await client.artists.byName(name: 'Città'))!.id, 'p2');
     });
 
     test('musicArtists asks /Artists, sorted and narrowed', () async {
@@ -357,10 +381,29 @@ void main() {
       expect(adapter.query.containsKey('sortOrder'), isFalse);
     });
 
-    test('byName is null for a person who is no artist', () async {
-      adapter.respond = (_) =>
-          CannedResponse.json({'Items': <Object?>[], 'TotalRecordCount': 0});
+    test('byName is null for an actor and for a name nobody has', () async {
+      servePeople();
       expect(await client.artists.byName(name: 'Tom Hanks'), isNull);
+      expect(await client.artists.byName(name: 'Nobody'), isNull);
+    });
+
+    test('byName does not go on as another user', () async {
+      servePeople();
+      final answer = adapter.respond!;
+      adapter.respond = (r) {
+        client.setSession(token: 'tok-b', userId: 'user-2');
+        return answer(r);
+      };
+      await expectLater(
+        client.artists.byName(name: 'Queen'),
+        throwsA(
+          isA<JellyfinException>().having(
+            (e) => e.type,
+            'type',
+            JellyfinErrorType.state,
+          ),
+        ),
+      );
       expect(adapter.requests, hasLength(1));
     });
   });

@@ -95,6 +95,7 @@ void main() {
 
     test('artists.byName ignores a person who is no artist', () async {
       const actor = 'dart_jellyfin Test Actor';
+      const accented = 'dart_jellyfin Tést/Actör';
       // Credit the actor on a throwaway collection.
       final box = await jf.collection.create(name: 'dart_jellyfin actor probe');
       try {
@@ -109,12 +110,15 @@ void main() {
             ...dto,
             'People': [
               {'Name': actor, 'Type': 'Actor'},
+              {'Name': accented, 'Type': 'Actor'},
             ],
           },
         );
         // /Persons/{name} answers the actor, artists.byName does not.
         expect((await jf.persons.byName(name: actor))!.type, 'Person');
         expect(await jf.artists.byName(name: actor), isNull);
+        expect((await jf.persons.byName(name: accented))!.name, accented);
+        expect(await jf.artists.byName(name: accented), isNull);
       } finally {
         await jf.library.deleteItem(itemId: box.id);
       }

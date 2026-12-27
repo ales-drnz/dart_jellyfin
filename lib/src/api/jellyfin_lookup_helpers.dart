@@ -12,22 +12,53 @@ import 'jellyfin_url_helpers.dart';
 /// studios, artists and people. `null` when [name] is empty, on a `404`,
 /// and for an item that does not exist (see [existing]).
 ///
-/// A [name] with a slash is searched for in the list at [basePath] instead:
-/// 12.4 does not decode the `%2F` in `{name}`. It answers `404` for a
-/// person, and makes a genre with `%2F` in its name.
+/// A [name] that a path cannot hold is searched for in the list at
+/// [basePath], narrowed by [filter], and read by its id: `.`, `..`, and a
+/// name with a slash. 12.4 does not decode the `%2F` in `{name}`: it answers
+/// `404` for a person, and makes a genre with `%2F` in its name.
 Future<JellyfinItem?> lookupItemByName(
   String basePath,
   String name,
-  JellyfinConnection http,
-) async {
+  JellyfinConnection http, {
+  Map<String, Object?> filter = const {},
+}) async {
   if (name.isEmpty) return null;
-  if (!name.contains('/')) {
+  if (fitsInPath(name)) {
     return existing(await lookupItem('$basePath/${seg(name)}', http));
   }
-  final page = await http.itemPage(basePath, {'searchTerm': name});
+  final check = http.sameSession();
+  final page = await http.itemPage(basePath, {
+    'searchTerm': basePath == '/Persons' ? personSearchTerm(name) : name,
+    'enableImages': false,
+    ...filter,
+  });
   final found = page.named(name);
-  return found == null ? null : lookupItem('/Items/${seg(found.id)}', http);
+  if (found == null) return null;
+  check();
+  return lookupItem('/Items/${seg(found.id)}', http);
 }
+
+/// Whether the server reads [name] back from one segment of a path.
+bool fitsInPath(String name) =>
+    !name.contains('/') && name != '.' && name != '..';
+
+/// What to search `/Persons` for to find [name]: its longest run of ASCII
+/// characters.
+///
+/// 12.4 takes the accents and the capitals off the term, but off the names
+/// only the ASCII capitals: `Crème` and `Кино` find nobody, `Cr` finds
+/// `Café/Crème`. A genre or a studio is found by its whole name. A name with
+/// a slash always has a run, the slash at least.
+String personSearchTerm(String name) {
+  var longest = '';
+  for (final run in _ascii.allMatches(name)) {
+    final text = run[0]!.trim();
+    if (text.length > longest.length) longest = text;
+  }
+  return longest;
+}
+
+final RegExp _ascii = RegExp(r'[\x20-\x7e]+');
 
 /// The item at [path] for the signed-in user, or `null` on a `404`.
 Future<JellyfinItem?> lookupItem(String path, JellyfinConnection http) =>
