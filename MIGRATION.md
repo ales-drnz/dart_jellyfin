@@ -1,3 +1,16 @@
+# Migrating to 0.5.3
+
+Your code keeps building. `audio.universalStreamUrl()` now lets an M4A with AAC and a WAV reach the player as they are. If your player cannot open them, pass the list it had before:
+
+```dart
+final url = jellyfin.audio.universalStreamUrl(
+  itemId: track.id,
+  containers: ['mp3', 'aac', 'flac', 'ogg', 'opus'],
+);
+```
+
+If your app connects to a URL with a user name and a password, write a `/`, `?`, `#` or `@` of the password as `%2F`, `%3F`, `%23` or `%40`. The client now refuses such a URL, where it used to call the wrong address.
+
 # Migrating to 0.5.2
 
 Your code keeps building, unless a test has a class that implements one of the sub-APIs. Add the new members there: `byIds()` to `items`, and `closeCode` and `closeReason` to `notifications`. Three methods have new parameters: `playback.start()`, `userData.update()` and `images.userImageUrl()`. The analyzer lists them.

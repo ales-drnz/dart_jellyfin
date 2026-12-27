@@ -5,12 +5,13 @@
 - An event printed in a log says what happened.
 
 **Changed**
-- `audio.universalStreamUrl()` lets an M4A with AAC and a WAV arrive as they are, where the server converted them. If your player cannot open them, pass your own `containers`.
-- `items.byIds()` asks for four groups of ids at a time, which is faster with thousands of them, and fails if the user or the server changes meanwhile.
+- `audio.universalStreamUrl()` lets an M4A with AAC and a WAV arrive as they are, where the server converted them. The server still converts the M4A when you limit the channels, the sample rate or the bit depth. If your player cannot open them, pass your own `containers`.
+- `items.byIds()` sends at most twenty groups of ids at a time, and fails if the user, the token or the server changes meanwhile.
 - A `401` for a `GET` without a token says that the client has no token.
 - An HTML page that comes with an error is only in `body`, no longer in `message`.
 - After `close()`, `notifications.connect()` throws a `state` error.
 - After a timeout the idle connections close, so a change of network costs one wait instead of several.
+- A server URL with a `?`, a `#`, or an `@` after the host is refused with a `state` error, which says how to write such a character of a password.
 - The URLs of `universalStreamUrl()` and `subtitles.playlistUrl()` have their parameters in another order, so a cache that uses the whole URL as its key downloads them once more.
 
 **Fixed**
@@ -18,7 +19,7 @@
 - `artists.byName()` and `persons.byName()` find such names also when they have a slash.
 - A request that waits for a retry no longer goes back to the old server when the client has changed server, and fails instead.
 - A download cancelled when its last bytes have already arrived ends as cancelled.
-- A download fails when the server sends only a part, or a compressed body, that was not asked for.
+- A download fails when the server sends only a part that was not asked for, and so do a download and `requestStream()` when the body is compressed in a way that was not asked for.
 - With an HTTP client of your own that wraps the body, a cancelled request always ends, and leaves no uncaught error.
 - `requestStream()` with `stallTimeout: false` no longer waits forever for the text of an error.
 - A password with a `/` or a `#` in the server URL, and the secret of Quick Connect, no longer appear in exceptions.
