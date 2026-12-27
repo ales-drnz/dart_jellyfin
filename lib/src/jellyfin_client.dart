@@ -2,6 +2,8 @@
 // All rights reserved.
 // Use of this source code is governed by BSD 3-Clause license that can be found in the LICENSE file.
 
+/// @docImport 'jellyfin_error_type.dart';
+/// @docImport 'jellyfin_exception.dart';
 /// @docImport 'models/jellyfin_config_models.dart';
 /// @docImport 'models/jellyfin_item_models.dart';
 /// @docImport 'models/jellyfin_live_tv_models.dart';
@@ -70,8 +72,6 @@ import 'api/jellyfin_years_api.dart';
 import 'jellyfin_client_session.dart';
 import 'jellyfin_connection.dart';
 import 'jellyfin_credentials.dart';
-import 'jellyfin_error_type.dart';
-import 'jellyfin_exception.dart';
 import 'transport/jellyfin_cancel_token.dart';
 import 'transport/jellyfin_response.dart';
 import 'transport/jellyfin_retry_policy.dart';
