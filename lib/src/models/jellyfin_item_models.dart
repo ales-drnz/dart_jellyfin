@@ -511,9 +511,10 @@ final class JellyfinItem {
       width: asInt(json['Width']),
       height: asInt(json['Height']),
       // Empty on most rows of a list: the constants keep those free.
-      providerIds: _filled(json['ProviderIds'])
-          ? _SmallMap(json['ProviderIds']! as Map)
-          : const {},
+      providerIds: switch (json['ProviderIds']) {
+        final Map<Object?, Object?> ids when ids.isNotEmpty => _SmallMap(ids),
+        _ => const {},
+      },
       officialRating: asString(json['OfficialRating']),
       communityRating: asDouble(json['CommunityRating']),
       studios: _filled(json['Studios'])
@@ -564,11 +565,7 @@ final class JellyfinItem {
     return true;
   }
 
-  static bool _filled(Object? v) => switch (v) {
-    Map() => v.isNotEmpty,
-    List() => v.isNotEmpty,
-    _ => false,
-  };
+  static bool _filled(Object? v) => v is List && v.isNotEmpty;
 
   static Map<String, Map<int, JellyfinTrickplayInfo>> _trickplay(Object? v) => {
     if (v is Map)

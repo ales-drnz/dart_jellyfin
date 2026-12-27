@@ -22,13 +22,19 @@ String? asString(Object? v) => switch (v) {
 /// A boolean; `null` for anything else.
 bool? asBool(Object? v) => v is bool ? v : null;
 
-/// An int, from an int, a double (truncated) or a numeric string.
+/// An int, from an int, a double (truncated) or a numeric string. `null` for
+/// a number too large for a double, such as `1e400`, which is an [int] in
+/// JavaScript.
 int? asInt(Object? v) => switch (v) {
-  int() => v,
-  double() => v.toInt(),
+  int() => _isJavaScript && !v.isFinite ? null : v,
+  double() => v.isFinite ? v.toInt() : null,
   String() => int.tryParse(v),
   _ => null,
 };
+
+/// In JavaScript the two are one number. A constant, so that elsewhere
+/// [asInt] pays nothing for it.
+const bool _isJavaScript = identical(0, 0.0);
 
 /// A double, from a double, an int or a numeric string.
 double? asDouble(Object? v) => switch (v) {

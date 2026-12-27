@@ -6,6 +6,8 @@
 /// members that read through them.
 library;
 
+import 'dart:convert';
+
 import 'dart:math';
 
 import 'package:dart_jellyfin/dart_jellyfin.dart';
@@ -44,6 +46,8 @@ void main() {
     expect(asInt(3.9), 3);
     expect(asInt('42'), 42);
     expect(asInt('x'), isNull);
+    expect(asInt(jsonDecode('1e400')), isNull);
+    expect(asInt(jsonDecode('-1e400')), isNull);
     expect(asInt(const <Object?>[]), isNull);
     expect(asDouble(3), 3.0);
     expect(asDouble('1.5'), 1.5);

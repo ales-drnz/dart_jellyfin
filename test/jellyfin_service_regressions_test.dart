@@ -383,4 +383,45 @@ void main() {
       );
     });
   });
+
+  // No server sends these; one odd field still must not fail the page it is
+  // on, and never as anything but a JellyfinException.
+  group('a malformed field', () {
+    const odd =
+        '{"Id": "1", "Name": "n", "ProviderIds": ["x"], '
+        '"Width": 1e400, "Studios": {"a": 1}}';
+
+    test('is as good as absent, in an item and in a list', () async {
+      adapter.body = '{"Items": [$odd], "TotalRecordCount": 1e400}';
+      final item = (await jf.items.list()).items.single;
+      expect(item.id, '1');
+      expect(item.providerIds, isEmpty);
+      expect(item.width, isNull);
+      expect(item.studios, isEmpty);
+    });
+
+    final one = <String, Future<JellyfinItem?> Function()>{
+      'items.root': () => jf.items.root(),
+      'persons.byName': () => jf.persons.byName(name: 'n'),
+      'studios.byName': () => jf.studios.byName(name: 'n'),
+      'genres.byName': () => jf.genres.byName(name: 'n'),
+    };
+    for (final MapEntry(key: name, value: read) in one.entries) {
+      test('fails no $name, and a wrong shape is a parse error', () async {
+        adapter.body = odd;
+        expect((await read())?.id, '1');
+        adapter.body = '["x"]';
+        await expectLater(
+          read(),
+          throwsA(
+            isA<JellyfinException>().having(
+              (e) => e.type,
+              'type',
+              JellyfinErrorType.parse,
+            ),
+          ),
+        );
+      });
+    }
+  });
 }
