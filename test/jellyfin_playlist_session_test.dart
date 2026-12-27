@@ -10,12 +10,19 @@ import 'package:dart_jellyfin/dart_jellyfin.dart';
 import 'package:test/test.dart';
 
 import '_helpers/capturing_client.dart';
+import '_helpers/timers.dart';
 
 const _credentials = JellyfinCredentials(
   client: 'c',
   device: 'd',
   deviceId: 'device-1',
   version: '1',
+);
+
+/// Runs [body] without sitting through the settling wait.
+Future<void> _settled(Future<void> Function() body) => notingTimers(
+  body,
+  skip: (wait) => wait <= JellyfinPlaylistsApi.renameSettle,
 );
 
 void main() {
@@ -56,28 +63,34 @@ void main() {
         }
       });
 
-      test('$name that waited is not sent after $what', () async {
-        await client.playlists.addItems(playlistId: 'p', itemIds: ['i']);
-        final pending = call();
-        change();
-        await expectLater(
-          pending,
-          throwsA(
-            isA<JellyfinException>().having(
-              (e) => e.type,
-              'type',
-              JellyfinErrorType.state,
+      test(
+        '$name that waited is not sent after $what',
+        () => _settled(() async {
+          await client.playlists.addItems(playlistId: 'p', itemIds: ['i']);
+          final pending = call();
+          change();
+          await expectLater(
+            pending,
+            throwsA(
+              isA<JellyfinException>().having(
+                (e) => e.type,
+                'type',
+                JellyfinErrorType.state,
+              ),
             ),
-          ),
-        );
-        expect(adapter.requests, hasLength(1));
-      });
+          );
+          expect(adapter.requests, hasLength(1));
+        }),
+      );
     }
 
-    test('$name is sent after the wait when nothing changed', () async {
-      await client.playlists.addItems(playlistId: 'p', itemIds: ['i']);
-      await call();
-      expect(adapter.requests, hasLength(2));
-    });
+    test(
+      '$name is sent after the wait when nothing changed',
+      () => _settled(() async {
+        await client.playlists.addItems(playlistId: 'p', itemIds: ['i']);
+        await call();
+        expect(adapter.requests, hasLength(2));
+      }),
+    );
   }
 }

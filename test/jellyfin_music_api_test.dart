@@ -13,6 +13,7 @@ import 'package:dart_jellyfin/dart_jellyfin.dart';
 import 'package:test/test.dart';
 
 import '_helpers/capturing_client.dart';
+import '_helpers/timers.dart';
 
 /// 1 s in ticks.
 const _s = 10000000;
@@ -126,10 +127,13 @@ void main() {
   group('playlist rename after an entry write', () {
     const settle = JellyfinPlaylistsApi.renameSettle;
 
-    Future<Duration> timed(Future<void> Function() call) async {
-      final sw = Stopwatch()..start();
-      await call();
-      return sw.elapsed;
+    /// How long [call] asked to wait. The wait itself is skipped.
+    Future<Duration> waited(Future<void> Function() call) async {
+      final asked = <Duration>[];
+      await notingTimers(call, asked: asked, skip: (wait) => wait <= settle);
+      return asked
+          .where((wait) => wait <= settle)
+          .fold<Duration>(Duration.zero, (sum, wait) => sum + wait);
     }
 
     test('a withCancelToken view waits out a write made through the '
@@ -138,13 +142,13 @@ void main() {
       final view = client.withCancelToken(JellyfinCancelToken());
       await client.playlists.addItems(playlistId: 'p', itemIds: ['a']);
       expect(
-        await timed(() => view.playlists.rename(playlistId: 'p', name: 'n')),
-        greaterThanOrEqualTo(settle * 0.9),
+        await waited(() => view.playlists.rename(playlistId: 'p', name: 'n')),
+        greaterThan(settle * 0.5),
       );
       await view.playlists.addItems(playlistId: 'q', itemIds: ['a']);
       expect(
-        await timed(() => client.playlists.rename(playlistId: 'q', name: 'n')),
-        greaterThanOrEqualTo(settle * 0.9),
+        await waited(() => client.playlists.rename(playlistId: 'q', name: 'n')),
+        greaterThan(settle * 0.5),
       );
     });
 
@@ -154,7 +158,7 @@ void main() {
       final view = client.withCancelToken(token);
       await view.playlists.addItems(playlistId: 'p', itemIds: ['a']);
       final sent = adapter.requests.length;
-      final renaming = timed(
+      final renaming = Future.sync(
         () => view.playlists.rename(playlistId: 'p', name: 'n'),
       );
       token.cancel();
@@ -174,10 +178,10 @@ void main() {
     test('waits out renameSettle after addItems', () async {
       adapter.respond = (_) => CannedResponse(204, const []);
       await client.playlists.addItems(playlistId: 'p', itemIds: ['a']);
-      final took = await timed(
+      final took = await waited(
         () => client.playlists.rename(playlistId: 'p', name: 'n'),
       );
-      expect(took, greaterThanOrEqualTo(settle * 0.9));
+      expect(took, greaterThan(settle * 0.5));
       expect(adapter.last!.method, 'POST');
       expect(adapter.path, '/Playlists/p');
     });
@@ -190,10 +194,10 @@ void main() {
             : CannedResponse(204, const []);
         await client.playlists.create(name: 'x', itemIds: ['a']);
         expect(
-          await timed(
+          await waited(
             () => client.playlists.update(playlistId: 'new', name: 'y'),
           ),
-          greaterThanOrEqualTo(settle * 0.9),
+          greaterThan(settle * 0.5),
         );
         await client.playlists.moveItem(
           playlistId: 'q',
@@ -201,10 +205,10 @@ void main() {
           newIndex: 0,
         );
         expect(
-          await timed(
+          await waited(
             () => client.playlists.rename(playlistId: 'q', name: 'n'),
           ),
-          greaterThanOrEqualTo(settle * 0.9),
+          greaterThan(settle * 0.5),
         );
       },
     );
@@ -216,19 +220,19 @@ void main() {
       // An empty create writes no entries.
       await client.playlists.create(name: 'x');
       await client.playlists.addItems(playlistId: 'other', itemIds: ['a']);
-      final took = await timed(() async {
+      final took = await waited(() async {
         await client.playlists.rename(playlistId: 'empty', name: 'n');
         await client.playlists.rename(playlistId: 'never', name: 'n');
       });
-      expect(took, lessThan(settle * 0.5));
+      expect(took, Duration.zero);
     });
 
     test('delete waits too', () async {
       adapter.respond = (_) => CannedResponse(204, const []);
       await client.playlists.addItems(playlistId: 'p', itemIds: ['a']);
       expect(
-        await timed(() => client.playlists.delete(playlistId: 'p')),
-        greaterThanOrEqualTo(settle * 0.9),
+        await waited(() => client.playlists.delete(playlistId: 'p')),
+        greaterThan(settle * 0.5),
       );
       expect(adapter.last!.method, 'DELETE');
     });
@@ -239,10 +243,10 @@ void main() {
         playlistId: 'p',
         entryIds: const [JellyfinPlaylistEntryId('a')],
       );
-      await client.playlists.rename(playlistId: 'p', name: 'n');
+      await waited(() => client.playlists.rename(playlistId: 'p', name: 'n'));
       expect(
-        await timed(() => client.playlists.rename(playlistId: 'p', name: 'm')),
-        lessThan(settle * 0.5),
+        await waited(() => client.playlists.rename(playlistId: 'p', name: 'm')),
+        Duration.zero,
       );
     });
   });

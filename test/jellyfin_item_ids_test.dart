@@ -10,6 +10,7 @@ import 'package:dart_jellyfin/dart_jellyfin.dart';
 import 'package:test/test.dart';
 
 import '_helpers/capturing_client.dart';
+import '_helpers/timers.dart';
 
 List<String> _ids(int n) => [for (var i = 0; i < n; i++) 'id$i'];
 
@@ -289,9 +290,17 @@ void main() {
         jf.playlists.addItems(playlistId: 'p', itemIds: _ids(150)),
         throwsA(isA<JellyfinException>()),
       );
-      final clock = Stopwatch()..start();
-      await jf.playlists.rename(playlistId: 'p', name: 'n');
-      expect(clock.elapsedMilliseconds, greaterThan(500));
+      const settle = JellyfinPlaylistsApi.renameSettle;
+      final asked = <Duration>[];
+      await notingTimers(
+        () => jf.playlists.rename(playlistId: 'p', name: 'n'),
+        asked: asked,
+        skip: (wait) => wait <= settle,
+      );
+      expect(
+        asked,
+        contains(allOf(greaterThan(settle * 0.5), lessThanOrEqualTo(settle))),
+      );
     });
   });
 
