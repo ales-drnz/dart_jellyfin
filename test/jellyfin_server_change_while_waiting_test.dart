@@ -11,7 +11,7 @@ import 'package:test/test.dart';
 /// send it to the old one without its token: the old server refuses it, and
 /// the app takes the 401 for a session that ended.
 void main() {
-  final credentials = const JellyfinCredentials(
+  const credentials = JellyfinCredentials(
     client: 'a',
     device: 'b',
     deviceId: 'c',
