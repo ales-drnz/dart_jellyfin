@@ -151,6 +151,25 @@ void main() {
       });
     }
 
+    test('is not read as another user', () async {
+      final answer = adapter.respond!;
+      adapter.respond = (r) {
+        client.setSession(token: 'tok-b', userId: 'user-2');
+        return answer(r);
+      };
+      await expectLater(
+        client.persons.byName(name: 'Café/Crème'),
+        throwsA(
+          isA<JellyfinException>().having(
+            (e) => e.type,
+            'type',
+            JellyfinErrorType.state,
+          ),
+        ),
+      );
+      expect(adapter.requests, hasLength(1));
+    });
+
     test('is null when nobody has it', () async {
       expect(await client.artists.byName(name: 'Ö/Ä'), isNull);
       expect(await client.persons.byName(name: 'Caffè/Crème'), isNull);

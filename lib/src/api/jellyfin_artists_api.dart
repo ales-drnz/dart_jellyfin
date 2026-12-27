@@ -266,7 +266,11 @@ class JellyfinArtistsApi {
     final person = await _persons.byName(name: name);
     if (person == null) return null;
     check();
-    final credits = await JellyfinItemsApi(_http).count(artistIds: [person.id]);
+    // By artist alone the server also counts a name that differs in the
+    // accents; by person alone, the films of an actor.
+    final credits = await JellyfinItemsApi(
+      _http,
+    ).count(artistIds: [person.id], personIds: [person.id]);
     return credits == 0 ? null : person;
   }
 }

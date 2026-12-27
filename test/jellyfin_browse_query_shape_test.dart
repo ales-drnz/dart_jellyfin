@@ -310,7 +310,12 @@ void main() {
     // Two people with a credit as artist, and an actor. As 12.4 does, the
     // search takes the accents off the term and not off the names.
     void servePeople() => adapter.respond = (r) {
-      const people = {'p1': 'Queen', 'p2': 'Città', 'p3': 'Tom Hanks'};
+      const people = {
+        'p1': 'Queen',
+        'p2': 'Città',
+        'p3': 'Tom Hanks',
+        'p4': 'Motorhead',
+      };
       final query = r.uri.queryParameters;
       return switch (r.uri.pathSegments) {
         ['Persons'] => CannedResponse.json({
@@ -331,7 +336,10 @@ void main() {
         },
         _ => CannedResponse.json({
           'Items': <Object?>[],
-          'TotalRecordCount': query['artistIds'] == 'p3' ? 0 : 3,
+          // By artist alone 12.4 also counts the artist that differs in the
+          // accents: here Motörhead for the actor p4.
+          'TotalRecordCount':
+              query['artistIds'] == 'p3' || query['personIds'] == 'p4' ? 0 : 3,
         }),
       };
     };
@@ -343,6 +351,7 @@ void main() {
       expect(adapter.requests.first.uri.path, '/Persons/queen');
       expect(adapter.path, '/Items');
       expect(adapter.query['artistIds'], ['p1']);
+      expect(adapter.query['personIds'], ['p1']);
       expect(adapter.query['limit'], ['0']);
     });
 
@@ -384,6 +393,7 @@ void main() {
     test('byName is null for an actor and for a name nobody has', () async {
       servePeople();
       expect(await client.artists.byName(name: 'Tom Hanks'), isNull);
+      expect(await client.artists.byName(name: 'Motorhead'), isNull);
       expect(await client.artists.byName(name: 'Nobody'), isNull);
     });
 
