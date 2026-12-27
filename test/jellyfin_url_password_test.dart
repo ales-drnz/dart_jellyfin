@@ -66,8 +66,19 @@ void main() {
       expect(e.path, 'http://REDACTED@media.example/a');
       expect(e.message, 'uri=http://REDACTED@media.example/a');
     }
-    const plain = 'http://media.example:8096/Users/a@b.example';
-    expect(const JellyfinException('', path: plain).path, plain);
+    for (final plain in [
+      'http://media.example:8096/Users/a@b.example',
+      'http://[2001:db8::2]:8096/Users/a@b.example',
+    ]) {
+      expect(JellyfinException('', path: plain).path, plain);
+    }
+  });
+
+  test('a long text full of what looks like one is read at once', () {
+    final e = JellyfinException('://a:b' * 10000);
+    final watch = Stopwatch()..start();
+    expect(e.message, hasLength(60000));
+    expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
   });
 
   test('an address with an @ after the host is shown as it is', () async {
