@@ -702,7 +702,22 @@ abstract base class JellyfinTransport {
   }) async {
     final session = _shared.session;
     final token = cancelToken ?? scopeToken;
-    final guarded = guard(uri, extraHeaders, token, attempt);
+    // The server may change while a wait or a renewal goes on: this must
+    // not go out again, now without the token it was first sent with.
+    final withToken = sendsTokenTo(uri);
+    JellyfinException? refused;
+    Future<T> once() async {
+      final last = refused;
+      if (last != null && sendsTokenTo(uri) != withToken) throw last;
+      try {
+        return await attempt();
+      } on JellyfinException catch (e) {
+        refused = e;
+        rethrow;
+      }
+    }
+
+    final guarded = guard(uri, extraHeaders, token, once);
     for (var n = 1; ; n++) {
       try {
         return await guarded();
