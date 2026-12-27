@@ -769,7 +769,7 @@ abstract base class JellyfinTransport {
           location == null ||
           !const {301, 302, 303, 307, 308}.contains(status)) {
         if (status >= 200 && status < 300) return opened;
-        throw _statusError(opened, await _readAll(opened));
+        throw _statusError(verb, opened, await _readAll(opened));
       }
       // The body of a redirect is not wanted, and reading it frees the
       // connection for the next hop.
@@ -1123,7 +1123,11 @@ abstract base class JellyfinTransport {
         mime.endsWith('+json');
   }
 
-  JellyfinException _statusError(_Opened opened, Uint8List raw) {
+  static bool _isHtml(String? contentType) =>
+      contentType != null &&
+      contentType.trimLeft().toLowerCase().startsWith('text/html');
+
+  JellyfinException _statusError(String method, _Opened opened, Uint8List raw) {
     final http.StreamedResponse(:statusCode, :reasonPhrase, :headers) =
         opened.response;
     final bytes = _isGzipped(headers) ? _tryGunzip(raw) : raw;
@@ -1131,11 +1135,19 @@ abstract base class JellyfinTransport {
     final reason = reasonPhrase == null || reasonPhrase.isEmpty
         ? ''
         : ' $reasonPhrase';
-    final text = bytes.isEmpty
+    // An HTML page says nothing the status does not; it stays in `body`.
+    final text = bytes.isEmpty || _isHtml(headers['content-type'])
         ? ''
         : ': ${utf8.decode(bytes.take(512).toList(), allowMalformed: true)}';
+    final hint =
+        statusCode == 401 &&
+            (token ?? '').isEmpty &&
+            method == 'GET' &&
+            _isServer(opened.uri)
+        ? '. The client has no token: sign in, or give it one, first'
+        : '';
     return JellyfinException(
-      'HTTP $statusCode$reason$text',
+      'HTTP $statusCode$reason$text$hint',
       type: JellyfinErrorType.fromHttpStatus(statusCode),
       statusCode: statusCode,
       path: opened.uri.toString(),
