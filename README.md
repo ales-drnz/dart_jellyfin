@@ -19,7 +19,10 @@ dart pub add dart_jellyfin
 ```
 
 ```dart
-final tracks = await jellyfin.items.list(includeItemTypes: [.audio]);
+final tracks = await jellyfin.items.list(
+  includeItemTypes: [.audio],
+  limit: 50,
+);
 final (url, _) = jellyfin.audio.directStreamUrl(itemId: tracks.items.first.id);
 ```
 
@@ -174,8 +177,8 @@ if (lyrics != null && lyrics.isSynced) print(lyrics.toLrc());
 ### <picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/title_bolt.svg" width="28" align="absmiddle" alt=""></picture> Live events
 
 ```dart
-final socket = await jellyfin.notifications.connect();
-socket.events().listen((event) {
+final messages = await jellyfin.notifications.connect();
+messages.events().listen((event) {
   if (event case JellyfinUserDataChangedEvent(:final changes)) refresh(changes);
 }, onError: (Object e) {}, onDone: showOffline); // the connection is closed
 ```

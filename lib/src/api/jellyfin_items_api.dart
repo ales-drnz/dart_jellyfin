@@ -37,7 +37,8 @@ class JellyfinItemsApi {
   ///
   /// Opt in explicitly: `list(fields: JellyfinItemsApi.musicFields)`.
   /// It is not a default, because `/Items` also serves video and photo
-  /// libraries, where these fields are cost without benefit.
+  /// libraries, where these fields are cost without benefit: 100 films were
+  /// 1.5 MB with it and 68 KB with [browseFields] (12.4).
   ///
   /// `AlbumPrimaryImageTag` is not here because it is not a field: the
   /// server sends it on every track whose album has a cover, whatever
@@ -89,6 +90,19 @@ class JellyfinItemsApi {
   /// rename; the name form matches on the stored string. Every one of
   /// them is a `List<String>`, and this wrapper does the encoding: never
   /// pre-join them.
+  ///
+  /// Without [limit] the server sends every match, 8 MB for 10,000 tracks.
+  ///
+  /// A search with [searchTerm] ends after three pages of [limit] items,
+  /// whatever the number of matches, and `totalRecordCount` stops there too
+  /// (12.4). Ask for one page with a larger [limit] instead; [count] gives
+  /// the real number.
+  ///
+  /// [JellyfinSortField.random] shuffles again at each request: pages of it
+  /// repeat some items and miss others.
+  ///
+  /// [nameStartsWith] looks at the name in Latin letters without accents:
+  /// `A` finds Åbo, `Å` nothing (12.4).
   ///
   /// An empty list, `ids: []` included, means no filter, so it answers the
   /// whole library: to read items you have the ids of, use [byIds].

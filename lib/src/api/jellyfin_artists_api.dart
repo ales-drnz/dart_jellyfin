@@ -63,6 +63,11 @@ class JellyfinArtistsApi {
   /// also answers people from other libraries. [nameStartsWith],
   /// [nameStartsWithOrGreater] and [nameLessThan] drive an alphabet
   /// picker; [startIndex] and [limit] page it.
+  ///
+  /// A [searchTerm] with an accent or in Cyrillic finds nobody, and
+  /// [nameStartsWith] misses the names that begin that way (12.4): the server
+  /// takes the accents off what you ask for, but not off the names of people.
+  /// Search with [musicArtists] or [JellyfinItemsApi.list] instead.
   Future<JellyfinQueryResult<JellyfinItem>> list({
     String? parentId,
     String? searchTerm,

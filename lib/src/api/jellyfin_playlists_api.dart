@@ -129,6 +129,11 @@ class JellyfinPlaylistsApi {
   /// [fields] defaults to the empty list — the server's own projection.
   /// Playlists hold video as readily as audio, so pass
   /// [JellyfinItemsApi.musicFields] when you want the music set.
+  ///
+  /// A page of a long playlist costs the server nearly as much as the whole:
+  /// 5 s for 100 of 5,000 tracks on 12.4. [info] with
+  /// [JellyfinItemsApi.byIds] read them in 0.7 s; the Playlists topic shows
+  /// how.
   Future<JellyfinQueryResult<JellyfinItem>> items({
     required String playlistId,
     int startIndex = 0,

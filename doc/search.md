@@ -2,44 +2,78 @@ This page covers three things that help people find and enjoy music: a search bo
 
 ## Searching as the user types
 
-`search.hints()` is made for a search box. It looks through all the libraries, unless you pass a `parentId`, and returns short results, enough to draw a list:
+A search box usually shows a few artists, a few albums and a few tracks. Ask for each kind on its own. In a single search a word that is in many titles fills the list with tracks, and hides the artist of that name:
 
 ```dart
+Timer? pause;
 JellyfinCancelToken? pending;
 
-Future<void> onQueryChanged(String query) async {
-  pending?.cancel();
-  if (query.trim().isEmpty) return showResults([]);
-
+Future<void> search(String query) async {
   final token = pending = JellyfinCancelToken();
+  final items = jellyfin.withCancelToken(token).items;
   try {
-    final hints = await jellyfin.withCancelToken(token).search.hints(
-      query: query,
-      includeItemTypes: const [
+    final [artists, albums, tracks] = await Future.wait([
+      for (final kind in const [
         JellyfinItemKind.musicArtist,
         JellyfinItemKind.musicAlbum,
         JellyfinItemKind.audio,
-      ],
-      limit: 30,
-    );
-    showResults(hints.items);
+      ])
+        items.list(
+          searchTerm: query,
+          includeItemTypes: [kind],
+          limit: 10,
+          enableTotalRecordCount: false,
+        ),
+    ]);
+    showResults([...artists.items, ...albums.items, ...tracks.items]);
   } on JellyfinException catch (e) {
     if (!e.isCancelled) showError(e.message);
   }
 }
+
+void onQueryChanged(String query) {
+  pause?.cancel();
+  pending?.cancel();
+  if (query.trim().isEmpty) {
+    showResults(const <JellyfinItem>[]);
+  } else {
+    pause = Timer(const Duration(milliseconds: 300), () => search(query));
+  }
+}
 ```
 
-The token drops the previous search when a new letter arrives, so an old answer can never replace a newer one. Always set a `limit`, because without it the server sends every match.
+The timer waits until the user stops typing for a moment, so eight quick letters make one search and not eight. The token drops the search before it, so an old answer can never replace a newer one.
+
+### More than the first results
+
+The server goes on for three pages and no further. With pages of 50, a word that is in 1,000 titles gives 150 of them, then an empty page, and `totalRecordCount` says 150 too. So do not page through a search. When the user asks for more, search again with a larger `limit`, up to 1,000 for example. `items.count()` with the same `searchTerm` gives the real number.
+
+### Short results with hints
+
+`search.hints()` answers with short results, enough to draw a list. It looks through all the libraries, unless you pass a `parentId`:
+
+```dart
+final hints = await jellyfin.search.hints(
+  query: query,
+  includeItemTypes: const [
+    JellyfinItemKind.musicAlbum,
+    JellyfinItemKind.audio,
+  ],
+  limit: 30,
+);
+```
 
 Each result has a `name`, a `type` that tells an album from a track, and the `itemId` to open it with. For the picture, pass `itemId` and `primaryImageTag` to `images.url()`.
 
+There is no second page here, and without a `limit` you get at most 100 results. With `musicArtist` as the only kind the answer is always empty: use `items.list()` for artists.
+
 `hints` looks at media and artists. If your app also shows genres, studios or people, turn them on.
 
-<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/search.svg" width="100%" alt="A table of switches for search.hints(): this library turns on includeArtists and includeMedia and leaves includeGenres, includeStudios and includePeople off, while the server alone has all five on. Without a limit every match comes back"></picture>
+<picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/search.svg" width="100%" alt="A table of switches for search.hints(): this library turns on includeArtists and includeMedia and leaves includeGenres, includeStudios and includePeople off, while the server alone has all five on."></picture>
 
 ### Searching inside a library
 
-When you need complete items, or want to combine the search with filters and sorting, use `items.list()` with a `searchTerm`:
+`items.list()` also combines the search with a library, with filters and with an order:
 
 ```dart
 final albums = await jellyfin.items.list(

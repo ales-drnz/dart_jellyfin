@@ -3,16 +3,16 @@ The server can tell your app when something changes, so you do not have to ask a
 ## Listening to the server
 
 ```dart
-final socket = await jellyfin.notifications.connect();
+final messages = await jellyfin.notifications.connect();
 
-socket.events().listen((event) {
+messages.events().listen((event) {
   switch (event) {
     case JellyfinUserDataChangedEvent(:final changes):
       for (final change in changes) {
         updateHeart(change.itemId, isFavorite: change.isFavorite);
       }
     case JellyfinLibraryChangedEvent():
-      reloadLibrary();
+      reloadSoon(); // see below
     case _:
   }
 }, onError: (Object e) {}, onDone: showOffline); // the connection is closed
@@ -46,6 +46,21 @@ This ends the stream. Do it when the user signs out too, since `clearSession()` 
 
 The [JellyfinEvent](https://pub.dev/documentation/dart_jellyfin/latest/dart_jellyfin/JellyfinEvent-class.html) reference lists them all. A message that the package does not know arrives as `JellyfinUnknownEvent`, with its content in `raw`. [Sessions and SyncPlay](https://pub.dev/documentation/dart_jellyfin/latest/topics/Sessions%20and%20SyncPlay-topic.html) explains the events for remote control and groups.
 
+### While a library is scanned
+
+During a scan `JellyfinLibraryChangedEvent` comes every few seconds, then every half a minute, and one can name 2,000 items. Do not read the library at each of them. Wait until the server has been quiet for a moment:
+
+```dart
+Timer? quiet;
+
+void reloadSoon() {
+  quiet?.cancel();
+  quiet = Timer(const Duration(seconds: 5), reloadLibrary);
+}
+```
+
+To refresh only what changed, collect the ids in `itemsAdded` and `itemsUpdated`, and read them together with `items.byIds()`.
+
 ### Events you have to ask for
 
 The server sends the list of sessions, the progress of its tasks and the activity log only to those who want them:
@@ -53,7 +68,7 @@ The server sends the list of sessions, the progress of its tasks and the activit
 ```dart
 jellyfin.notifications.startSessions();
 
-socket.events().listen((event) {
+messages.events().listen((event) {
   if (event case JellyfinSessionsEvent(:final sessions)) {
     showPlaying(sessions.where((s) => s.nowPlayingItem != null));
   }
@@ -79,11 +94,11 @@ Future<void> followServer() async {
   while (jellyfin.token != null) {
     try {
       await jellyfin.user.currentUser(); // throws if the token is no longer valid
-      final socket = await jellyfin.notifications.connect();
+      final messages = await jellyfin.notifications.connect();
       wait = const Duration(seconds: 1);
 
       unawaited(refreshScreen());
-      await for (final event in socket.events()) {
+      await for (final event in messages.events()) {
         handleEvent(event);
       }
     } on JellyfinException catch (e) {
@@ -111,7 +126,7 @@ If you use `startSessions()` or one of the others, call it again after each `con
 By default the stream ends after 60 seconds of silence. To know sooner, shorten both times. `idleTimeout` must be the longer one:
 
 ```dart
-final socket = await jellyfin.notifications.connect(
+final messages = await jellyfin.notifications.connect(
   keepAliveInterval: const Duration(seconds: 10),
   idleTimeout: const Duration(seconds: 25),
 );
@@ -146,7 +161,9 @@ Future<void> saveTrack(JellyfinItem track, String path) async {
 
 The file appears at `path` only when it is complete. Until then the data is in a temporary file next to it, so your app never mistakes half a track for a whole one. If there was a file at `path` already, it stays until the new one is ready.
 
-This downloads the original file. For a smaller copy, use a URL from `transcodedStreamUrl`, which [Audio streaming and HLS](https://pub.dev/documentation/dart_jellyfin/latest/topics/Audio%20streaming%20and%20HLS-topic.html) explains.
+This downloads the original file. For the extension of its name, read `track.mediaSources.first.container`, such as `m4a` or `flac`. The track must come from a call with `fields: JellyfinItemsApi.musicFields`. The `container` of the track itself can be a list, such as `mov,mp4,m4a,3gp,3g2,mj2`.
+
+For a smaller copy, use a URL from `transcodedStreamUrl`, which [Audio streaming and HLS](https://pub.dev/documentation/dart_jellyfin/latest/topics/Audio%20streaming%20and%20HLS-topic.html) explains.
 
 `onProgress` is called for every piece of data that arrives, which can be hundreds of times a second. `progressInterval` keeps your interface from redrawing that often. `total` is `null` when the server does not say how large the file is.
 

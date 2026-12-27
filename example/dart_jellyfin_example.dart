@@ -27,12 +27,12 @@ Future<void> main() async {
 
     jellyfin.setSession(token: auth.accessToken, userId: auth.user.id);
 
-    final views = await jellyfin.userViews.list();
-    for (final v in views.items) {
+    final views = await jellyfin.library.userViews();
+    for (final v in views) {
       print('${v.name} (${v.collectionType})');
     }
 
-    final music = views.items.where((v) => v.isMusic).firstOrNull;
+    final music = views.where((v) => v.isMusic).firstOrNull;
     if (music == null) return;
 
     // Walk the library's albums page by page; every request made through

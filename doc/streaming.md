@@ -9,7 +9,7 @@ final playSessionId = const Uuid().v4(); // from package:uuid
 
 final url = jellyfin.audio.universalStreamUrl(
   itemId: track.id,
-  containers: const ['mp3', 'flac', 'm4a', 'ogg', 'opus', 'wav'],
+  containers: const ['mp3', 'aac', 'm4a', 'flac', 'ogg', 'opus', 'wav'],
   audioCodec: 'aac',
   playSessionId: playSessionId,
 );
@@ -17,6 +17,8 @@ await player.open(url);
 ```
 
 In `containers`, list the kinds of file that your player can open. If the track is one of them, the server sends the file as it is. If not, it converts the track while it plays, which is called transcoding, to the codec in `audioCodec`.
+
+An `.m4a` file can hold AAC or ALAC, and many players read only the first. For those, write `'m4a|aac'` instead of `'m4a'`, and the server converts the ALAC ones. The list you get when you leave `containers` out does the same, and has the other kinds shown above.
 
 `playSessionId` is an id that you make up for this playback. Use the same one in your reports, and the server will know which conversion to stop when the user stops. [Playback negotiation and reporting](https://pub.dev/documentation/dart_jellyfin/latest/topics/Playback%20negotiation%20and%20reporting-topic.html) explains how to send them.
 

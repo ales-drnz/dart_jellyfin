@@ -32,8 +32,13 @@ class JellyfinSearchApi {
   /// to keep type-as-you-go results light. Set them to `true` to opt genre,
   /// studio and people hints back in.
   ///
-  /// Without [limit] the server answers every match: on each keystroke
-  /// over a large library, pass one (20-30 fills a results list).
+  /// Without [limit] the server answers 100 at most. There is no second
+  /// page: with a [startIndex] of [limit] the answer is empty, and
+  /// `totalRecordCount` counts the page and not the matches (12.4).
+  ///
+  /// With [JellyfinItemKind.musicArtist] as the only entry of
+  /// [includeItemTypes] the answer is always empty (12.4): search artists
+  /// with `items.list`.
   Future<JellyfinQueryResult<JellyfinSearchHint>> hints({
     required String query,
     String? userId,

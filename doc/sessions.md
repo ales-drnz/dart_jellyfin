@@ -109,9 +109,9 @@ The [JellyfinSessionsApi](https://pub.dev/documentation/dart_jellyfin/latest/dar
 Two things are needed. Your app must be connected to the events of the server, because that is how commands arrive, and it must say what it can do:
 
 ```dart
-final socket = await jellyfin.notifications.connect();
+final messages = await jellyfin.notifications.connect();
 
-final subscription = socket.events().listen((event) {
+final subscription = messages.events().listen((event) {
   switch (event) {
     case JellyfinPlayEvent(:final itemIds, :final playCommand):
       playItems(itemIds, playCommand);

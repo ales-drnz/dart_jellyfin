@@ -149,11 +149,13 @@ await for (final track in tracks) {
 }
 ```
 
-Your function reads one page, from `start`. Give it a fixed order with `sortBy`, so that no track is missed or repeated between two pages. The total is not needed here, and leaving it out saves the server the work of counting.
+Your function reads one page, from `start`. Give it a fixed order with `sortBy`, so that no track is missed or repeated between two pages. `JellyfinSortField.random` is not one: the server shuffles again for each page. A search with `searchTerm` cannot be read this way either, because [the server stops after three pages](https://pub.dev/documentation/dart_jellyfin/latest/topics/Search%20and%20lyrics-topic.html). The total is not needed here, and leaving it out saves the server the work of counting.
 
 The default page has 100 rows. To read a whole list, ask for 500: each page costs a trip to the server and back. On a connection with a delay of 100 ms, 3,000 tracks took about 6 seconds in pages of 100 and about 2 in pages of 500.
 
 With `prefetch: true` the next page is already on its way while you work on this one. It saves time only if your loop does some work between two pages, such as writing to a database. A loop that only collects the rows gains nothing from it.
+
+With `atOnce: 2` or `atOnce: 3`, that many pages travel together, which helps such a loop too. On a server on the same machine, 15,000 tracks took about 10 seconds one page at a time, 6 with 2 and 5 with 3. The server works harder for it: with 3 it used half as much processor time again. More pages at once are not allowed, because they gain nothing: with 6 the same list took 6 seconds.
 
 <picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/paging.svg" width="100%" alt="JellyfinPaging.items reads 250 example rows in pages of 100, 100 and 50, and the short page ends it. With 120 ms a request and 80 ms of work, three pages take 600 ms one after the other and 440 ms with prefetch, where the next request leaves early"></picture>
 

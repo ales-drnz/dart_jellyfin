@@ -31,6 +31,9 @@ class JellyfinPersonsApi {
   /// result to one library; [nameStartsWith], [nameStartsWithOrGreater]
   /// and [nameLessThan] drive an alphabet picker; [startIndex] and
   /// [limit] page it.
+  ///
+  /// A [searchTerm] with an accent or in Cyrillic finds nobody (12.4).
+  /// [byName] finds such a person by the whole name.
   Future<JellyfinQueryResult<JellyfinItem>> list({
     int? startIndex,
     int? limit,

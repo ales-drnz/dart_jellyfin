@@ -43,7 +43,7 @@ The server leaves out many details unless you name them in `fields`. Two ready-m
 - `JellyfinItemsApi.browseFields` is for grids and lists. It adds genres, the date added and the number of tracks.
 - `JellyfinItemsApi.musicFields` is for a queue or a screen with the details of a track. It adds the files behind each track, with their format and bitrate.
 
-Use the second one only where you show those details, because it makes the answer much larger.
+Use the second one only where you show those details, because it makes the answer much larger. For films it weighs even more: 100 films took 1.5 MB with `musicFields` and 68 KB with `browseFields`.
 
 <picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/library.svg" width="100%" alt="items.list takes 37 item kinds, 9 filters, 30 sort keys, a page and 49 fields, and gives a JellyfinQueryResult with items, totalRecordCount and startIndex. Bars show the JSON of one track: 3.2 KB with musicFields, 1.2 KB with browseFields"></picture>
 
@@ -123,6 +123,10 @@ final artists = await jellyfin.artists.albumArtists(
 
 This gives the artists who have at least one album, which is what an Artists tab usually shows. `artists.list()` also includes those who only appear on a single track. Both answer in order of name, and `nameStartsWith: 'B'` jumps to a letter.
 
+For a search box use `artists.musicArtists(searchTerm: ...)`, which the next section describes. With `searchTerm`, `artists.list()` and `albumArtists()` do not find names such as Björk or Кино, because of the accent and the alphabet. The same goes for the letters: `musicArtists()` puts Åbo under A, while `artists.list()` finds it under no letter.
+
+To find one artist by the exact name, use `artists.byName(name: 'Björk')`. It returns `null` if nobody has that name, or if the person is only an actor.
+
 When the user opens an artist, use the id to list their music:
 
 ```dart
@@ -157,7 +161,7 @@ Genres have the same trap. `genres.list()` gives the ids that work everywhere on
 
 <picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/ids.svg" width="100%" alt="A table of four pairs of calls. artists.list gives a Person id and genres.list a Genre id: both filter items.list, neither seeds a mix. artists.musicArtists gives a MusicArtist id and genres.list with parentId a MusicGenre id: both do both"></picture>
 
-Do not use `items.list()` for artists. It ignores `parentId` for them and answers with the artists of every library.
+To list the artists of one library, do not use `items.list()`. It ignores `parentId` for them and answers with those of every library.
 
 ## Filtering and sorting
 
@@ -176,6 +180,8 @@ final result = await jellyfin.items.list(
 ```
 
 Where there is a choice between ids and names, such as `genreIds` and `genres`, prefer the ids, because they stay the same when someone corrects a name. The [list](https://pub.dev/documentation/dart_jellyfin/latest/dart_jellyfin/JellyfinItemsApi/list.html) reference has all the parameters.
+
+A random order is a new one at every request, so ask for a single page. If you went on with `startIndex`, some items would come twice and others never.
 
 If you only need the number, for example to write "12 albums" on a button, `items.count()` takes the same filters and does not download the items.
 

@@ -588,7 +588,8 @@ final class JellyfinPlaylistInfo {
   /// The users the playlist is shared with.
   final List<JellyfinPlaylistUserPermission> shares;
 
-  /// The ids of the entries, in playlist order.
+  /// The ids of the entries, in playlist order. On Jellyfin 12 they are the
+  /// ids of the items, so `items.byIds` reads them.
   final List<String> itemIds;
 
   /// The decoded body.
