@@ -41,8 +41,8 @@ typedef JellyfinWebSocketConnector =
 /// [JellyfinNotification.event]) decodes them into typed [JellyfinEvent]s:
 ///
 /// ```dart
-/// final socket = await jf.notifications.connect();
-/// socket.events().listen((event) {
+/// final messages = await jf.notifications.connect();
+/// messages.events().listen((event) {
 ///   switch (event) {
 ///     case JellyfinUserDataChangedEvent(:final changes):
 ///       for (final c in changes) favorites.set(c.itemId, c.isFavorite);
@@ -105,7 +105,8 @@ class JellyfinNotificationsApi {
   /// Open the `/socket` WebSocket and start emitting
   /// [JellyfinNotification]s. Throws [JellyfinException] of type
   /// [JellyfinErrorType.state] when no base URL or token has been
-  /// configured or a socket is already open or opening,
+  /// configured, a socket is already open or opening, or the client is
+  /// closed,
   /// [JellyfinErrorType.connection] if the socket cannot be opened,
   /// [JellyfinErrorType.auth] if the server refused the token,
   /// [JellyfinErrorType.timeout] when the handshake takes longer than
@@ -152,6 +153,7 @@ class JellyfinNotificationsApi {
         type: JellyfinErrorType.state,
       );
     }
+    _http.requireOpen();
     final base = _http.baseUrl;
     final token = _http.token;
     if (base == null || token == null) {

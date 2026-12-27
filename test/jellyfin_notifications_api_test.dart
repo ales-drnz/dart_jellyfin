@@ -338,4 +338,22 @@ void main() {
     client.close();
     expect(client.notifications.isConnected, isFalse);
   });
+
+  test('after close() of the client no socket opens', () async {
+    final uris = <Uri>[];
+    final client = JellyfinClient(
+      credentials: _credentials,
+      baseUrl: 'https://jf.example.test',
+      webSocketConnector: (uri, _) {
+        uris.add(uri);
+        return FakeWebSocketChannel(uri)..open();
+      },
+    )..setSession(token: 'tok', userId: 'u');
+    client.withCancelToken(JellyfinCancelToken()).close();
+    await expectLater(
+      client.notifications.connect(),
+      _throwsOfType(JellyfinErrorType.state),
+    );
+    expect(uris, isEmpty);
+  });
 }

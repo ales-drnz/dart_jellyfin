@@ -5,6 +5,8 @@
 import 'package:meta/meta.dart';
 
 import 'jellyfin_auth_header.dart';
+import 'jellyfin_error_type.dart';
+import 'jellyfin_exception.dart';
 import 'shared/transport.dart';
 
 /// The connection to one Jellyfin server, shared by every sub-API: the
@@ -17,6 +19,7 @@ import 'shared/transport.dart';
 /// everywhere, and it also survives values that contain the delimiter.
 final class JellyfinConnection extends JellyfinTransport {
   final _User _user;
+  final _Life _life;
 
   /// Responses at least this large are decoded — and, for the typed calls,
   /// parsed into models — on a background isolate instead of the caller's.
@@ -46,12 +49,14 @@ final class JellyfinConnection extends JellyfinTransport {
     super.receiveTimeout,
     super.jsonIsolateThreshold = defaultJsonIsolateThreshold,
     super.retryPolicy,
-  }) : _user = _User();
+  }) : _user = _User(),
+       _life = _Life();
 
   /// A view of [parent] whose requests are cancelled by [cancelToken]; see
   /// [JellyfinTransport.scoped].
   JellyfinConnection.scoped(JellyfinConnection super.parent, super.cancelToken)
     : _user = parent._user,
+      _life = parent._life,
       super.scoped();
 
   /// Authenticated user id, or `null` if no session is active.
@@ -67,6 +72,23 @@ final class JellyfinConnection extends JellyfinTransport {
   /// `true` when [baseUrl], [token], and [userId] are all set.
   bool get isAuthenticated =>
       baseUrl != null && token != null && userId != null;
+
+  @override
+  void close() {
+    _life.closed = true;
+    super.close();
+  }
+
+  /// Throws a [JellyfinErrorType.state] [JellyfinException] after [close],
+  /// for what opens a connection without a request of the transport.
+  void requireOpen() {
+    if (_life.closed) {
+      throw const JellyfinException(
+        'JellyfinClient.close() has been called.',
+        type: JellyfinErrorType.state,
+      );
+    }
+  }
 
   /// Only the `Authorization: MediaBrowser` header carries the session. It
   /// embeds `Token="…"`, the sole auth path Jellyfin 12 honours by default
@@ -94,4 +116,9 @@ final class JellyfinConnection extends JellyfinTransport {
 /// The signed-in user, one for a connection and its scoped views.
 final class _User {
   String? id;
+}
+
+/// Whether the client is closed, one for a connection and its scoped views.
+final class _Life {
+  bool closed = false;
 }

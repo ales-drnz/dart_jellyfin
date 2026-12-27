@@ -442,9 +442,10 @@ class JellyfinClient {
   }
 
   /// Closes the HTTP client this client created and the [notifications]
-  /// socket, if one is open or still connecting. Requests made afterwards — through this
-  /// client or any [withCancelToken] view — fail with
-  /// [JellyfinErrorType.state]. Does nothing to an injected `httpClient`.
+  /// socket, if one is open or still connecting. What is asked for
+  /// afterwards, a request or a new socket, through this client or any
+  /// [withCancelToken] view, fails with [JellyfinErrorType.state]. Does
+  /// nothing to an injected `httpClient`.
   void close() {
     _http.close();
     unawaited(notifications.close());
