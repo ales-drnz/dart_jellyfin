@@ -9,7 +9,6 @@ library;
 import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
-import '../shared/client_session.dart';
 import 'jellyfin_query_helpers.dart';
 import 'jellyfin_url_helpers.dart';
 
@@ -67,7 +66,7 @@ class JellyfinCollectionApi {
     required String collectionId,
     required List<String> ids,
   }) async {
-    final check = sameSession(_http);
+    final check = _http.sameSession();
     for (final group in idGroups(ids)) {
       check();
       await _http.request<void>(
@@ -87,7 +86,7 @@ class JellyfinCollectionApi {
     required String collectionId,
     required List<String> ids,
   }) async {
-    final check = sameSession(_http);
+    final check = _http.sameSession();
     for (final group in idGroups(ids)) {
       check();
       await _http.request<void>(
