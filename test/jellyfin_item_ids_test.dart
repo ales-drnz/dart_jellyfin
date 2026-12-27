@@ -399,7 +399,11 @@ void main() {
     });
 
     test('a failure is thrown, and no group is sent after it', () async {
-      adapter.respond = (_) => CannedResponse(403, const []);
+      serve((_) => true);
+      final answer = adapter.respond!;
+      adapter.respond = (request) => adapter.requests.length == 1
+          ? CannedResponse(403, const [])
+          : answer(request);
       await expectLater(
         jf.items.byIds(itemIds: _ids(2000)),
         throwsA(
