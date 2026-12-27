@@ -7,6 +7,7 @@
 library;
 
 import '../jellyfin_connection.dart';
+import 'cancel_token.dart';
 
 final Expando<JellyfinConnection> _connections = Expando();
 
@@ -18,3 +19,8 @@ void registerConnection(Object client, JellyfinConnection connection) =>
 /// [JellyfinConnection.session]. `null` for an app's stand-in for the
 /// client, which has no connection.
 Object? sessionOf(Object client) => _connections[client]?.session;
+
+/// Whether a call of [client] with [cancelToken] has been cancelled: by that
+/// token, or by the one of the view that [client] is.
+bool isCancelled(Object client, JellyfinCancelToken? cancelToken) =>
+    (cancelToken ?? _connections[client]?.scopeToken)?.isCancelled ?? false;

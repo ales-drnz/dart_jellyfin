@@ -10,6 +10,8 @@ import 'dart:io';
 
 import 'package:dart_jellyfin/dart_jellyfin.dart';
 import 'package:dart_jellyfin/io.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -100,6 +102,46 @@ void main() {
     );
     expect(File(path).existsSync(), isFalse);
     expect(leftovers(), isEmpty);
+  });
+
+  test('cancelled halfway, with the rest already here, is cancelled', () async {
+    final path = '${dir.path}/small.flac';
+    for (final view in [false, true]) {
+      final token = JellyfinCancelToken();
+      final small = JellyfinClient(
+        credentials: client.credentials,
+        baseUrl: 'http://media.example',
+        httpClient: MockClient.streaming(
+          (_, _) async => http.StreamedResponse(
+            Stream.fromIterable([
+              [1, 2],
+              [3, 4],
+            ]),
+            200,
+            contentLength: 4,
+          ),
+        ),
+      );
+      await expectLater(
+        (view ? small.withCancelToken(token) : small).downloadToFile(
+          '/small',
+          path,
+          absoluteUrl: false,
+          cancelToken: view ? null : token,
+          onProgress: (_, _) => token.cancel(),
+        ),
+        throwsA(
+          isA<JellyfinException>().having(
+            (e) => e.type,
+            'type',
+            JellyfinErrorType.cancelled,
+          ),
+        ),
+      );
+      expect(File(path).existsSync(), isFalse);
+      expect(leftovers(), isEmpty);
+      small.close();
+    }
   });
 
   test('a failure leaves the file already at the path alone', () async {

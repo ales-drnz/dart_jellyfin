@@ -236,6 +236,14 @@ extension JellyfinDownload on JellyfinClient {
           path: url,
         );
       }
+      // The last bytes may have been here already when it was cancelled.
+      if (isCancelled(this, cancelToken)) {
+        throw JellyfinException(
+          'Request cancelled',
+          type: JellyfinErrorType.cancelled,
+          path: url,
+        );
+      }
       await part.rename(path);
       await validatorFile?.delete().catchError((Object _) => validatorFile);
       return received;
