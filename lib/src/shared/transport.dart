@@ -923,7 +923,11 @@ abstract base class JellyfinTransport {
 
     final timer = Timer(
       _shared.connectTimeout + _shared.receiveTimeout,
-      () => lose(_timeout('No response within the timeout', uri)),
+      () async {
+        final e = _timeout('No response within the timeout', uri);
+        await platform.closeIdleConnections(_shared.client);
+        lose(e);
+      },
     );
     final unregister = token?.register(() => lose(cancelledError(uri)));
     try {
@@ -1003,7 +1007,12 @@ abstract base class JellyfinTransport {
       void check() {
         final idle = timeout - sinceChunk.elapsed;
         if (idle <= Duration.zero) {
-          fail(_timeout('The body stalled', uri));
+          final e = _timeout('The body stalled', uri);
+          unawaited(
+            platform
+                .closeIdleConnections(_shared.client)
+                .whenComplete(() => fail(e)),
+          );
         } else {
           stall = Timer(idle, check);
         }
