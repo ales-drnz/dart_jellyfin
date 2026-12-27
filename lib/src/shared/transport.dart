@@ -681,7 +681,7 @@ abstract base class JellyfinTransport {
     Map<String, Object?>? queryParameters, {
     required bool absoluteUrl,
   }) {
-    _checkOpen();
+    requireOpen();
     try {
       return buildUri(absoluteUrl ? path : _resolve(path), queryParameters);
     } on FormatException catch (e, st) {
@@ -695,7 +695,9 @@ abstract base class JellyfinTransport {
     }
   }
 
-  void _checkOpen() {
+  /// Throws a [JellyfinErrorType.state] [JellyfinException] after [close]: for
+  /// every request, and for what opens a connection of its own.
+  void requireOpen() {
     if (_shared.closed) {
       throw const JellyfinException(
         'JellyfinClient.close() has been called.',
@@ -885,7 +887,7 @@ abstract base class JellyfinTransport {
     required String? sessionToken,
     required JellyfinCancelToken? cancelToken,
   }) async {
-    _checkOpen();
+    requireOpen();
     final token = cancelToken ?? scopeToken;
     if (token != null && token.isCancelled) throw cancelledError(uri);
 
