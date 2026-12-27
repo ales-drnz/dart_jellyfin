@@ -280,9 +280,9 @@ class JellyfinItemsApi {
   /// An empty list gives an empty list. An id the server does not know, or
   /// that the user may not see, is skipped, so the answer can be shorter
   /// than [itemIds]; an id given twice comes back twice. The ids go in
-  /// groups of 100, one request each, four at a time. If one fails, its
-  /// error is thrown and no more are sent. A change of user or server while
-  /// some are still to be sent stops the call with a
+  /// groups of 100, one request each, twenty at a time. If one fails, its
+  /// error is thrown and no more are sent. A change of the user, its token
+  /// or the server while some are still to be sent stops the call with a
   /// [JellyfinErrorType.state] error.
   ///
   /// The other version of a film, which [byId] reads, is skipped too: 12.4
@@ -329,9 +329,10 @@ class JellyfinItemsApi {
       }
     }
 
-    // Four together: with 5,000 ids a 12.4 server took 1.3 s, against 1.9 s
-    // for all fifty at once.
-    await Future.wait([for (var i = 0; i < 4; i++) readGroups()]);
+    // Twenty together take as long as all of them, from 1,000 to 5,000 ids
+    // on 12.4, and do not open a connection for each group. Four together
+    // take up to twice the time on a slow network.
+    await Future.wait([for (var i = 0; i < 20; i++) readGroups()]);
     return [for (final id in wanted) ?found[id]];
   }
 

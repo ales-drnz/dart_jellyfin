@@ -368,35 +368,38 @@ void main() {
       }
     });
 
-    test('four groups at a time, however many there are', () async {
+    test('twenty groups at a time, however many there are', () async {
       final client = _SlowClient();
       final slow = JellyfinClient(
         baseUrl: 'https://jf.example.test',
         credentials: jf.credentials,
         httpClient: client,
       )..setSession(token: 'tok', userId: 'user-1');
-      final items = await slow.items.byIds(itemIds: _ids(1050));
-      expect(items.map((i) => i.id), _ids(1050));
-      expect(client.asked, 11);
-      expect(client.most, 4);
+      final items = await slow.items.byIds(itemIds: _ids(2550));
+      expect(items.map((i) => i.id), _ids(2550));
+      expect(client.asked, 26);
+      expect(client.most, 20);
     });
 
-    test('a change of user stops it before the fifth group', () async {
-      serve((_) => true);
-      final pending = jf.items.byIds(itemIds: _ids(450));
-      jf.setSession(token: 'tok-b', userId: 'user-2');
-      await expectLater(
-        pending,
-        throwsA(
-          isA<JellyfinException>().having(
-            (e) => e.type,
-            'type',
-            JellyfinErrorType.state,
+    test(
+      'a change of user stops it before the groups still to be sent',
+      () async {
+        serve((_) => true);
+        final pending = jf.items.byIds(itemIds: _ids(2050));
+        jf.setSession(token: 'tok-b', userId: 'user-2');
+        await expectLater(
+          pending,
+          throwsA(
+            isA<JellyfinException>().having(
+              (e) => e.type,
+              'type',
+              JellyfinErrorType.state,
+            ),
           ),
-        ),
-      );
-      expect(adapter.requests, hasLength(4));
-    });
+        );
+        expect(adapter.requests, hasLength(20));
+      },
+    );
 
     test('a failure is thrown, and no group is sent after it', () async {
       serve((_) => true);
@@ -405,12 +408,12 @@ void main() {
           ? CannedResponse(403, const [])
           : answer(request);
       await expectLater(
-        jf.items.byIds(itemIds: _ids(2000)),
+        jf.items.byIds(itemIds: _ids(4000)),
         throwsA(
           isA<JellyfinException>().having((e) => e.statusCode, 'status', 403),
         ),
       );
-      expect(adapter.requests, hasLength(4));
+      expect(adapter.requests, hasLength(20));
     });
 
     test('an id given twice comes back twice and is asked once', () async {
