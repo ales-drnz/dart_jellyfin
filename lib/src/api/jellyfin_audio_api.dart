@@ -49,38 +49,27 @@ class JellyfinAudioApi {
     bool enableRemoteMedia = false,
     bool breakOnNonKeyFrames = false,
   }) {
-    final base = _http.requireBaseUrl();
-    final qp = <String, String>{
-      'UserId': ?_http.userId,
+    return _http.signedUrl('/Audio/$itemId/universal', {
+      'UserId': _http.userId,
       'DeviceId': _http.credentials.deviceId,
-      'ApiKey': _http.requireToken(),
       'Container': containers.join(','),
       'TranscodingContainer': transcodingContainer,
       'TranscodingProtocol': transcodingProtocol,
-      'EnableAudioVbrEncoding': '$enableAudioVbrEncoding',
-      'EnableRedirection': '$enableRedirection',
-      'EnableRemoteMedia': '$enableRemoteMedia',
-      'BreakOnNonKeyFrames': '$breakOnNonKeyFrames',
-    };
-    if (mediaSourceId != null) qp['MediaSourceId'] = mediaSourceId;
-    if (maxStreamingBitrate != null) {
-      qp['MaxStreamingBitrate'] = '$maxStreamingBitrate';
-    }
-    if (audioBitRate != null) qp['AudioBitRate'] = '$audioBitRate';
-    if (audioCodec != null) qp['AudioCodec'] = audioCodec;
-    if (maxAudioChannels != null) qp['MaxAudioChannels'] = '$maxAudioChannels';
-    if (transcodingAudioChannels != null) {
-      qp['TranscodingAudioChannels'] = '$transcodingAudioChannels';
-    }
-    if (maxAudioSampleRate != null) {
-      qp['MaxAudioSampleRate'] = '$maxAudioSampleRate';
-    }
-    if (maxAudioBitDepth != null) {
-      qp['MaxAudioBitDepth'] = '$maxAudioBitDepth';
-    }
-    if (startTimeTicks != null) qp['StartTimeTicks'] = '$startTimeTicks';
-    if (playSessionId != null) qp['PlaySessionId'] = playSessionId;
-    return '$base/Audio/$itemId/universal?${encodeQuery(qp)}';
+      'EnableAudioVbrEncoding': enableAudioVbrEncoding,
+      'EnableRedirection': enableRedirection,
+      'EnableRemoteMedia': enableRemoteMedia,
+      'BreakOnNonKeyFrames': breakOnNonKeyFrames,
+      'MediaSourceId': mediaSourceId,
+      'MaxStreamingBitrate': maxStreamingBitrate,
+      'AudioBitRate': audioBitRate,
+      'AudioCodec': audioCodec,
+      'MaxAudioChannels': maxAudioChannels,
+      'TranscodingAudioChannels': transcodingAudioChannels,
+      'MaxAudioSampleRate': maxAudioSampleRate,
+      'MaxAudioBitDepth': maxAudioBitDepth,
+      'StartTimeTicks': startTimeTicks,
+      'PlaySessionId': playSessionId,
+    });
   }
 
   /// Direct (non-transcoded) audio stream URL — `/Audio/{id}/stream`.
@@ -97,18 +86,18 @@ class JellyfinAudioApi {
     bool isStatic = true,
     String? playSessionId,
   }) {
-    final base = _http.requireBaseUrl();
     final ext = container ?? '';
     final path = ext.isEmpty
         ? '/Audio/$itemId/stream'
         : '/Audio/$itemId/stream.$ext';
-    final qp = <String, String>{
-      'ApiKey': _http.requireToken(),
-      'DeviceId': _http.credentials.deviceId,
-      if (isStatic) 'Static': 'true',
-      'PlaySessionId': ?playSessionId,
-    };
-    return ('$base$path?${encodeQuery(qp)}', ext);
+    return (
+      _http.signedUrl(path, {
+        'DeviceId': _http.credentials.deviceId,
+        if (isStatic) 'Static': 'true',
+        'PlaySessionId': playSessionId,
+      }),
+      ext,
+    );
   }
 
   /// A progressive transcode — one file, not HLS segments — at
@@ -136,24 +125,19 @@ class JellyfinAudioApi {
     int? audioChannels,
     int? audioSampleRate,
     String? mediaSourceId,
-  }) {
-    final base = _http.requireBaseUrl();
-    final qp = <String, String>{
-      'ApiKey': _http.requireToken(),
+  }) => (
+    _http.signedUrl('/Audio/$itemId/stream.$container', {
       'DeviceId': _http.credentials.deviceId,
       'Static': 'false',
       'PlaySessionId': playSessionId,
       'AudioCodec': audioCodec,
-      if (audioBitRate != null) 'AudioBitRate': '$audioBitRate',
-      if (audioChannels != null) 'AudioChannels': '$audioChannels',
-      if (audioSampleRate != null) 'AudioSampleRate': '$audioSampleRate',
-      'MediaSourceId': ?mediaSourceId,
-    };
-    return (
-      '$base/Audio/$itemId/stream.$container?${encodeQuery(qp)}',
-      container,
-    );
-  }
+      'AudioBitRate': audioBitRate,
+      'AudioChannels': audioChannels,
+      'AudioSampleRate': audioSampleRate,
+      'MediaSourceId': mediaSourceId,
+    }),
+    container,
+  );
 
   /// Lyrics for a track, parsed into [JellyfinLyrics].
   ///

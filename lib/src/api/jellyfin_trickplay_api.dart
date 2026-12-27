@@ -42,13 +42,9 @@ class JellyfinTrickplayApi {
     required int width,
     required int index,
     String? mediaSourceId,
-  }) {
-    final qp = <String, String>{
-      'ApiKey': _http.requireToken(),
-      'mediaSourceId': ?mediaSourceId,
-    };
-    return '${_http.requireBaseUrl()}/Videos/$itemId/Trickplay/$width/$index.jpg?${encodeQuery(qp)}';
-  }
+  }) => _http.signedUrl('/Videos/$itemId/Trickplay/$width/$index.jpg', {
+    'mediaSourceId': mediaSourceId,
+  });
 
   /// `/Videos/{itemId}/Trickplay/{width}/tiles.m3u8` — HLS playlist
   /// describing every tile. Useful when the player wants to lazy-load
@@ -60,11 +56,7 @@ class JellyfinTrickplayApi {
     required String itemId,
     required int width,
     String? mediaSourceId,
-  }) {
-    final qp = <String, String>{
-      'ApiKey': _http.requireToken(),
-      'mediaSourceId': ?mediaSourceId,
-    };
-    return '${_http.requireBaseUrl()}/Videos/$itemId/Trickplay/$width/tiles.m3u8?${encodeQuery(qp)}';
-  }
+  }) => _http.signedUrl('/Videos/$itemId/Trickplay/$width/tiles.m3u8', {
+    'mediaSourceId': mediaSourceId,
+  });
 }

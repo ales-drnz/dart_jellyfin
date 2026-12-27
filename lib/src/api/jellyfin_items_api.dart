@@ -556,17 +556,14 @@ class JellyfinItemsApi {
   /// Returns the URL string; pass it to `downloadToFile`
   /// (`package:dart_jellyfin/io.dart`) or [JellyfinClient.requestStream] to
   /// stream it to disk.
-  String downloadUrl({required String itemId}) {
-    return '${_http.requireBaseUrl()}/Items/$itemId/Download'
-        '${_http.apiKeyQuery}';
-  }
+  String downloadUrl({required String itemId}) =>
+      _http.signedUrl('/Items/$itemId/Download');
 
   /// `GET /Items/{itemId}/File` — same as [downloadUrl] but the
   /// upstream operation is `GetFile`. Some clients honour
   /// `Content-Disposition` here for original filename.
-  String fileUrl({required String itemId}) {
-    return '${_http.requireBaseUrl()}/Items/$itemId/File${_http.apiKeyQuery}';
-  }
+  String fileUrl({required String itemId}) =>
+      _http.signedUrl('/Items/$itemId/File');
 
   /// `GET /Items/{itemId}/SpecialFeatures` — bonus content (deleted
   /// scenes, behind-the-scenes, etc.) attached to a movie or show.

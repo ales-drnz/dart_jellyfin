@@ -65,19 +65,15 @@ class JellyfinSubtitlesApi {
     bool copyTimestamps = false,
     bool addVttTimeMap = false,
     int? vttTimestampMapMpegts,
-  }) {
-    final base = _http.requireBaseUrl();
-    final qp = <String, String>{
-      'ApiKey': _http.requireToken(),
-      if (startPositionTicks != null)
-        'StartPositionTicks': '$startPositionTicks',
+  }) => _http.signedUrl(
+    '/Videos/$itemId/$mediaSourceId/Subtitles/$index/Stream.$format',
+    {
+      'StartPositionTicks': startPositionTicks,
       if (copyTimestamps) 'CopyTimestamps': 'true',
       if (addVttTimeMap) 'AddVttTimeMap': 'true',
-      if (vttTimestampMapMpegts != null)
-        'vttTimestampMapMpegts': '$vttTimestampMapMpegts',
-    };
-    return '$base/Videos/$itemId/$mediaSourceId/Subtitles/$index/Stream.$format?${encodeQuery(qp)}';
-  }
+      'vttTimestampMapMpegts': vttTimestampMapMpegts,
+    },
+  );
 
   /// Same as [streamUrl] but the server returns a sub-segment of the
   /// subtitle stream, from [startPositionTicks] to [endPositionTicks].
@@ -94,17 +90,14 @@ class JellyfinSubtitlesApi {
     String format = formatVtt,
     int? endPositionTicks,
     int? vttTimestampMapMpegts,
-  }) {
-    final base = _http.requireBaseUrl();
-    final qp = <String, String>{
-      'ApiKey': _http.requireToken(),
+  }) => _http.signedUrl(
+    '/Videos/$itemId/$mediaSourceId/Subtitles/$index/$startPositionTicks/Stream.$format',
+    {
       'StartPositionTicks': '$startPositionTicks',
-      if (endPositionTicks != null) 'EndPositionTicks': '$endPositionTicks',
-      if (vttTimestampMapMpegts != null)
-        'vttTimestampMapMpegts': '$vttTimestampMapMpegts',
-    };
-    return '$base/Videos/$itemId/$mediaSourceId/Subtitles/$index/$startPositionTicks/Stream.$format?${encodeQuery(qp)}';
-  }
+      'EndPositionTicks': endPositionTicks,
+      'vttTimestampMapMpegts': vttTimestampMapMpegts,
+    },
+  );
 
   // ─── Upload / delete ──────────────────────────────────────────────
 
@@ -194,10 +187,8 @@ class JellyfinSubtitlesApi {
   );
 
   /// URL of a single fallback font, suitable for handing to libass.
-  String fallbackFontUrl({required String name}) {
-    return '${_http.requireBaseUrl()}/FallbackFont/Fonts/${Uri.encodeComponent(name)}'
-        '${_http.apiKeyQuery}';
-  }
+  String fallbackFontUrl({required String name}) =>
+      _http.signedUrl('/FallbackFont/Fonts/${Uri.encodeComponent(name)}');
 
   // ─── HLS subtitle playlist ────────────────────────────────────────
 
@@ -213,15 +204,13 @@ class JellyfinSubtitlesApi {
     required int index,
     required int segmentLength,
     int? vttTimestampMapMpegts,
-  }) {
-    final base = _http.requireBaseUrl();
-    final qp = <String, String>{
-      'ApiKey': _http.requireToken(),
-      if (vttTimestampMapMpegts != null)
-        'vttTimestampMapMpegts': '$vttTimestampMapMpegts',
-    };
-    return '$base/Videos/$itemId/$mediaSourceId/Subtitles/$index/subtitles.m3u8?segmentLength=$segmentLength&${encodeQuery(qp)}';
-  }
+  }) => _http.signedUrl(
+    '/Videos/$itemId/$mediaSourceId/Subtitles/$index/subtitles.m3u8',
+    {
+      'segmentLength': segmentLength,
+      'vttTimestampMapMpegts': vttTimestampMapMpegts,
+    },
+  );
 
   /// Fetch the subtitle body as text. Returns null on 404, and for an empty
   /// [itemId] or [mediaSourceId].

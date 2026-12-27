@@ -144,7 +144,6 @@ class JellyfinImagesApi {
     int? blur,
     String? backgroundColor,
   }) {
-    final base = _http.requireBaseUrl();
     final qp = _sizing(
       tag: tag,
       maxWidth: maxWidth,
@@ -165,7 +164,7 @@ class JellyfinImagesApi {
       qp['backgroundColor'] = _checkColour(backgroundColor);
     }
     final indexPart = imageIndex == null ? '' : '/$imageIndex';
-    return '$base/Items/$itemId/Images/$type$indexPart${_query(qp)}';
+    return _http.url('/Items/$itemId/Images/$type$indexPart', qp);
   }
 
   /// `GET /Items/{itemId}/Images/{imageType}/{imageIndex}/{tag}/{format}/{maxWidth}/{maxHeight}/{percentPlayed}/{unplayedCount}`
@@ -196,7 +195,6 @@ class JellyfinImagesApi {
     int? blur,
     String? backgroundColor,
   }) {
-    final base = _http.requireBaseUrl();
     final qp = <String, String>{
       if (quality != null) 'quality': '$quality',
       if (blur != null) 'blur': '$blur',
@@ -212,7 +210,7 @@ class JellyfinImagesApi {
         '/Items/$itemId/Images/$type/$imageIndex/'
         '${Uri.encodeComponent(tag)}/$format/$maxWidth/$maxHeight/'
         '$played/$unplayedCount';
-    return '$base$path${_query(qp)}';
+    return _http.url(path, qp);
   }
 
   /// Fetch image bytes, sized and encoded as with [url]. Returns `null` on
@@ -464,11 +462,11 @@ class JellyfinImagesApi {
   /// [formatBmp]/[formatGif]/[formatJpg]/[formatPng]/[formatWebp]/[formatSvg]
   /// constants.
   String userImageUrl({String? userId, String? tag, String? format}) {
-    final base = _http.requireBaseUrl();
-    final qp = <String, String>{'userId': ?(userId ?? _http.userId)};
-    if (tag != null) qp['tag'] = tag;
-    if (format != null) qp['format'] = format;
-    return '$base/UserImage${_query(qp)}';
+    return _http.url('/UserImage', {
+      'userId': userId ?? _http.userId,
+      'tag': tag,
+      'format': format,
+    });
   }
 
   /// `POST /UserImage` — upload the current user's avatar.
@@ -568,11 +566,7 @@ class JellyfinImagesApi {
   /// [formatBmp]/[formatGif]/[formatJpg]/[formatPng]/[formatWebp]/[formatSvg]
   /// constants.
   String splashscreenUrl({String? tag, String? format}) {
-    final base = _http.requireBaseUrl();
-    final qp = <String, String>{};
-    if (tag != null) qp['tag'] = tag;
-    if (format != null) qp['format'] = format;
-    return '$base/Branding/Splashscreen${_query(qp)}';
+    return _http.url('/Branding/Splashscreen', {'tag': tag, 'format': format});
   }
 
   /// `POST /Branding/Splashscreen` — upload a custom splash screen.
@@ -615,7 +609,6 @@ class JellyfinImagesApi {
     int? quality,
     String? format,
   }) {
-    final base = _http.requireBaseUrl();
     final qp = _sizing(
       tag: tag,
       maxWidth: maxWidth,
@@ -628,10 +621,9 @@ class JellyfinImagesApi {
       format: format,
     );
     final indexPart = imageIndex == null ? '' : '/$imageIndex';
-    return '$base/$entityPath/${Uri.encodeComponent(name)}/Images/$type$indexPart${_query(qp)}';
+    return _http.url(
+      '/$entityPath/${Uri.encodeComponent(name)}/Images/$type$indexPart',
+      qp,
+    );
   }
-
-  String _query(Map<String, String> qp) => qp.isEmpty
-      ? ''
-      : '?${qp.entries.map((e) => '${e.key}=${Uri.encodeQueryComponent(e.value)}').join('&')}';
 }

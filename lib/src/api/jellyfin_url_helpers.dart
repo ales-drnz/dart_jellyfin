@@ -13,43 +13,46 @@ import '../jellyfin_connection.dart';
 import '../jellyfin_error_type.dart';
 import '../jellyfin_exception.dart';
 
-/// The base URL and the token a URL builder needs, or a `state` error.
-extension JellyfinUrlParts on JellyfinConnection {
-  /// The server root, or a [JellyfinException] of type
-  /// [JellyfinErrorType.state] before [JellyfinClient.connect].
-  String requireBaseUrl() {
-    final url = baseUrl;
-    if (url == null) {
+/// URLs a player, an image widget or a download opens on its own.
+extension JellyfinUrls on JellyfinConnection {
+  /// The full URL of [path] on the server. Each value of [query] is
+  /// form-encoded; an entry whose value is `null` is left out.
+  ///
+  /// Throws a [JellyfinErrorType.state] [JellyfinException] before
+  /// [JellyfinClient.connect].
+  String url(String path, [Map<String, Object?> query = const {}]) {
+    final base = baseUrl;
+    if (base == null) {
       throw const JellyfinException(
         'No base URL — call JellyfinClient.connect() first.',
         type: JellyfinErrorType.state,
       );
     }
-    return url;
+    final out = StringBuffer(base)..write(path);
+    var separator = '?';
+    query.forEach((key, value) {
+      if (value == null) return;
+      out.write('$separator$key=${Uri.encodeQueryComponent('$value')}');
+      separator = '&';
+    });
+    return out.toString();
   }
 
-  /// The access token, or a [JellyfinException] of type
-  /// [JellyfinErrorType.state] before [JellyfinClient.setSession].
-  String requireToken() {
-    final t = token;
-    if (t == null) {
+  /// [url] signed with the token, as `ApiKey`.
+  ///
+  /// Throws a [JellyfinErrorType.state] [JellyfinException] before
+  /// [JellyfinClient.connect] or [JellyfinClient.setSession].
+  String signedUrl(String path, [Map<String, Object?> query = const {}]) {
+    final token = this.token;
+    if (token == null && baseUrl != null) {
       throw const JellyfinException(
         'No token — call JellyfinClient.setSession() first.',
         type: JellyfinErrorType.state,
       );
     }
-    return t;
+    return url(path, {'ApiKey': token, ...query});
   }
-
-  /// `?ApiKey=<token>`, the whole query of a URL signed and nothing else.
-  String get apiKeyQuery =>
-      '?ApiKey=${Uri.encodeQueryComponent(requireToken())}';
 }
-
-/// [qp] as `k=v&k2=v2`, each value form-encoded.
-String encodeQuery(Map<String, String> qp) => qp.entries
-    .map((e) => '${e.key}=${Uri.encodeQueryComponent(e.value)}')
-    .join('&');
 
 /// [value] as one segment of a request path, percent-encoded: an id, a
 /// name, a language, a command. A space or a `/` in it cannot change the

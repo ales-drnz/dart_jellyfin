@@ -69,10 +69,8 @@ class JellyfinPluginsApi {
 
   /// `GET /Plugins/{pluginId}/{version}/Image` — URL to the plugin
   /// thumbnail (signed with the session token).
-  String imageUrl({required String pluginId, required String version}) {
-    return '${_http.requireBaseUrl()}/Plugins/$pluginId/${Uri.encodeComponent(version)}'
-        '/Image${_http.apiKeyQuery}';
-  }
+  String imageUrl({required String pluginId, required String version}) => _http
+      .signedUrl('/Plugins/$pluginId/${Uri.encodeComponent(version)}/Image');
 
   /// `GET /Plugins/{pluginId}/Configuration` — fetch a plugin's
   /// current configuration document.

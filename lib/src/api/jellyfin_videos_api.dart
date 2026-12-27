@@ -61,35 +61,34 @@ class JellyfinVideosApi {
     String? tag,
     Map<String, String> params = const {},
   }) {
-    final base = _http.requireBaseUrl();
     final ext = container ?? '';
     final path = ext.isEmpty
         ? '/Videos/$itemId/stream'
         : '/Videos/$itemId/stream.$ext';
-    final qp = <String, String>{
-      'ApiKey': _http.requireToken(),
-      'DeviceId': _http.credentials.deviceId,
-      if (isStatic) 'Static': 'true',
-      'MediaSourceId': ?mediaSourceId,
-      if (audioStreamIndex != null) 'AudioStreamIndex': '$audioStreamIndex',
-      if (subtitleStreamIndex != null)
-        'SubtitleStreamIndex': '$subtitleStreamIndex',
-      'SubtitleMethod': ?subtitleMethod,
-      if (maxAudioChannels != null) 'MaxAudioChannels': '$maxAudioChannels',
-      'VideoCodec': ?videoCodec,
-      'AudioCodec': ?audioCodec,
-      if (videoBitRate != null) 'VideoBitRate': '$videoBitRate',
-      if (audioBitRate != null) 'AudioBitRate': '$audioBitRate',
-      if (width != null) 'Width': '$width',
-      if (height != null) 'Height': '$height',
-      if (maxWidth != null) 'MaxWidth': '$maxWidth',
-      if (maxHeight != null) 'MaxHeight': '$maxHeight',
-      if (startTimeTicks != null) 'StartTimeTicks': '$startTimeTicks',
-      'PlaySessionId': ?playSessionId,
-      'Tag': ?tag,
-      ...params,
-    };
-    return ('$base$path?${encodeQuery(qp)}', ext);
+    return (
+      _http.signedUrl(path, {
+        'DeviceId': _http.credentials.deviceId,
+        if (isStatic) 'Static': 'true',
+        'MediaSourceId': mediaSourceId,
+        'AudioStreamIndex': audioStreamIndex,
+        'SubtitleStreamIndex': subtitleStreamIndex,
+        'SubtitleMethod': subtitleMethod,
+        'MaxAudioChannels': maxAudioChannels,
+        'VideoCodec': videoCodec,
+        'AudioCodec': audioCodec,
+        'VideoBitRate': videoBitRate,
+        'AudioBitRate': audioBitRate,
+        'Width': width,
+        'Height': height,
+        'MaxWidth': maxWidth,
+        'MaxHeight': maxHeight,
+        'StartTimeTicks': startTimeTicks,
+        'PlaySessionId': playSessionId,
+        'Tag': tag,
+        ...params,
+      }),
+      ext,
+    );
   }
 
   /// "Additional parts" — multi-file movies (CD1/CD2, parts/halves).
@@ -119,10 +118,7 @@ class JellyfinVideosApi {
     required String videoId,
     required String mediaSourceId,
     required int index,
-  }) {
-    return '${_http.requireBaseUrl()}/Videos/$videoId/$mediaSourceId'
-        '/Attachments/$index${_http.apiKeyQuery}';
-  }
+  }) => _http.signedUrl('/Videos/$videoId/$mediaSourceId/Attachments/$index');
 
   /// `POST /Videos/MergeVersions?ids={ids}` — merge several videos
   /// into one "Versions" group so the player can present them as

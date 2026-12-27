@@ -52,29 +52,28 @@ class JellyfinHlsApi {
     bool breakOnNonKeyFrames = false,
     String? context,
     Map<String, String> params = const {},
-  }) {
-    final qp = _audioParams(
-      mediaSourceId: mediaSourceId,
-      maxStreamingBitrate: maxStreamingBitrate,
-      audioBitRate: audioBitRate,
-      audioCodec: audioCodec,
-      audioChannels: audioChannels,
-      maxAudioChannels: maxAudioChannels,
-      audioSampleRate: audioSampleRate,
-      maxAudioBitDepth: maxAudioBitDepth,
-      startTimeTicks: startTimeTicks,
-      playSessionId: playSessionId,
-      tag: tag,
-      segmentContainer: segmentContainer,
-      segmentLength: segmentLength,
-      minSegments: minSegments,
-      enableAutoStreamCopy: enableAutoStreamCopy,
-      allowAudioStreamCopy: allowAudioStreamCopy,
-      breakOnNonKeyFrames: breakOnNonKeyFrames,
-      context: context,
-    )..addAll(params);
-    return '${_http.requireBaseUrl()}/Audio/$itemId/master.m3u8?${encodeQuery(qp)}';
-  }
+  }) => _http.signedUrl('/Audio/$itemId/master.m3u8', {
+    'DeviceId': _http.credentials.deviceId,
+    'MediaSourceId': mediaSourceId,
+    'MaxStreamingBitrate': maxStreamingBitrate,
+    'AudioBitRate': audioBitRate,
+    'AudioCodec': audioCodec,
+    'AudioChannels': audioChannels,
+    'MaxAudioChannels': maxAudioChannels,
+    'AudioSampleRate': audioSampleRate,
+    'MaxAudioBitDepth': maxAudioBitDepth,
+    'StartTimeTicks': startTimeTicks,
+    'PlaySessionId': playSessionId,
+    'Tag': tag,
+    'SegmentContainer': segmentContainer,
+    'SegmentLength': segmentLength,
+    'MinSegments': minSegments,
+    'EnableAutoStreamCopy': enableAutoStreamCopy,
+    'AllowAudioStreamCopy': allowAudioStreamCopy,
+    if (breakOnNonKeyFrames) 'BreakOnNonKeyFrames': 'true',
+    'Context': context,
+    ...params,
+  });
 
   /// `GET /Audio/{itemId}/main.m3u8` — a single-variant playlist (when
   /// you don't need adaptation; lighter and easier for some clients).
@@ -117,29 +116,28 @@ class JellyfinHlsApi {
     bool breakOnNonKeyFrames = false,
     String? context,
     Map<String, String> params = const {},
-  }) {
-    final qp = _audioParams(
-      mediaSourceId: mediaSourceId,
-      maxStreamingBitrate: maxStreamingBitrate,
-      audioBitRate: audioBitRate,
-      audioCodec: audioCodec,
-      audioChannels: audioChannels,
-      maxAudioChannels: maxAudioChannels,
-      audioSampleRate: audioSampleRate,
-      maxAudioBitDepth: maxAudioBitDepth,
-      startTimeTicks: startTimeTicks,
-      playSessionId: playSessionId,
-      tag: tag,
-      segmentContainer: segmentContainer,
-      segmentLength: segmentLength,
-      minSegments: minSegments,
-      enableAutoStreamCopy: enableAutoStreamCopy,
-      allowAudioStreamCopy: allowAudioStreamCopy,
-      breakOnNonKeyFrames: breakOnNonKeyFrames,
-      context: context,
-    )..addAll(params);
-    return '${_http.requireBaseUrl()}/Audio/$itemId/main.m3u8?${encodeQuery(qp)}';
-  }
+  }) => _http.signedUrl('/Audio/$itemId/main.m3u8', {
+    'DeviceId': _http.credentials.deviceId,
+    'MediaSourceId': mediaSourceId,
+    'MaxStreamingBitrate': maxStreamingBitrate,
+    'AudioBitRate': audioBitRate,
+    'AudioCodec': audioCodec,
+    'AudioChannels': audioChannels,
+    'MaxAudioChannels': maxAudioChannels,
+    'AudioSampleRate': audioSampleRate,
+    'MaxAudioBitDepth': maxAudioBitDepth,
+    'StartTimeTicks': startTimeTicks,
+    'PlaySessionId': playSessionId,
+    'Tag': tag,
+    'SegmentContainer': segmentContainer,
+    'SegmentLength': segmentLength,
+    'MinSegments': minSegments,
+    'EnableAutoStreamCopy': enableAutoStreamCopy,
+    'AllowAudioStreamCopy': allowAudioStreamCopy,
+    if (breakOnNonKeyFrames) 'BreakOnNonKeyFrames': 'true',
+    'Context': context,
+    ...params,
+  });
 
   /// `GET /Audio/{itemId}/hls1/{playlistId}/{segmentId}.{container}` —
   /// individual HLS audio segment. The `playlistId` value is sent
@@ -151,14 +149,10 @@ class JellyfinHlsApi {
     required int segmentId,
     required String container,
     String? playSessionId,
-  }) {
-    final qp = <String, String>{
-      'ApiKey': _http.requireToken(),
-      'DeviceId': _http.credentials.deviceId,
-      'PlaySessionId': ?playSessionId,
-    };
-    return '${_http.requireBaseUrl()}/Audio/$itemId/hls1/$playlistId/$segmentId.$container?${encodeQuery(qp)}';
-  }
+  }) => _http.signedUrl(
+    '/Audio/$itemId/hls1/$playlistId/$segmentId.$container',
+    {'DeviceId': _http.credentials.deviceId, 'PlaySessionId': playSessionId},
+  );
 
   // ─── Video ────────────────────────────────────────────────────────
 
@@ -184,28 +178,27 @@ class JellyfinHlsApi {
     String? tag,
     bool breakOnNonKeyFrames = false,
     Map<String, String> params = const {},
-  }) {
-    final qp = _videoParams(
-      mediaSourceId: mediaSourceId,
-      videoCodec: videoCodec,
-      audioCodec: audioCodec,
-      videoBitRate: videoBitRate,
-      audioBitRate: audioBitRate,
-      audioStreamIndex: audioStreamIndex,
-      subtitleStreamIndex: subtitleStreamIndex,
-      subtitleMethod: subtitleMethod,
-      maxAudioChannels: maxAudioChannels,
-      width: width,
-      height: height,
-      maxWidth: maxWidth,
-      maxHeight: maxHeight,
-      startTimeTicks: startTimeTicks,
-      playSessionId: playSessionId,
-      tag: tag,
-      breakOnNonKeyFrames: breakOnNonKeyFrames,
-    )..addAll(params);
-    return '${_http.requireBaseUrl()}/Videos/$itemId/master.m3u8?${encodeQuery(qp)}';
-  }
+  }) => _http.signedUrl('/Videos/$itemId/master.m3u8', {
+    'DeviceId': _http.credentials.deviceId,
+    'MediaSourceId': mediaSourceId,
+    'VideoCodec': videoCodec,
+    'AudioCodec': audioCodec,
+    'VideoBitRate': videoBitRate,
+    'AudioBitRate': audioBitRate,
+    'AudioStreamIndex': audioStreamIndex,
+    'SubtitleStreamIndex': subtitleStreamIndex,
+    'SubtitleMethod': subtitleMethod,
+    'MaxAudioChannels': maxAudioChannels,
+    'Width': width,
+    'Height': height,
+    'MaxWidth': maxWidth,
+    'MaxHeight': maxHeight,
+    'StartTimeTicks': startTimeTicks,
+    'PlaySessionId': playSessionId,
+    'Tag': tag,
+    if (breakOnNonKeyFrames) 'BreakOnNonKeyFrames': 'true',
+    ...params,
+  });
 
   /// `GET /Videos/{itemId}/main.m3u8` — single-variant playlist.
   String videoVariantUrl({
@@ -227,27 +220,26 @@ class JellyfinHlsApi {
     String? playSessionId,
     String? tag,
     Map<String, String> params = const {},
-  }) {
-    final qp = _videoParams(
-      mediaSourceId: mediaSourceId,
-      videoCodec: videoCodec,
-      audioCodec: audioCodec,
-      videoBitRate: videoBitRate,
-      audioBitRate: audioBitRate,
-      audioStreamIndex: audioStreamIndex,
-      subtitleStreamIndex: subtitleStreamIndex,
-      subtitleMethod: subtitleMethod,
-      maxAudioChannels: maxAudioChannels,
-      width: width,
-      height: height,
-      maxWidth: maxWidth,
-      maxHeight: maxHeight,
-      startTimeTicks: startTimeTicks,
-      playSessionId: playSessionId,
-      tag: tag,
-    )..addAll(params);
-    return '${_http.requireBaseUrl()}/Videos/$itemId/main.m3u8?${encodeQuery(qp)}';
-  }
+  }) => _http.signedUrl('/Videos/$itemId/main.m3u8', {
+    'DeviceId': _http.credentials.deviceId,
+    'MediaSourceId': mediaSourceId,
+    'VideoCodec': videoCodec,
+    'AudioCodec': audioCodec,
+    'VideoBitRate': videoBitRate,
+    'AudioBitRate': audioBitRate,
+    'AudioStreamIndex': audioStreamIndex,
+    'SubtitleStreamIndex': subtitleStreamIndex,
+    'SubtitleMethod': subtitleMethod,
+    'MaxAudioChannels': maxAudioChannels,
+    'Width': width,
+    'Height': height,
+    'MaxWidth': maxWidth,
+    'MaxHeight': maxHeight,
+    'StartTimeTicks': startTimeTicks,
+    'PlaySessionId': playSessionId,
+    'Tag': tag,
+    ...params,
+  });
 
   /// `GET /Videos/{itemId}/hls1/{playlistId}/{segmentId}.{container}` —
   /// individual HLS video segment.
@@ -257,14 +249,10 @@ class JellyfinHlsApi {
     required int segmentId,
     required String container,
     String? playSessionId,
-  }) {
-    final qp = <String, String>{
-      'ApiKey': _http.requireToken(),
-      'DeviceId': _http.credentials.deviceId,
-      'PlaySessionId': ?playSessionId,
-    };
-    return '${_http.requireBaseUrl()}/Videos/$itemId/hls1/$playlistId/$segmentId.$container?${encodeQuery(qp)}';
-  }
+  }) => _http.signedUrl(
+    '/Videos/$itemId/hls1/$playlistId/$segmentId.$container',
+    {'DeviceId': _http.credentials.deviceId, 'PlaySessionId': playSessionId},
+  );
 
   /// `GET /Videos/{itemId}/live.m3u8` — live (continuously updating)
   /// HLS playlist. Used for live TV and Quick Sync HLS streams.
@@ -277,20 +265,16 @@ class JellyfinHlsApi {
     int? maxAudioChannels,
     String? playSessionId,
     Map<String, String> params = const {},
-  }) {
-    final qp = <String, String>{
-      'ApiKey': _http.requireToken(),
-      'DeviceId': _http.credentials.deviceId,
-      'MediaSourceId': ?mediaSourceId,
-      'VideoCodec': ?videoCodec,
-      'AudioCodec': ?audioCodec,
-      'Container': ?container,
-      if (maxAudioChannels != null) 'MaxAudioChannels': '$maxAudioChannels',
-      'PlaySessionId': ?playSessionId,
-      ...params,
-    };
-    return '${_http.requireBaseUrl()}/Videos/$itemId/live.m3u8?${encodeQuery(qp)}';
-  }
+  }) => _http.signedUrl('/Videos/$itemId/live.m3u8', {
+    'DeviceId': _http.credentials.deviceId,
+    'MediaSourceId': mediaSourceId,
+    'VideoCodec': videoCodec,
+    'AudioCodec': audioCodec,
+    'Container': container,
+    'MaxAudioChannels': maxAudioChannels,
+    'PlaySessionId': playSessionId,
+    ...params,
+  });
 
   // ─── Legacy HLS (HlsSegment tag) ─────────────────────────────────
 
@@ -300,20 +284,14 @@ class JellyfinHlsApi {
   String audioLegacyAacSegmentUrl({
     required String itemId,
     required int segmentId,
-  }) {
-    final qp = <String, String>{'ApiKey': _http.requireToken()};
-    return '${_http.requireBaseUrl()}/Audio/$itemId/hls/$segmentId/stream.aac?${encodeQuery(qp)}';
-  }
+  }) => _http.signedUrl('/Audio/$itemId/hls/$segmentId/stream.aac');
 
   /// `GET /Audio/{itemId}/hls/{segmentId}/stream.mp3` — legacy
   /// audio HLS segment in MP3.
   String audioLegacyMp3SegmentUrl({
     required String itemId,
     required int segmentId,
-  }) {
-    final qp = <String, String>{'ApiKey': _http.requireToken()};
-    return '${_http.requireBaseUrl()}/Audio/$itemId/hls/$segmentId/stream.mp3?${encodeQuery(qp)}';
-  }
+  }) => _http.signedUrl('/Audio/$itemId/hls/$segmentId/stream.mp3');
 
   /// `GET /Videos/{itemId}/hls/{playlistId}/{segmentId}.{segmentContainer}`
   /// — legacy video HLS segment. New clients should prefer
@@ -323,110 +301,14 @@ class JellyfinHlsApi {
     required String playlistId,
     required int segmentId,
     required String segmentContainer,
-  }) {
-    final qp = <String, String>{'ApiKey': _http.requireToken()};
-    return '${_http.requireBaseUrl()}/Videos/$itemId/hls/$playlistId/$segmentId.$segmentContainer?${encodeQuery(qp)}';
-  }
+  }) => _http.signedUrl(
+    '/Videos/$itemId/hls/$playlistId/$segmentId.$segmentContainer',
+  );
 
   /// `GET /Videos/{itemId}/hls/{playlistId}/stream.m3u8` — legacy
   /// video HLS playlist.
   String videoLegacyPlaylistUrl({
     required String itemId,
     required String playlistId,
-  }) {
-    final qp = <String, String>{'ApiKey': _http.requireToken()};
-    return '${_http.requireBaseUrl()}/Videos/$itemId/hls/$playlistId/stream.m3u8?${encodeQuery(qp)}';
-  }
-
-  // ─── Helpers ──────────────────────────────────────────────────────
-
-  Map<String, String> _audioParams({
-    String? mediaSourceId,
-    int? maxStreamingBitrate,
-    int? audioBitRate,
-    String? audioCodec,
-    int? audioChannels,
-    int? maxAudioChannels,
-    int? audioSampleRate,
-    int? maxAudioBitDepth,
-    int? startTimeTicks,
-    String? playSessionId,
-    String? tag,
-    String? segmentContainer,
-    int? segmentLength,
-    int? minSegments,
-    bool? enableAutoStreamCopy,
-    bool? allowAudioStreamCopy,
-    bool breakOnNonKeyFrames = false,
-    String? context,
-  }) {
-    return <String, String>{
-      'ApiKey': _http.requireToken(),
-      'DeviceId': _http.credentials.deviceId,
-      'MediaSourceId': ?mediaSourceId,
-      if (maxStreamingBitrate != null)
-        'MaxStreamingBitrate': '$maxStreamingBitrate',
-      if (audioBitRate != null) 'AudioBitRate': '$audioBitRate',
-      'AudioCodec': ?audioCodec,
-      if (audioChannels != null) 'AudioChannels': '$audioChannels',
-      if (maxAudioChannels != null) 'MaxAudioChannels': '$maxAudioChannels',
-      if (audioSampleRate != null) 'AudioSampleRate': '$audioSampleRate',
-      if (maxAudioBitDepth != null) 'MaxAudioBitDepth': '$maxAudioBitDepth',
-      if (startTimeTicks != null) 'StartTimeTicks': '$startTimeTicks',
-      'PlaySessionId': ?playSessionId,
-      'Tag': ?tag,
-      'SegmentContainer': ?segmentContainer,
-      if (segmentLength != null) 'SegmentLength': '$segmentLength',
-      if (minSegments != null) 'MinSegments': '$minSegments',
-      if (enableAutoStreamCopy != null)
-        'EnableAutoStreamCopy': '$enableAutoStreamCopy',
-      if (allowAudioStreamCopy != null)
-        'AllowAudioStreamCopy': '$allowAudioStreamCopy',
-      if (breakOnNonKeyFrames) 'BreakOnNonKeyFrames': 'true',
-      'Context': ?context,
-    };
-  }
-
-  Map<String, String> _videoParams({
-    String? mediaSourceId,
-    String? videoCodec,
-    String? audioCodec,
-    int? videoBitRate,
-    int? audioBitRate,
-    int? audioStreamIndex,
-    int? subtitleStreamIndex,
-    String? subtitleMethod,
-    int? maxAudioChannels,
-    int? width,
-    int? height,
-    int? maxWidth,
-    int? maxHeight,
-    int? startTimeTicks,
-    String? playSessionId,
-    String? tag,
-    bool breakOnNonKeyFrames = false,
-  }) {
-    return <String, String>{
-      'ApiKey': _http.requireToken(),
-      'DeviceId': _http.credentials.deviceId,
-      'MediaSourceId': ?mediaSourceId,
-      'VideoCodec': ?videoCodec,
-      'AudioCodec': ?audioCodec,
-      if (videoBitRate != null) 'VideoBitRate': '$videoBitRate',
-      if (audioBitRate != null) 'AudioBitRate': '$audioBitRate',
-      if (audioStreamIndex != null) 'AudioStreamIndex': '$audioStreamIndex',
-      if (subtitleStreamIndex != null)
-        'SubtitleStreamIndex': '$subtitleStreamIndex',
-      'SubtitleMethod': ?subtitleMethod,
-      if (maxAudioChannels != null) 'MaxAudioChannels': '$maxAudioChannels',
-      if (width != null) 'Width': '$width',
-      if (height != null) 'Height': '$height',
-      if (maxWidth != null) 'MaxWidth': '$maxWidth',
-      if (maxHeight != null) 'MaxHeight': '$maxHeight',
-      if (startTimeTicks != null) 'StartTimeTicks': '$startTimeTicks',
-      'PlaySessionId': ?playSessionId,
-      'Tag': ?tag,
-      if (breakOnNonKeyFrames) 'BreakOnNonKeyFrames': 'true',
-    };
-  }
+  }) => _http.signedUrl('/Videos/$itemId/hls/$playlistId/stream.m3u8');
 }
