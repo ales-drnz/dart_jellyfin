@@ -10,6 +10,7 @@ import 'jellyfin_error_type.dart';
 /// Exception thrown by [JellyfinClient] for any failed operation.
 ///
 /// {@category Errors and paging}
+/// {@category In a browser}
 final class JellyfinException implements Exception {
   final String _message;
   final String? _path;
