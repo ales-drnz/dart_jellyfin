@@ -1,3 +1,15 @@
+## [0.5.4] - 28-12-2026
+
+**Added**
+- Exceptions have `isSessionRefused`, when the user has to sign in again, and `isForbidden`, when the server knows the user and says no.
+
+**Deprecated**
+- `startTimeTicks` in the methods of `hls` is no longer sent. Seek in the player instead.
+
+**Fixed**
+- `hls.audioMasterUrl()` and `hls.videoMasterUrl()` work without a `mediaSourceId`, where the server refused them.
+- A `startTimeTicks` no longer makes the server refuse an HLS stream, in `hls` and in `audio.universalStreamUrl()`.
+
 ## [0.5.3] - 27-12-2026
 
 **Added**
