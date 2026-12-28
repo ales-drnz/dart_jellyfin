@@ -15,28 +15,34 @@ class PlaybackReporter {
   final JellyfinItem track;
   final String playSessionId;
   Timer? _timer;
-  Future<void> _last = Future.value();
   bool _stopped = false;
 
-  Future<void> start() async {
+  /// One queue for every track, so that a track's `start` never overtakes
+  /// the `stopped` of the one before.
+  static Future<void> _last = Future.value();
+
+  Future<void> start() {
     _timer = Timer.periodic(const Duration(seconds: 10), (_) => progress());
-    await _send(() => jellyfin.playback.start(
+    final position = player.position;
+    return _send(() => jellyfin.playback.start(
           itemId: track.id,
-          position: player.position,
+          position: position,
           playSessionId: playSessionId,
         ));
   }
 
   /// Call this on pause, resume and seek too.
-  Future<void> progress() => _send(() async {
-        if (_stopped) return; // too late
-        await jellyfin.playback.progress(
+  Future<void> progress() async {
+    if (_stopped) return;
+    final position = player.position;
+    final isPaused = !player.isPlaying;
+    await _send(() => jellyfin.playback.progress(
           itemId: track.id,
-          position: player.position,
-          isPaused: !player.isPlaying,
+          position: position,
+          isPaused: isPaused,
           playSessionId: playSessionId,
-        );
-      });
+        ));
+  }
 
   /// Pass the length of the track when it played to its end.
   Future<void> stop(Duration position) {
@@ -50,7 +56,7 @@ class PlaybackReporter {
   }
 
   /// Sends one report at a time, in order.
-  Future<void> _send(Future<void> Function() report) =>
+  static Future<void> _send(Future<void> Function() report) =>
       _last = _last.then((_) async {
         try {
           await report();
@@ -75,7 +81,7 @@ The dashboard shows whether an item is being converted. The reports say `directP
 
 For a song, Jellyfin 12.4 adds one to the play count at `start`, however little the user hears. So send `start` once for each track, and not again after a pause. When a track ends and the next begins, send `stopped` for the first and `start` for the second.
 
-Jellyfin 13 is going to count at `stopped` instead, by how much was played. Pass the real position there, and the whole length for a track played to its end, and your app is ready for both.
+Jellyfin 13 is planned to count at `stopped` instead, by how much was played. Pass the real position there, and the whole length for a track played to its end, and your app is ready for both.
 
 For what the user played while offline, see [User data and images](https://pub.dev/documentation/dart_jellyfin/latest/topics/User%20data%20and%20images-topic.html).
 

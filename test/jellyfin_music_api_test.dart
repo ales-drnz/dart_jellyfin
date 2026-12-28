@@ -565,6 +565,11 @@ void main() {
         // ignore: deprecated_member_use_from_same_package
         client.hls.videoVariantUrl(itemId: 'm1', startTimeTicks: 5),
         client.audio.universalStreamUrl(itemId: 't1', startTimeTicks: 5),
+        client.audio.universalStreamUrl(
+          itemId: 't1',
+          transcodingProtocol: 'HLS',
+          startTimeTicks: 5,
+        ),
       ]) {
         expect(url, isNot(contains('StartTimeTicks')));
       }

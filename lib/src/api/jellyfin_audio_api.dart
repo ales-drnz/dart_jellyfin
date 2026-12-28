@@ -101,7 +101,8 @@ class JellyfinAudioApi {
       'TranscodingAudioChannels': ?transcodingAudioChannels,
       'MaxAudioSampleRate': ?maxAudioSampleRate,
       'MaxAudioBitDepth': ?maxAudioBitDepth,
-      if (transcodingProtocol != 'hls') 'StartTimeTicks': ?startTimeTicks,
+      if (transcodingProtocol.toLowerCase() != 'hls')
+        'StartTimeTicks': ?startTimeTicks,
       'PlaySessionId': ?playSessionId,
     });
   }

@@ -125,10 +125,12 @@ final class JellyfinException implements Exception {
 
   /// The server answered `401`: it does not accept the token, and the user
   /// has to sign in again. At sign-in, the name or the password is wrong.
+  /// Quick Connect also answers it when it is turned off on the server.
   bool get isSessionRefused => isAuthError && statusCode == 401;
 
   /// The server answered `403`: it does not allow this to the user, or not
-  /// at this hour. The token stays good, so do not sign the user out.
+  /// at this hour. A new sign-in would not help. At sign-in, the account may
+  /// be disabled.
   bool get isForbidden => isAuthError && statusCode == 403;
 
   @override

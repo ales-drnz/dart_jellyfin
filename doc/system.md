@@ -85,7 +85,7 @@ Add the result to the time of the device to get the time of the server. The aver
 
 ## Running the server
 
-From here on, the signed-in user must be an administrator. For anyone else the server refuses, and you get an exception whose `isAuthError` is true.
+From here on, the signed-in user must be an administrator. For anyone else the server refuses, and you get an exception whose `isForbidden` is true.
 
 ### Scanning the library
 

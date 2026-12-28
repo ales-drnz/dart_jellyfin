@@ -54,16 +54,16 @@ try {
   if (e.isSessionRefused) {
     showError('Wrong user name or password');
   } else if (e.isForbidden) {
-    showError('The server does not let this user in now');
+    showError('The server does not let this user in');
   } else if (e.isNetworkFailure) {
     showError('The server does not answer');
   } else {
-    showError('This does not look like a Jellyfin server');
+    showError('Signing in failed. Check the address of the server');
   }
 }
 ```
 
-The second case is a user who may sign in only at certain hours. The server then says no before it looks at the password.
+The second case is a user whose account is disabled, or who may sign in only at certain hours or only at home. The password can be right, so do not ask for it again.
 
 Signing in gives you a token. `setSession` tells the client to use it, and from then on every call acts for that user.
 

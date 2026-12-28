@@ -23,12 +23,10 @@ void main() {
   });
 
   test('a 401 is a refused session', () {
-    for (final status in const [401]) {
-      final e = answer(status);
-      expect(e.isAuthError, isTrue, reason: '$status');
-      expect(e.isSessionRefused, isTrue, reason: '$status');
-      expect(e.isForbidden, isFalse, reason: '$status');
-    }
+    final e = answer(401);
+    expect(e.isAuthError, isTrue);
+    expect(e.isSessionRefused, isTrue);
+    expect(e.isForbidden, isFalse);
   });
 
   test('any other error is neither', () {
