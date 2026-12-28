@@ -48,6 +48,11 @@ class JellyfinAudioApi {
   /// container that names its codec to these limits. A list of yours is sent
   /// as it is.
   ///
+  /// [startTimeTicks] is where a conversion starts, and is sent only with a
+  /// [transcodingProtocol] of `http`. An HLS playlist covers the whole
+  /// track, so seek in the player: with a start time the server (12.4)
+  /// refuses every segment.
+  ///
   /// Returns a fully signed URL with `ApiKey` set so `<audio>` /
   /// `Uri.parse` users don't need extra headers.
   String universalStreamUrl({
@@ -96,7 +101,7 @@ class JellyfinAudioApi {
       'TranscodingAudioChannels': ?transcodingAudioChannels,
       'MaxAudioSampleRate': ?maxAudioSampleRate,
       'MaxAudioBitDepth': ?maxAudioBitDepth,
-      'StartTimeTicks': ?startTimeTicks,
+      if (transcodingProtocol != 'hls') 'StartTimeTicks': ?startTimeTicks,
       'PlaySessionId': ?playSessionId,
     });
   }

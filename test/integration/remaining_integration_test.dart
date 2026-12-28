@@ -62,6 +62,24 @@ void main() {
       expect(url, contains('ApiKey='));
     });
 
+    test('the HLS playlists lead to a segment', () async {
+      for (final playlist in [
+        jf.hls.audioMasterUrl(itemId: trackId, audioCodec: 'aac'),
+        jf.hls.audioVariantUrl(itemId: trackId, audioCodec: 'aac'),
+      ]) {
+        var url = Uri.parse(playlist);
+        while (url.path.endsWith('.m3u8')) {
+          final lines = utf8
+              .decode((await jf.requestBytes('$url')).data!)
+              .split('\n');
+          url = url.resolve(
+            lines.firstWhere((l) => l.isNotEmpty && !l.startsWith('#')).trim(),
+          );
+        }
+        expect((await jf.requestBytes('$url')).data, isNotEmpty);
+      }
+    });
+
     test('hls.audioVariantUrl builds a signed playlist URL', () {
       final url = jf.hls.audioVariantUrl(itemId: trackId);
       expect(url, contains('/Audio/$trackId/main.m3u8'));

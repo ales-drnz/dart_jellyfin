@@ -19,6 +19,10 @@ import 'jellyfin_url_helpers.dart';
 /// [JellyfinAudioApi] and [JellyfinVideosApi], these methods build
 /// signed URLs — they don't fetch segments themselves.
 ///
+/// A playlist always covers the whole item. To start further on, seek in
+/// the player: Jellyfin 12.4 answers 400 to every segment of a playlist
+/// that was asked for with a start time.
+///
 /// {@category Audio streaming and HLS}
 class JellyfinHlsApi {
   final JellyfinConnection _http;
@@ -31,6 +35,9 @@ class JellyfinHlsApi {
   /// `GET /Audio/{itemId}/master.m3u8` — adaptive HLS master playlist
   /// for audio. The server can list multiple variants if bandwidth
   /// adaptation is enabled. Parameters as for [audioVariantUrl].
+  ///
+  /// This route needs a source: without [mediaSourceId] it is [itemId], the
+  /// id of an item's own file.
   String audioMasterUrl({
     required String itemId,
     String? mediaSourceId,
@@ -41,6 +48,9 @@ class JellyfinHlsApi {
     int? maxAudioChannels,
     int? audioSampleRate,
     int? maxAudioBitDepth,
+    @Deprecated(
+      'Not sent: Jellyfin refuses every segment with it. Seek in the player.',
+    )
     int? startTimeTicks,
     String? playSessionId,
     String? tag,
@@ -54,7 +64,7 @@ class JellyfinHlsApi {
     Map<String, String> params = const {},
   }) => _http.signedUrl('/Audio/$itemId/master.m3u8', {
     'DeviceId': _http.credentials.deviceId,
-    'MediaSourceId': ?mediaSourceId,
+    'MediaSourceId': mediaSourceId ?? itemId,
     'MaxStreamingBitrate': ?maxStreamingBitrate,
     'AudioBitRate': ?audioBitRate,
     'AudioCodec': ?audioCodec,
@@ -62,7 +72,6 @@ class JellyfinHlsApi {
     'MaxAudioChannels': ?maxAudioChannels,
     'AudioSampleRate': ?audioSampleRate,
     'MaxAudioBitDepth': ?maxAudioBitDepth,
-    'StartTimeTicks': ?startTimeTicks,
     'PlaySessionId': ?playSessionId,
     'Tag': ?tag,
     'SegmentContainer': ?segmentContainer,
@@ -105,6 +114,9 @@ class JellyfinHlsApi {
     int? maxAudioChannels,
     int? audioSampleRate,
     int? maxAudioBitDepth,
+    @Deprecated(
+      'Not sent: Jellyfin refuses every segment with it. Seek in the player.',
+    )
     int? startTimeTicks,
     String? playSessionId,
     String? tag,
@@ -126,7 +138,6 @@ class JellyfinHlsApi {
     'MaxAudioChannels': ?maxAudioChannels,
     'AudioSampleRate': ?audioSampleRate,
     'MaxAudioBitDepth': ?maxAudioBitDepth,
-    'StartTimeTicks': ?startTimeTicks,
     'PlaySessionId': ?playSessionId,
     'Tag': ?tag,
     'SegmentContainer': ?segmentContainer,
@@ -158,6 +169,9 @@ class JellyfinHlsApi {
 
   /// `GET /Videos/{itemId}/master.m3u8` — adaptive HLS master playlist
   /// for video.
+  ///
+  /// This route needs a source: without [mediaSourceId] it is [itemId], the
+  /// id of an item's own file.
   String videoMasterUrl({
     required String itemId,
     String? mediaSourceId,
@@ -173,6 +187,9 @@ class JellyfinHlsApi {
     int? height,
     int? maxWidth,
     int? maxHeight,
+    @Deprecated(
+      'Not sent: Jellyfin refuses every segment with it. Seek in the player.',
+    )
     int? startTimeTicks,
     String? playSessionId,
     String? tag,
@@ -180,7 +197,7 @@ class JellyfinHlsApi {
     Map<String, String> params = const {},
   }) => _http.signedUrl('/Videos/$itemId/master.m3u8', {
     'DeviceId': _http.credentials.deviceId,
-    'MediaSourceId': ?mediaSourceId,
+    'MediaSourceId': mediaSourceId ?? itemId,
     'VideoCodec': ?videoCodec,
     'AudioCodec': ?audioCodec,
     'VideoBitRate': ?videoBitRate,
@@ -193,7 +210,6 @@ class JellyfinHlsApi {
     'Height': ?height,
     'MaxWidth': ?maxWidth,
     'MaxHeight': ?maxHeight,
-    'StartTimeTicks': ?startTimeTicks,
     'PlaySessionId': ?playSessionId,
     'Tag': ?tag,
     if (breakOnNonKeyFrames) 'BreakOnNonKeyFrames': 'true',
@@ -216,6 +232,9 @@ class JellyfinHlsApi {
     int? height,
     int? maxWidth,
     int? maxHeight,
+    @Deprecated(
+      'Not sent: Jellyfin refuses every segment with it. Seek in the player.',
+    )
     int? startTimeTicks,
     String? playSessionId,
     String? tag,
@@ -235,7 +254,6 @@ class JellyfinHlsApi {
     'Height': ?height,
     'MaxWidth': ?maxWidth,
     'MaxHeight': ?maxHeight,
-    'StartTimeTicks': ?startTimeTicks,
     'PlaySessionId': ?playSessionId,
     'Tag': ?tag,
     ...params,

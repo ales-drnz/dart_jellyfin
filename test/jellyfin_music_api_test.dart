@@ -541,6 +541,43 @@ void main() {
       expect(q.containsKey('UserId'), isFalse);
     });
 
+    // Jellyfin 12.4 answers 400 to a master playlist without the source.
+    test('a master playlist names the item as its source by default', () {
+      String? source(String url) =>
+          Uri.parse(url).queryParameters['MediaSourceId'];
+      final hls = client.hls;
+      expect(source(hls.audioMasterUrl(itemId: 't1')), 't1');
+      expect(source(hls.videoMasterUrl(itemId: 'm1')), 'm1');
+      expect(source(hls.audioMasterUrl(itemId: 't1', mediaSourceId: 's')), 's');
+      expect(source(hls.videoMasterUrl(itemId: 'm1', mediaSourceId: 's')), 's');
+    });
+
+    // Jellyfin 12.4 copies StartTimeTicks to the address of each segment,
+    // and then answers 400 to every one of them.
+    test('no HLS playlist carries a start time', () {
+      for (final url in [
+        // ignore: deprecated_member_use_from_same_package
+        client.hls.audioMasterUrl(itemId: 't1', startTimeTicks: 5),
+        // ignore: deprecated_member_use_from_same_package
+        client.hls.audioVariantUrl(itemId: 't1', startTimeTicks: 5),
+        // ignore: deprecated_member_use_from_same_package
+        client.hls.videoMasterUrl(itemId: 'm1', startTimeTicks: 5),
+        // ignore: deprecated_member_use_from_same_package
+        client.hls.videoVariantUrl(itemId: 'm1', startTimeTicks: 5),
+        client.audio.universalStreamUrl(itemId: 't1', startTimeTicks: 5),
+      ]) {
+        expect(url, isNot(contains('StartTimeTicks')));
+      }
+      expect(
+        client.audio.universalStreamUrl(
+          itemId: 't1',
+          transcodingProtocol: 'http',
+          startTimeTicks: 5,
+        ),
+        contains('StartTimeTicks=5'),
+      );
+    });
+
     test('every signed audio URL carries the same device id', () {
       final dev = client.credentials.deviceId;
       for (final url in [
