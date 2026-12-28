@@ -9,6 +9,7 @@
 library;
 
 import '../jellyfin_connection.dart';
+import '../jellyfin_item_criteria.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
 import '../jellyfin_vocabulary.dart';
@@ -108,6 +109,9 @@ class JellyfinItemsApi {
   /// An empty list, `ids: []` included, means no filter, so it answers the
   /// whole library: to read items you have the ids of, use [byIds].
   ///
+  /// [criteria] has the narrower filters: ratings, dates, picture size,
+  /// languages, what a video carries. See [JellyfinItemCriteria].
+  ///
   /// [fields] defaults to the empty list, which gives the server's own
   /// default projection. Pass [browseFields] for grids and lists, and
   /// [musicFields] where media sources are read (see their costs).
@@ -161,6 +165,7 @@ class JellyfinItemsApi {
     String? nameStartsWith,
     bool? isFavorite,
     bool? isPlayed,
+    JellyfinItemCriteria criteria = const JellyfinItemCriteria(),
     List<JellyfinItemField> fields = const [],
     bool recursive = true,
     bool enableImages = true,
@@ -194,6 +199,7 @@ class JellyfinItemsApi {
     'nameStartsWith': ?nameStartsWith,
     'isFavorite': ?isFavorite,
     'isPlayed': ?isPlayed,
+    ...criteria.query,
     'recursive': recursive,
     'enableTotalRecordCount': enableTotalRecordCount,
     'startIndex': startIndex,
@@ -238,6 +244,7 @@ class JellyfinItemsApi {
     String? nameStartsWith,
     bool? isFavorite,
     bool? isPlayed,
+    JellyfinItemCriteria criteria = const JellyfinItemCriteria(),
     bool recursive = true,
   }) async {
     final page = await list(
@@ -266,6 +273,7 @@ class JellyfinItemsApi {
       nameStartsWith: nameStartsWith,
       isFavorite: isFavorite,
       isPlayed: isPlayed,
+      criteria: criteria,
       recursive: recursive,
       limit: 0,
       enableImages: false,
@@ -353,24 +361,35 @@ class JellyfinItemsApi {
   /// and [enableImageTypes] (say `['Primary']`) trim it, and
   /// [enableTotalRecordCount] `false` skips the count a row does not show.
   /// [enableUserData] `false` leaves out the position, which a resume row
-  /// usually draws.
+  /// usually draws. [includeItemTypes] and [excludeItemTypes] keep the row to
+  /// films, say, and [excludeActiveSessions] leaves out what is playing now
+  /// on any device.
   Future<JellyfinQueryResult<JellyfinItem>> resume({
     String? parentId,
+    String? searchTerm,
+    List<JellyfinItemKind> includeItemTypes = const [],
+    List<JellyfinItemKind> excludeItemTypes = const [],
     List<JellyfinMediaType> mediaTypes = const [],
+    bool? excludeActiveSessions,
     int startIndex = 0,
     int? limit,
     List<JellyfinItemField> fields = const [],
     int? imageTypeLimit,
     List<String> enableImageTypes = const [],
+    bool enableImages = true,
     bool enableUserData = true,
     bool enableTotalRecordCount = true,
   }) => _http.itemPage('/UserItems/Resume', {
     'startIndex': startIndex,
-    'enableImages': true,
+    'enableImages': enableImages,
     'enableUserData': enableUserData,
     'limit': ?limit,
     'parentId': ?parentId,
+    'searchTerm': ?searchTerm,
+    'includeItemTypes': includeItemTypes,
+    'excludeItemTypes': excludeItemTypes,
     'mediaTypes': mediaTypes,
+    'excludeActiveSessions': ?excludeActiveSessions,
     'fields': fields,
     'imageTypeLimit': ?imageTypeLimit,
     'enableImageTypes': enableImageTypes,
@@ -500,7 +519,11 @@ class JellyfinItemsApi {
   /// [fields], [imageTypeLimit] and [enableImageTypes] trim each item for
   /// a home row; [enableUserData] `false` leaves out the play state.
   /// `imageTypeLimit: 1, enableImageTypes: ['Primary']` with
-  /// `enableUserData: false` made a 12.4 answer 23% lighter.
+  /// `enableUserData: false` made a 12.4 answer 23% lighter. [enableImages]
+  /// `false` leaves out every image tag.
+  ///
+  /// [groupItems] `false` lists the new tracks and episodes themselves; by
+  /// default the server answers their albums and series.
   Future<List<JellyfinItem>> latest({
     String? parentId,
     List<JellyfinItemKind> includeItemTypes = const [],
@@ -510,6 +533,8 @@ class JellyfinItemsApi {
     int? imageTypeLimit,
     List<String> enableImageTypes = const [],
     bool enableUserData = true,
+    bool enableImages = true,
+    bool groupItems = true,
   }) async {
     final userId = _http.userId;
     final qp = <String, Object?>{
@@ -520,6 +545,8 @@ class JellyfinItemsApi {
       'imageTypeLimit': ?imageTypeLimit,
       if (enableImageTypes.isNotEmpty) 'enableImageTypes': enableImageTypes,
       if (!enableUserData) 'enableUserData': false,
+      if (!enableImages) 'enableImages': false,
+      if (!groupItems) 'groupItems': false,
     };
     if (includeItemTypes.isNotEmpty) {
       qp['includeItemTypes'] = includeItemTypes;

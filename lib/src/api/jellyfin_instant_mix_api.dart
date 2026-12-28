@@ -56,6 +56,7 @@ class JellyfinInstantMixApi {
     bool enableImages = true,
     bool enableUserData = true,
     int? imageTypeLimit,
+    List<String> enableImageTypes = const [],
   }) async => _request(
     '/Items/${seg(itemId)}/InstantMix',
     limit: limit,
@@ -63,6 +64,7 @@ class JellyfinInstantMixApi {
     enableImages: enableImages,
     enableUserData: enableUserData,
     imageTypeLimit: imageTypeLimit,
+    enableImageTypes: enableImageTypes,
   );
 
   /// `/Songs/{songId}/InstantMix` — seeded by a song.
@@ -73,6 +75,7 @@ class JellyfinInstantMixApi {
     bool enableImages = true,
     bool enableUserData = true,
     int? imageTypeLimit,
+    List<String> enableImageTypes = const [],
   }) async => _request(
     '/Songs/${seg(songId)}/InstantMix',
     limit: limit,
@@ -80,6 +83,7 @@ class JellyfinInstantMixApi {
     enableImages: enableImages,
     enableUserData: enableUserData,
     imageTypeLimit: imageTypeLimit,
+    enableImageTypes: enableImageTypes,
   );
 
   /// `/Albums/{albumId}/InstantMix`.
@@ -90,6 +94,7 @@ class JellyfinInstantMixApi {
     bool enableImages = true,
     bool enableUserData = true,
     int? imageTypeLimit,
+    List<String> enableImageTypes = const [],
   }) async => _request(
     '/Albums/${seg(albumId)}/InstantMix',
     limit: limit,
@@ -97,6 +102,7 @@ class JellyfinInstantMixApi {
     enableImages: enableImages,
     enableUserData: enableUserData,
     imageTypeLimit: imageTypeLimit,
+    enableImageTypes: enableImageTypes,
   );
 
   /// `/Artists/{artistId}/InstantMix` — seeded by an artist.
@@ -112,6 +118,7 @@ class JellyfinInstantMixApi {
     bool enableImages = true,
     bool enableUserData = true,
     int? imageTypeLimit,
+    List<String> enableImageTypes = const [],
   }) async => _request(
     '/Artists/${seg(artistId)}/InstantMix',
     limit: limit,
@@ -119,6 +126,7 @@ class JellyfinInstantMixApi {
     enableImages: enableImages,
     enableUserData: enableUserData,
     imageTypeLimit: imageTypeLimit,
+    enableImageTypes: enableImageTypes,
   );
 
   /// `/Playlists/{playlistId}/InstantMix` — seeded by a playlist.
@@ -129,6 +137,7 @@ class JellyfinInstantMixApi {
     bool enableImages = true,
     bool enableUserData = true,
     int? imageTypeLimit,
+    List<String> enableImageTypes = const [],
   }) async => _request(
     '/Playlists/${seg(playlistId)}/InstantMix',
     limit: limit,
@@ -136,6 +145,7 @@ class JellyfinInstantMixApi {
     enableImages: enableImages,
     enableUserData: enableUserData,
     imageTypeLimit: imageTypeLimit,
+    enableImageTypes: enableImageTypes,
   );
 
   // ─── Internal helper ──────────────────────────────────────────────
@@ -147,11 +157,13 @@ class JellyfinInstantMixApi {
     bool enableImages = true,
     bool enableUserData = true,
     int? imageTypeLimit,
+    List<String> enableImageTypes = const [],
   }) => _http.itemPage(path, {
     'enableImages': enableImages,
     'enableUserData': enableUserData,
     'limit': ?limit,
     'fields': fields,
     'imageTypeLimit': ?imageTypeLimit,
+    'enableImageTypes': enableImageTypes,
   });
 }

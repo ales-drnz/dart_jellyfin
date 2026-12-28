@@ -16,7 +16,15 @@
 /// the bootstrap writes next to the tracks.
 library;
 
-const List<String> _types = ['MusicArtist', 'MusicAlbum', 'Audio', 'Movie'];
+const List<String> _types = [
+  'MusicArtist',
+  'MusicAlbum',
+  'Audio',
+  'Movie',
+  'Series',
+  'Season',
+  'Episode',
+];
 
 /// `LibraryOptions` for `libraryStructure.add()`: local files only.
 final Map<String, Object?> offlineLibraryOptions = Map.unmodifiable({

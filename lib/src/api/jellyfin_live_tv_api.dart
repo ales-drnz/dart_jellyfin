@@ -15,9 +15,8 @@ import 'jellyfin_url_helpers.dart';
 /// `/LiveTv/*` — live TV channels, EPG, recordings, timers.
 ///
 /// Wraps the consumer-facing slice of the `LiveTv` OpenAPI tag
-/// (41 operations upstream; this wrapper covers the ones a typical
-/// client app needs). Listings provider configuration and DVR backend
-/// admin live behind the escape hatch.
+/// (41 operations upstream), from the guide and the recordings to the
+/// setup of tuners and guide providers.
 ///
 /// {@category TV, movies and live TV}
 class JellyfinLiveTvApi {
@@ -34,6 +33,14 @@ class JellyfinLiveTvApi {
   /// `'Default'`, `'SortName'`); the default is empty, omitting the
   /// param so the server applies its native channel ordering.
   ///
+  /// [isMovie], [isSeries], [isNews], [isKids] and [isSports] keep the
+  /// channels that broadcast that kind, as the server noted it when it read
+  /// the guide. In a test on 12.4 it had noted no news and no sports on
+  /// channels that had both, so try them on yours. [enableFavoriteSorting] puts the favourites
+  /// first, and [addCurrentProgram] `false` leaves out what is on now.
+  /// [fields], [enableImages], [imageTypeLimit] and [enableImageTypes] trim
+  /// each channel.
+  ///
   /// There is no server-side search: `/LiveTv/Channels` has no
   /// `searchTerm`. Filter the answer by name instead.
   Future<JellyfinQueryResult<JellyfinItem>> channels({
@@ -44,6 +51,18 @@ class JellyfinLiveTvApi {
     bool enableUserData = true,
     List<JellyfinSortField> sortBy = const [],
     bool descending = false,
+    bool? isLiked,
+    bool? isMovie,
+    bool? isSeries,
+    bool? isNews,
+    bool? isKids,
+    bool? isSports,
+    bool enableFavoriteSorting = false,
+    bool addCurrentProgram = true,
+    List<JellyfinItemField> fields = const [],
+    bool enableImages = true,
+    int? imageTypeLimit,
+    List<String> enableImageTypes = const [],
   }) => _http.itemPage('/LiveTv/Channels', {
     'startIndex': startIndex,
     'enableUserData': enableUserData,
@@ -52,6 +71,18 @@ class JellyfinLiveTvApi {
     'limit': ?limit,
     'isFavorite': ?isFavorite,
     'type': ?type,
+    'isLiked': ?isLiked,
+    'isMovie': ?isMovie,
+    'isSeries': ?isSeries,
+    'isNews': ?isNews,
+    'isKids': ?isKids,
+    'isSports': ?isSports,
+    if (enableFavoriteSorting) 'enableFavoriteSorting': true,
+    if (!addCurrentProgram) 'addCurrentProgram': false,
+    'fields': fields,
+    if (!enableImages) 'enableImages': false,
+    'imageTypeLimit': ?imageTypeLimit,
+    'enableImageTypes': enableImageTypes,
   });
 
   /// `GET /LiveTv/Channels/{channelId}` — single channel by id.
@@ -75,7 +106,12 @@ class JellyfinLiveTvApi {
   ///
   /// [channelIds] scopes the query to specific channels.
   /// [minStartDate] / [maxStartDate] bound the time window
-  /// (ISO-8601 strings — pass `DateTime.toUtc().toIso8601String()`).
+  /// (ISO-8601 strings — pass `DateTime.toUtc().toIso8601String()`), and
+  /// [isAiring] keeps what is on now.
+  ///
+  /// [seriesTimerId] lists what a recording rule covers, and
+  /// [librarySeriesId] the broadcasts of a series of the library.
+  /// [enableTotalRecordCount] `false` skips the count of the whole guide.
   Future<JellyfinQueryResult<JellyfinItem>> programs({
     List<String> channelIds = const [],
     String? minStartDate,
@@ -92,6 +128,17 @@ class JellyfinLiveTvApi {
     int? limit,
     List<JellyfinSortField> sortBy = const [JellyfinSortField.startDate],
     bool descending = false,
+    bool? isAiring,
+    List<String> genres = const [],
+    List<String> genreIds = const [],
+    String? seriesTimerId,
+    String? librarySeriesId,
+    List<JellyfinItemField> fields = const [],
+    bool enableImages = true,
+    int? imageTypeLimit,
+    List<String> enableImageTypes = const [],
+    bool enableUserData = true,
+    bool enableTotalRecordCount = true,
   }) => _http.itemPage('/LiveTv/Programs', {
     'startIndex': startIndex,
     'sortOrder': descending ? 'Descending' : 'Ascending',
@@ -108,6 +155,17 @@ class JellyfinLiveTvApi {
     'isSports': ?isSports,
     'hasAired': ?hasAired,
     'limit': ?limit,
+    'isAiring': ?isAiring,
+    'genres': genres,
+    'genreIds': genreIds,
+    'seriesTimerId': ?seriesTimerId,
+    'librarySeriesId': ?librarySeriesId,
+    'fields': fields,
+    if (!enableImages) 'enableImages': false,
+    'imageTypeLimit': ?imageTypeLimit,
+    'enableImageTypes': enableImageTypes,
+    if (!enableUserData) 'enableUserData': false,
+    if (!enableTotalRecordCount) 'enableTotalRecordCount': false,
   });
 
   /// `GET /LiveTv/Programs/Recommended` — algorithm-curated picks.
@@ -120,6 +178,14 @@ class JellyfinLiveTvApi {
     bool? isSports,
     bool? isNews,
     bool? isKids,
+    int startIndex = 0,
+    List<String> genreIds = const [],
+    List<JellyfinItemField> fields = const [],
+    bool enableImages = true,
+    int? imageTypeLimit,
+    List<String> enableImageTypes = const [],
+    bool enableUserData = true,
+    bool enableTotalRecordCount = true,
   }) => _http.itemPage('/LiveTv/Programs/Recommended', {
     'isAiring': isAiring,
     'limit': ?limit,
@@ -129,6 +195,14 @@ class JellyfinLiveTvApi {
     'isSports': ?isSports,
     'isNews': ?isNews,
     'isKids': ?isKids,
+    if (startIndex != 0) 'startIndex': startIndex,
+    'genreIds': genreIds,
+    'fields': fields,
+    if (!enableImages) 'enableImages': false,
+    'imageTypeLimit': ?imageTypeLimit,
+    'enableImageTypes': enableImageTypes,
+    if (!enableUserData) 'enableUserData': false,
+    if (!enableTotalRecordCount) 'enableTotalRecordCount': false,
   });
 
   // ─── Recordings ────────────────────────────────────────────────────
@@ -145,6 +219,15 @@ class JellyfinLiveTvApi {
     int startIndex = 0,
     int? limit,
     bool enableUserData = true,
+    bool? isMovie,
+    bool? isSeries,
+    bool? isKids,
+    bool? isSports,
+    List<JellyfinItemField> fields = const [],
+    bool enableImages = true,
+    int? imageTypeLimit,
+    List<String> enableImageTypes = const [],
+    bool enableTotalRecordCount = true,
   }) => _http.itemPage('/LiveTv/Recordings', {
     'startIndex': startIndex,
     'enableUserData': enableUserData,
@@ -152,6 +235,15 @@ class JellyfinLiveTvApi {
     'seriesTimerId': ?seriesTimerId,
     'isInProgress': ?isInProgress,
     'limit': ?limit,
+    'isMovie': ?isMovie,
+    'isSeries': ?isSeries,
+    'isKids': ?isKids,
+    'isSports': ?isSports,
+    'fields': fields,
+    if (!enableImages) 'enableImages': false,
+    'imageTypeLimit': ?imageTypeLimit,
+    'enableImageTypes': enableImageTypes,
+    if (!enableTotalRecordCount) 'enableTotalRecordCount': false,
   });
 
   /// `GET /LiveTv/Recordings/{recordingId}`; `null` when there is no
@@ -198,6 +290,31 @@ class JellyfinLiveTvApi {
     await _http.request<void>('/LiveTv/Timers', method: 'POST', data: body);
   }
 
+  /// `GET /LiveTv/Timers/{timerId}` — one scheduled recording, or `null`
+  /// when there is none with this id.
+  Future<JellyfinTimer?> timer({required String timerId}) =>
+      _http.requestJsonOrNull(
+        '/LiveTv/Timers/${seg(timerId)}',
+        objectOf(JellyfinTimer.fromJson),
+      );
+
+  /// `POST /LiveTv/Timers/{timerId}` — change a scheduled recording, its
+  /// padding say.
+  ///
+  /// [body] is the whole timer: read it with [timer] while
+  /// `JellyfinClient.keepRaw` is on, change a copy of its `raw` and send that.
+  /// Jellyfin 12.4 answers `500` to a body with only the changes.
+  Future<void> updateTimer({
+    required String timerId,
+    required Map<String, Object?> body,
+  }) async {
+    await _http.request<void>(
+      '/LiveTv/Timers/${seg(timerId)}',
+      method: 'POST',
+      data: body,
+    );
+  }
+
   /// `DELETE /LiveTv/Timers/{id}` — cancel a timer.
   Future<void> deleteTimer({required String timerId}) async {
     await _http.request<void>(
@@ -229,6 +346,29 @@ class JellyfinLiveTvApi {
   Future<void> createSeriesTimer({required Map<String, Object?> body}) async {
     await _http.request<void>(
       '/LiveTv/SeriesTimers',
+      method: 'POST',
+      data: body,
+    );
+  }
+
+  /// `GET /LiveTv/SeriesTimers/{timerId}` — one recurring rule, or `null`
+  /// when there is none with this id.
+  Future<JellyfinSeriesTimer?> seriesTimer({required String timerId}) =>
+      _http.requestJsonOrNull(
+        '/LiveTv/SeriesTimers/${seg(timerId)}',
+        objectOf(JellyfinSeriesTimer.fromJson),
+      );
+
+  /// `POST /LiveTv/SeriesTimers/{timerId}` — change a recurring rule.
+  ///
+  /// [body] is the whole rule, as in [updateTimer]: start from the `raw` of
+  /// [seriesTimer].
+  Future<void> updateSeriesTimer({
+    required String timerId,
+    required Map<String, Object?> body,
+  }) async {
+    await _http.request<void>(
+      '/LiveTv/SeriesTimers/${seg(timerId)}',
       method: 'POST',
       data: body,
     );
@@ -333,17 +473,21 @@ class JellyfinLiveTvApi {
   /// `POST /LiveTv/ListingProviders` — add an EPG listings provider.
   ///
   /// [body] is a `ListingsProviderInfo`; the answer is the provider as
-  /// saved, with its `Id`.
+  /// saved, with its `Id`. [password] is the plain password of a Schedules
+  /// Direct account: the server hashes it and fills in the `Password` of
+  /// [body], which takes the hash.
   Future<JellyfinListingsProvider> addListingProvider({
     required Map<String, Object?> body,
     bool validateListings = false,
     bool validateLogin = false,
+    String? password,
   }) => _http.requestJson(
     '/LiveTv/ListingProviders',
     method: 'POST',
     queryParameters: {
       'validateListings': validateListings,
       'validateLogin': validateLogin,
+      'pw': ?password,
     },
     data: body,
     objectOrEmptyOf(JellyfinListingsProvider.fromJson),
@@ -429,6 +573,7 @@ class JellyfinLiveTvApi {
       _http.requestJsonOrNull(
         '/LiveTv/Programs/${seg(programId)}',
         objectOf(JellyfinItem.fromJson),
+        queryParameters: {'userId': ?_http.userId},
       );
 
   /// `GET /LiveTv/Timers/Defaults` — default values to pre-populate

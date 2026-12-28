@@ -10,6 +10,7 @@ library;
 import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
+import '../jellyfin_transcode_options.dart';
 import 'jellyfin_url_helpers.dart';
 
 /// Video streaming, additional parts, alternate sources.
@@ -38,7 +39,8 @@ class JellyfinVideosApi {
   /// generation. Set [isStatic] = true to force the server to direct-stream
   /// the original file with no muxing; pass [params] (received from
   /// `PlaybackInfoResponse.mediaSources[0].transcodingUrl` query string)
-  /// to replay a server-decided transcode.
+  /// to replay a server-decided transcode. [options] has the settings that
+  /// are seldom needed.
   (String url, String extension) streamUrl({
     required String itemId,
     String? container,
@@ -59,6 +61,7 @@ class JellyfinVideosApi {
     bool isStatic = false,
     String? playSessionId,
     String? tag,
+    JellyfinTranscodeOptions options = const JellyfinTranscodeOptions(),
     Map<String, String> params = const {},
   }) {
     final ext = container ?? '';
@@ -69,6 +72,7 @@ class JellyfinVideosApi {
       _http.signedUrl(path, {
         'DeviceId': _http.credentials.deviceId,
         if (isStatic) 'Static': 'true',
+        ...options.videoProgressive,
         'MediaSourceId': ?mediaSourceId,
         'AudioStreamIndex': ?audioStreamIndex,
         'SubtitleStreamIndex': ?subtitleStreamIndex,

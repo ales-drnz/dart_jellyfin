@@ -65,6 +65,9 @@ class JellyfinSessionsApi {
   /// pause/stop/seek are issued separately via
   /// [sendPlaystateCommand]; the `PlayState` capability advertises that
   /// this client accepts them.
+  ///
+  /// [sessionId] speaks for another session of the user, instead of this
+  /// client's own.
   Future<void> postCapabilities({
     List<JellyfinMediaType> playableMediaTypes = const [
       JellyfinMediaType.audio,
@@ -72,6 +75,7 @@ class JellyfinSessionsApi {
     List<String> supportedCommands = const ['Play', 'PlayState'],
     bool supportsMediaControl = false,
     bool supportsPersistentIdentifier = true,
+    String? sessionId,
   }) async {
     await _http.request<void>(
       '/Sessions/Capabilities',
@@ -81,6 +85,7 @@ class JellyfinSessionsApi {
         'supportedCommands': supportedCommands,
         'supportsMediaControl': supportsMediaControl,
         'supportsPersistentIdentifier': supportsPersistentIdentifier,
+        'id': ?sessionId,
       },
     );
   }
@@ -90,10 +95,12 @@ class JellyfinSessionsApi {
   /// declarations (device profile, app store url, icon url, …).
   Future<void> postFullCapabilities({
     required Map<String, Object?> body,
+    String? sessionId,
   }) async {
     await _http.request<void>(
       '/Sessions/Capabilities/Full',
       method: 'POST',
+      queryParameters: {'id': ?sessionId},
       data: body,
     );
   }
@@ -106,12 +113,16 @@ class JellyfinSessionsApi {
 
   /// POST `/Sessions/Viewing` — used to tell the server the user is
   /// browsing (NOT playing) a given item. Drives "now viewing"
-  /// indicators on shared accounts.
-  Future<void> reportViewing({required String itemId}) async {
+  /// indicators on shared accounts. [sessionId] speaks for another session of
+  /// the user, instead of this client's own.
+  Future<void> reportViewing({
+    required String itemId,
+    String? sessionId,
+  }) async {
     await _http.request<void>(
       '/Sessions/Viewing',
       method: 'POST',
-      queryParameters: {'itemId': itemId},
+      queryParameters: {'itemId': itemId, 'sessionId': ?sessionId},
     );
   }
 
@@ -125,6 +136,9 @@ class JellyfinSessionsApi {
   /// [itemIds] travel in the URL, which holds about 200 of them: more gives
   /// a `414`. Send the first ones here and add the rest with
   /// [JellyfinPlayCommand.playLast].
+  ///
+  /// [audioStreamIndex] and [subtitleStreamIndex] ask for these tracks of the
+  /// first item, `-1` for no subtitles.
   Future<void> play({
     required String sessionId,
     required List<String> itemIds,
@@ -133,10 +147,14 @@ class JellyfinSessionsApi {
     int? startPositionTicks,
     int? startIndex,
     String? mediaSourceId,
+    int? audioStreamIndex,
+    int? subtitleStreamIndex,
   }) async {
     final qp = <String, Object?>{
       'playCommand': playCommand,
       'itemIds': itemIds,
+      'audioStreamIndex': ?audioStreamIndex,
+      'subtitleStreamIndex': ?subtitleStreamIndex,
     };
     if (startPositionTicks != null) {
       qp['startPositionTicks'] = startPositionTicks;

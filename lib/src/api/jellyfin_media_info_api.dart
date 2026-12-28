@@ -60,6 +60,8 @@ class JellyfinMediaInfoApi {
   ///
   /// The minimal body is `{ "UserId": "…", "DeviceProfile": { … } }`;
   /// all the other fields are optional pinning knobs (see [info]).
+  /// [alwaysBurnInSubtitleWhenTranscoding] `true` draws the chosen subtitles
+  /// on the picture whenever it is converted.
   Future<JellyfinPlaybackInfo> postedInfo({
     required String itemId,
     required JellyfinDeviceProfile deviceProfile,
@@ -77,6 +79,7 @@ class JellyfinMediaInfoApi {
     bool enableTranscoding = true,
     bool allowVideoStreamCopy = true,
     bool allowAudioStreamCopy = true,
+    bool? alwaysBurnInSubtitleWhenTranscoding,
   }) async {
     final body = <String, Object?>{
       'UserId': ?(userId ?? _http.userId),
@@ -94,6 +97,8 @@ class JellyfinMediaInfoApi {
       'MaxAudioChannels': ?maxAudioChannels,
       'MediaSourceId': ?mediaSourceId,
       'LiveStreamId': ?liveStreamId,
+      'AlwaysBurnInSubtitleWhenTranscoding':
+          ?alwaysBurnInSubtitleWhenTranscoding,
     };
     return _http.requestJson(
       '/Items/${seg(itemId)}/PlaybackInfo',
@@ -109,6 +114,9 @@ class JellyfinMediaInfoApi {
   /// `mediaSourceId` for [JellyfinVideosApi.streamUrl], and its
   /// `liveStreamId` closes it ([closeLiveStream]). [playSessionId] comes
   /// back as it was given.
+  ///
+  /// [directPlayProtocols] are the protocols your player opens itself
+  /// (`Http`, `Rtsp`, …); without it the server takes `Http` alone.
   Future<JellyfinPlaybackInfo> openLiveStream({
     required String openToken,
     String? userId,
@@ -120,6 +128,10 @@ class JellyfinMediaInfoApi {
     int? maxAudioChannels,
     String? itemId,
     JellyfinDeviceProfile? deviceProfile,
+    bool enableDirectPlay = true,
+    bool enableDirectStream = true,
+    List<String> directPlayProtocols = const [],
+    bool? alwaysBurnInSubtitleWhenTranscoding,
   }) async {
     final body = <String, Object?>{
       'OpenToken': openToken,
@@ -132,6 +144,12 @@ class JellyfinMediaInfoApi {
       'MaxAudioChannels': ?maxAudioChannels,
       'ItemId': ?itemId,
       if (deviceProfile != null) 'DeviceProfile': deviceProfile.toJson(),
+      if (!enableDirectPlay) 'EnableDirectPlay': false,
+      if (!enableDirectStream) 'EnableDirectStream': false,
+      if (directPlayProtocols.isNotEmpty)
+        'DirectPlayProtocols': directPlayProtocols,
+      'AlwaysBurnInSubtitleWhenTranscoding':
+          ?alwaysBurnInSubtitleWhenTranscoding,
     };
     return _http.requestJson(
       '/LiveStreams/Open',

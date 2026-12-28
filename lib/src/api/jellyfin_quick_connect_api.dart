@@ -58,12 +58,13 @@ class JellyfinQuickConnectApi {
       );
 
   /// Approve a code from an already-authenticated device — i.e. the
-  /// "authorise other device" flow.
-  Future<bool> authorize({required String code}) async {
+  /// "authorise other device" flow. [userId] signs that device in as another
+  /// user, which only an administrator may do.
+  Future<bool> authorize({required String code, String? userId}) async {
     final res = await _http.request<Object?>(
       '/QuickConnect/Authorize',
       method: 'POST',
-      queryParameters: {'code': code},
+      queryParameters: {'code': code, 'userId': ?userId},
     );
     return res.data == true;
   }

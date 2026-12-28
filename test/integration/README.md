@@ -6,8 +6,8 @@ seeded with a small royalty-free media library.
 
 The lightweight watchdog at
 [`../spec_drift_watchdog_test.dart`](../spec_drift_watchdog_test.dart)
-does not require Docker: the local coverage check runs on every
-`dart test`, and the upstream comparison, tagged `network`, runs with
+does not require Docker: it compares the pinned document with the
+upstream one, is tagged `network`, and runs with
 `dart test -P network test/spec_drift_watchdog_test.dart` (and weekly in
 CI). The Docker-backed
 integration suite below is tagged `integration` and skipped by a plain
@@ -76,6 +76,9 @@ library — roughly 30-40 endpoints across:
 - Image URLs and bytes fetch (`images`)
 - Playback reporting (`playback`)
 - Sessions (`sessions`)
+- Filters, streaming options and live TV timers, on films, shows and a
+  TV guide that the bootstrap generates (`parameters`): each one has to
+  change the answer, not just be accepted
 
 Destructive admin endpoints (deleteLibrary, uninstallPlugin, …) and
 hardware-dependent endpoints (Live TV tuner discovery) are not

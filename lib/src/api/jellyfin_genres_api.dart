@@ -51,6 +51,7 @@ class JellyfinGenresApi {
   /// [enableTotalRecordCount] `false` skips the count of every matching
   /// row, a second query on the server for each page: pass it when paging
   /// or when the total is not shown. `totalRecordCount` then reads `0`.
+  /// [enableImages] `false` leaves out the image tags.
   Future<JellyfinQueryResult<JellyfinItem>> list({
     String? parentId,
     String? searchTerm,
@@ -68,6 +69,7 @@ class JellyfinGenresApi {
     List<JellyfinSortField> sortBy = const [],
     bool descending = false,
     bool enableTotalRecordCount = true,
+    bool enableImages = true,
   }) => _http.itemPage('/Genres', {
     'startIndex': startIndex,
     'parentId': ?parentId,
@@ -84,6 +86,7 @@ class JellyfinGenresApi {
     'nameStartsWithOrGreater': ?nameStartsWithOrGreater,
     'nameLessThan': ?nameLessThan,
     if (!enableTotalRecordCount) 'enableTotalRecordCount': false,
+    if (!enableImages) 'enableImages': false,
   });
 
   /// `GET /Genres/{genreName}` — the genre named [name].

@@ -22,7 +22,10 @@
 /// 5. Authenticates as the test admin user and creates a "Music"
 ///    library if none exists yet.
 /// 6. Triggers a library scan and waits for it to finish.
-/// 7. Writes a JSON bootstrap cache to
+/// 7. Generates a few films and shows with their `.nfo` files, and a TV
+///    source with a guide for the next days, and adds them to the server:
+///    the filters are tried on them. The guide is written anew each time.
+/// 8. Writes a JSON bootstrap cache to
 ///    `test/integration/.bootstrap-cache.json` that integration
 ///    tests pick up via `bootstrapCache` in their fixtures.
 ///
@@ -46,6 +49,7 @@ import 'package:dart_jellyfin/dart_jellyfin.dart';
 import 'package:http/http.dart' as http;
 
 import '_library_options.dart';
+import '_video_seed.dart';
 
 const String _integrationDir = 'test/integration';
 const String _envFile = '$_integrationDir/.env.test';
@@ -133,7 +137,15 @@ Future<void> main(List<String> args) async {
     await _waitForScan(client);
   }
 
-  // 7. Cache
+  // 7. Films, shows and a TV source
+  _step('Ensuring the films, the shows and the TV guide');
+  if (await _hasCommand('ffmpeg')) {
+    await ensureVideoSeed(client, _seedDir);
+  } else {
+    print('   ⚠ ffmpeg not on PATH — skipping them.');
+  }
+
+  // 8. Cache
   _step('Saving bootstrap cache to $_cacheFile');
   await File(_cacheFile).writeAsString(
     const JsonEncoder.withIndent('  ').convert({

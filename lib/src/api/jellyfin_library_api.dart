@@ -64,12 +64,18 @@ class JellyfinLibraryApi {
   );
 
   /// `GET /Albums/{itemId}/Similar` — albums the server considers related.
+  /// [excludeArtistIds] leaves out the albums of these artists.
   Future<JellyfinQueryResult<JellyfinItem>> similarAlbums({
     required String itemId,
     int? limit,
     List<JellyfinItemField> fields = const [],
-  }) async =>
-      _similar('/Albums/${seg(itemId)}/Similar', limit: limit, fields: fields);
+    List<String> excludeArtistIds = const [],
+  }) async => _similar(
+    '/Albums/${seg(itemId)}/Similar',
+    excludeArtistIds: excludeArtistIds,
+    limit: limit,
+    fields: fields,
+  );
 
   /// `GET /Artists/{itemId}/Similar` — related artists.
   Future<JellyfinQueryResult<JellyfinItem>> similarArtists({
@@ -136,13 +142,17 @@ class JellyfinLibraryApi {
   });
 
   /// `GET /Items/{itemId}/ThemeMedia` — title-screen theme media
-  /// (songs and videos) plus inherited ones, returned together.
+  /// (songs and videos) plus inherited ones, returned together, in the
+  /// order of [sortBy].
   Future<JellyfinThemeMedia> themeMedia({
     required String itemId,
     bool inheritFromParent = false,
+    List<JellyfinSortField> sortBy = const [],
+    bool descending = false,
   }) async {
     final qp = <String, Object?>{
       'inheritFromParent': inheritFromParent,
+      ...sorting(sortBy, descending),
       'userId': ?_http.userId,
     };
     return _http.requestJson(
@@ -156,15 +166,27 @@ class JellyfinLibraryApi {
   Future<JellyfinQueryResult<JellyfinItem>> themeSongs({
     required String itemId,
     bool inheritFromParent = false,
-  }) async =>
-      _themeBucket('/Items/${seg(itemId)}/ThemeSongs', inheritFromParent);
+    List<JellyfinSortField> sortBy = const [],
+    bool descending = false,
+  }) async => _themeBucket(
+    '/Items/${seg(itemId)}/ThemeSongs',
+    inheritFromParent,
+    sortBy,
+    descending,
+  );
 
   /// `GET /Items/{itemId}/ThemeVideos` — theme videos only.
   Future<JellyfinQueryResult<JellyfinItem>> themeVideos({
     required String itemId,
     bool inheritFromParent = false,
-  }) async =>
-      _themeBucket('/Items/${seg(itemId)}/ThemeVideos', inheritFromParent);
+    List<JellyfinSortField> sortBy = const [],
+    bool descending = false,
+  }) async => _themeBucket(
+    '/Items/${seg(itemId)}/ThemeVideos',
+    inheritFromParent,
+    sortBy,
+    descending,
+  );
 
   // ---------------------------------------------------------------------------
   // Library-level reads / writes
@@ -210,11 +232,13 @@ class JellyfinLibraryApi {
 
   /// `GET /Libraries/AvailableOptions` — server-side library options
   /// catalog (typed sources, metadata fetchers, …). Used by admin UIs
-  /// when configuring a virtual folder.
+  /// when configuring a virtual folder. [isNewLibrary] `true` marks as
+  /// enabled what the server turns on in a new library.
   Future<JellyfinLibraryAvailableOptions> availableOptions({
     String? libraryContentType,
+    bool? isNewLibrary,
   }) {
-    final qp = <String, Object?>{};
+    final qp = <String, Object?>{'isNewLibrary': ?isNewLibrary};
     if (libraryContentType != null) {
       qp['libraryContentType'] = libraryContentType;
     }
@@ -309,7 +333,12 @@ class JellyfinLibraryApi {
   Future<JellyfinQueryResult<JellyfinItem>> _themeBucket(
     String path,
     bool inheritFromParent,
-  ) => _http.itemPage(path, {'inheritFromParent': inheritFromParent});
+    List<JellyfinSortField> sortBy,
+    bool descending,
+  ) => _http.itemPage(path, {
+    'inheritFromParent': inheritFromParent,
+    ...sorting(sortBy, descending),
+  });
 
   Future<void> _notifyExternal(
     String path, {

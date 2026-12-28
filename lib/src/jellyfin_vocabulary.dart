@@ -596,3 +596,103 @@ abstract final class JellyfinMediaSegmentType {
   /// Opening/intro sequence.
   static const intro = 'Intro';
 }
+
+/// Where a series stands (`SeriesStatus`).
+///
+/// {@category Library}
+extension type const JellyfinSeriesStatus(String wire) implements String {
+  /// Still running.
+  static const continuing = JellyfinSeriesStatus('Continuing');
+
+  /// Over.
+  static const ended = JellyfinSeriesStatus('Ended');
+
+  /// Not broadcast yet.
+  static const unreleased = JellyfinSeriesStatus('Unreleased');
+}
+
+/// What a video is stored as (`VideoType`).
+///
+/// {@category Library}
+extension type const JellyfinVideoType(String wire) implements String {
+  /// A file.
+  static const videoFile = JellyfinVideoType('VideoFile');
+
+  /// A disc image.
+  static const iso = JellyfinVideoType('Iso');
+
+  /// A DVD folder.
+  static const dvd = JellyfinVideoType('Dvd');
+
+  /// A Blu-ray folder.
+  static const bluRay = JellyfinVideoType('BluRay');
+}
+
+/// Where an item lives (`LocationType`).
+///
+/// {@category Library}
+extension type const JellyfinLocationType(String wire) implements String {
+  /// A file of the library.
+  static const fileSystem = JellyfinLocationType('FileSystem');
+
+  /// An address elsewhere.
+  static const remote = JellyfinLocationType('Remote');
+
+  /// No file: a missing or unaired episode.
+  static const virtual = JellyfinLocationType('Virtual');
+
+  /// A file the server cannot reach now.
+  static const offline = JellyfinLocationType('Offline');
+}
+
+/// A column the activity log is sorted by (`ActivityLogSortBy`).
+///
+/// {@category System}
+extension type const JellyfinActivitySortField(String wire) implements String {
+  /// The title of the entry.
+  static const name = JellyfinActivitySortField('Name');
+
+  /// The long text. The server spells it `Overiew`.
+  static const overview = JellyfinActivitySortField('Overiew');
+
+  /// The short text.
+  static const shortOverview = JellyfinActivitySortField('ShortOverview');
+
+  /// The type of the entry.
+  static const type = JellyfinActivitySortField('Type');
+
+  /// When it happened.
+  static const dateCreated = JellyfinActivitySortField('DateCreated');
+
+  /// The name of the user.
+  static const username = JellyfinActivitySortField('Username');
+
+  /// How serious it is.
+  static const severity = JellyfinActivitySortField('LogSeverity');
+}
+
+/// How serious a log entry is (`LogLevel`).
+///
+/// {@category System}
+extension type const JellyfinLogLevel(String wire) implements String {
+  /// `Trace`.
+  static const trace = JellyfinLogLevel('Trace');
+
+  /// `Debug`.
+  static const debug = JellyfinLogLevel('Debug');
+
+  /// `Information`.
+  static const information = JellyfinLogLevel('Information');
+
+  /// `Warning`.
+  static const warning = JellyfinLogLevel('Warning');
+
+  /// `Error`.
+  static const error = JellyfinLogLevel('Error');
+
+  /// `Critical`.
+  static const critical = JellyfinLogLevel('Critical');
+
+  /// `None`.
+  static const none = JellyfinLogLevel('None');
+}

@@ -148,13 +148,23 @@ class JellyfinSyncPlayApi {
   }
 
   /// `POST /SyncPlay/RemoveFromPlaylist` — remove a list of entries.
+  ///
+  /// [clearPlaylist] `true` empties the queue instead, whatever
+  /// [playlistItemIds] says, but for the item that is playing;
+  /// [clearPlayingItem] `true` removes that one too.
   Future<void> removeFromPlaylist({
     required List<String> playlistItemIds,
+    bool clearPlaylist = false,
+    bool clearPlayingItem = false,
   }) async {
     await _http.request<void>(
       '/SyncPlay/RemoveFromPlaylist',
       method: 'POST',
-      data: {'PlaylistItemIds': playlistItemIds},
+      data: {
+        'PlaylistItemIds': playlistItemIds,
+        if (clearPlaylist) 'ClearPlaylist': true,
+        if (clearPlayingItem) 'ClearPlayingItem': true,
+      },
     );
   }
 

@@ -28,6 +28,7 @@ class JellyfinStudiosApi {
   /// [enableTotalRecordCount] `false` skips the count of every matching
   /// row, a second query on the server for each page: pass it when paging
   /// or when the total is not shown. `totalRecordCount` then reads `0`.
+  /// [enableImages] `false` leaves out the image tags.
   Future<JellyfinQueryResult<JellyfinItem>> list({
     String? parentId,
     String? searchTerm,
@@ -44,6 +45,7 @@ class JellyfinStudiosApi {
     String? nameStartsWithOrGreater,
     String? nameLessThan,
     bool enableTotalRecordCount = true,
+    bool enableImages = true,
   }) => _http.itemPage('/Studios', {
     'startIndex': startIndex,
     'enableUserData': enableUserData,
@@ -60,6 +62,7 @@ class JellyfinStudiosApi {
     'nameStartsWithOrGreater': ?nameStartsWithOrGreater,
     'nameLessThan': ?nameLessThan,
     if (!enableTotalRecordCount) 'enableTotalRecordCount': false,
+    if (!enableImages) 'enableImages': false,
   });
 
   /// `GET /Studios/{name}` — the studio named [name].

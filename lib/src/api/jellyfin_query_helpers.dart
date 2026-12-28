@@ -11,7 +11,6 @@ import '../jellyfin_connection.dart';
 import '../jellyfin_exception.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
-import '../jellyfin_vocabulary.dart';
 import '../shared/text_body.dart';
 
 /// The answer of [call], or `null` when the server answers `404`: for a
@@ -85,10 +84,9 @@ extension JellyfinLookups on JellyfinConnection {
 
 /// `sortBy` with its `sortOrder`, or nothing without a column: the server
 /// ignores an order that has none.
-Map<String, Object?> sorting(List<JellyfinSortField> sortBy, bool descending) =>
-    {
-      if (sortBy.isNotEmpty) ...{
-        'sortBy': sortBy,
-        'sortOrder': descending ? 'Descending' : 'Ascending',
-      },
-    };
+Map<String, Object?> sorting(List<String> sortBy, bool descending) => {
+  if (sortBy.isNotEmpty) ...{
+    'sortBy': sortBy,
+    'sortOrder': descending ? 'Descending' : 'Ascending',
+  },
+};

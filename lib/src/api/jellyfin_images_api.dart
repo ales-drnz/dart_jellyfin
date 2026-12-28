@@ -93,7 +93,7 @@ class JellyfinImagesApi {
   /// Format, as measured on Jellyfin 12.2: with no parameter but [tag]
   /// the server sends the stored file as it is. Any processing parameter
   /// — sizing, [quality], [blur], [percentPlayed], [unplayedCount],
-  /// [backgroundColor] — makes it re-encode, and without [format] it picks
+  /// [backgroundColor], [foregroundLayer] — makes it re-encode, and without [format] it picks
   /// the output from the request's `Accept` header: WebP when that lists
   /// `image/webp` (as browsers and most image widgets do), JPEG otherwise
   /// (as for [fetch], which asks for JSON). Pass one of the
@@ -106,8 +106,9 @@ class JellyfinImagesApi {
   /// `percentPlayed` (0–100, fractional allowed) and `unplayedCount` ask
   /// the server to bake a watched-progress bar or an unplayed-count badge
   /// into the image; [blur] blurs it by that radius and [backgroundColor]
-  /// fills transparency. A `percentPlayed` that is not finite throws
-  /// [ArgumentError].
+  /// fills transparency. [foregroundLayer] darkens the image for text to stand
+  /// on it: `0.9` hardly, `0.2` a great deal. A `percentPlayed` or a
+  /// [foregroundLayer] that is not finite throws [ArgumentError].
   ///
   /// [backgroundColor] is a hex colour — `RGB`, `ARGB`, `RRGGBB` or
   /// `AARRGGBB`, with or without a leading `#` (e.g. `'000000'`). Anything
@@ -137,6 +138,7 @@ class JellyfinImagesApi {
     int? unplayedCount,
     int? blur,
     String? backgroundColor,
+    double? foregroundLayer,
   }) {
     final qp = _sizing(
       tag: tag,
@@ -148,15 +150,12 @@ class JellyfinImagesApi {
       fillHeight: fillHeight,
       quality: quality,
       format: format,
+      percentPlayed: percentPlayed,
+      unplayedCount: unplayedCount,
+      blur: blur,
+      backgroundColor: backgroundColor,
+      foregroundLayer: foregroundLayer,
     );
-    if (percentPlayed != null) {
-      qp['percentPlayed'] = '${_checkPercent(percentPlayed)}';
-    }
-    if (unplayedCount != null) qp['unplayedCount'] = '$unplayedCount';
-    if (blur != null) qp['blur'] = '$blur';
-    if (backgroundColor != null) {
-      qp['backgroundColor'] = _checkColour(backgroundColor);
-    }
     final indexPart = imageIndex == null ? '' : '/$imageIndex';
     return _http.url('/Items/$itemId/Images/$type$indexPart', qp);
   }
@@ -172,8 +171,8 @@ class JellyfinImagesApi {
   /// [unplayedCount] of 0 draws no progress bar or badge. With
   /// `JellyfinItem.artworkVersion` as [tag], pass
   /// `JellyfinItem.artworkItemId` as [itemId]: the version may be the
-  /// album's. [quality], [blur] and [backgroundColor] stay in the query,
-  /// as in [url]. A [percentPlayed] that is not finite throws
+  /// album's. [quality], [blur], [backgroundColor], [foregroundLayer] and
+  /// the exact and covering sizes stay in the query, as in [url]. A [percentPlayed] that is not finite throws
   /// [ArgumentError].
   String pathUrl({
     required String itemId,
@@ -188,14 +187,22 @@ class JellyfinImagesApi {
     int? quality,
     int? blur,
     String? backgroundColor,
+    double? foregroundLayer,
+    int? width,
+    int? height,
+    int? fillWidth,
+    int? fillHeight,
   }) {
-    final qp = <String, String>{
-      if (quality != null) 'quality': '$quality',
-      if (blur != null) 'blur': '$blur',
-    };
-    if (backgroundColor != null) {
-      qp['backgroundColor'] = _checkColour(backgroundColor);
-    }
+    final qp = _sizing(
+      width: width,
+      height: height,
+      fillWidth: fillWidth,
+      fillHeight: fillHeight,
+      quality: quality,
+      blur: blur,
+      backgroundColor: backgroundColor,
+      foregroundLayer: foregroundLayer,
+    );
     _checkPercent(percentPlayed);
     final played = percentPlayed == percentPlayed.truncateToDouble()
         ? '${percentPlayed.toInt()}'
@@ -257,9 +264,9 @@ class JellyfinImagesApi {
     );
   }
 
-  static double _checkPercent(double percent) {
-    if (percent.isFinite) return percent;
-    throw ArgumentError.value(percent, 'percentPlayed', 'not finite');
+  static double _checkPercent(double value, [String name = 'percentPlayed']) {
+    if (value.isFinite) return value;
+    throw ArgumentError.value(value, name, 'not finite');
   }
 
   Map<String, String> _sizing({
@@ -272,6 +279,11 @@ class JellyfinImagesApi {
     int? fillHeight,
     int? quality,
     String? format,
+    double? percentPlayed,
+    int? unplayedCount,
+    int? blur,
+    String? backgroundColor,
+    double? foregroundLayer,
   }) => {
     'tag': ?tag,
     if (maxWidth != null) 'maxWidth': '$maxWidth',
@@ -282,6 +294,14 @@ class JellyfinImagesApi {
     if (fillHeight != null) 'fillHeight': '$fillHeight',
     if (quality != null) 'quality': '$quality',
     'format': ?format,
+    if (percentPlayed != null)
+      'percentPlayed': '${_checkPercent(percentPlayed)}',
+    if (unplayedCount != null) 'unplayedCount': '$unplayedCount',
+    if (blur != null) 'blur': '$blur',
+    if (backgroundColor != null)
+      'backgroundColor': _checkColour(backgroundColor),
+    if (foregroundLayer != null)
+      'foregroundLayer': '${_checkPercent(foregroundLayer, 'foregroundLayer')}',
   };
 
   // ---------------------------------------------------------------------------
@@ -289,7 +309,7 @@ class JellyfinImagesApi {
   // ---------------------------------------------------------------------------
 
   /// `GET /Artists/{name}/Images/{imageType}/{imageIndex}` — image
-  /// for an artist by name.
+  /// for an artist by name. It is sized and drawn on as in [url].
   String artistImageUrl({
     required String artistName,
     String type = typePrimary,
@@ -303,6 +323,11 @@ class JellyfinImagesApi {
     int? fillHeight,
     int? quality,
     String? format,
+    double? percentPlayed,
+    int? unplayedCount,
+    int? blur,
+    String? backgroundColor,
+    double? foregroundLayer,
   }) => _entityImageUrl(
     'Artists',
     artistName,
@@ -317,10 +342,16 @@ class JellyfinImagesApi {
     fillHeight: fillHeight,
     quality: quality,
     format: format,
+    percentPlayed: percentPlayed,
+    unplayedCount: unplayedCount,
+    blur: blur,
+    backgroundColor: backgroundColor,
+    foregroundLayer: foregroundLayer,
   );
 
   /// `GET /Genres/{name}/Images/{imageType}[/{imageIndex}]` — the image
-  /// of a genre by name; the index is sent when given.
+  /// of a genre by name; the index is sent when given. It is sized and drawn
+  /// on as in [url].
   String genreImageUrl({
     required String genreName,
     String type = typePrimary,
@@ -334,6 +365,11 @@ class JellyfinImagesApi {
     int? fillHeight,
     int? quality,
     String? format,
+    double? percentPlayed,
+    int? unplayedCount,
+    int? blur,
+    String? backgroundColor,
+    double? foregroundLayer,
   }) => _entityImageUrl(
     'Genres',
     genreName,
@@ -348,10 +384,16 @@ class JellyfinImagesApi {
     fillHeight: fillHeight,
     quality: quality,
     format: format,
+    percentPlayed: percentPlayed,
+    unplayedCount: unplayedCount,
+    blur: blur,
+    backgroundColor: backgroundColor,
+    foregroundLayer: foregroundLayer,
   );
 
   /// `GET /MusicGenres/{name}/Images/{imageType}[/{imageIndex}]` — the image
-  /// of a music genre by name; the index is sent when given.
+  /// of a music genre by name; the index is sent when given. It is sized and drawn
+  /// on as in [url].
   String musicGenreImageUrl({
     required String genreName,
     String type = typePrimary,
@@ -365,6 +407,11 @@ class JellyfinImagesApi {
     int? fillHeight,
     int? quality,
     String? format,
+    double? percentPlayed,
+    int? unplayedCount,
+    int? blur,
+    String? backgroundColor,
+    double? foregroundLayer,
   }) => _entityImageUrl(
     'MusicGenres',
     genreName,
@@ -379,10 +426,16 @@ class JellyfinImagesApi {
     fillHeight: fillHeight,
     quality: quality,
     format: format,
+    percentPlayed: percentPlayed,
+    unplayedCount: unplayedCount,
+    blur: blur,
+    backgroundColor: backgroundColor,
+    foregroundLayer: foregroundLayer,
   );
 
   /// `GET /Studios/{name}/Images/{imageType}[/{imageIndex}]` — the image
-  /// of a studio by name; the index is sent when given.
+  /// of a studio by name; the index is sent when given. It is sized and drawn
+  /// on as in [url].
   String studioImageUrl({
     required String studioName,
     String type = typePrimary,
@@ -396,6 +449,11 @@ class JellyfinImagesApi {
     int? fillHeight,
     int? quality,
     String? format,
+    double? percentPlayed,
+    int? unplayedCount,
+    int? blur,
+    String? backgroundColor,
+    double? foregroundLayer,
   }) => _entityImageUrl(
     'Studios',
     studioName,
@@ -410,10 +468,16 @@ class JellyfinImagesApi {
     fillHeight: fillHeight,
     quality: quality,
     format: format,
+    percentPlayed: percentPlayed,
+    unplayedCount: unplayedCount,
+    blur: blur,
+    backgroundColor: backgroundColor,
+    foregroundLayer: foregroundLayer,
   );
 
   /// `GET /Persons/{name}/Images/{imageType}[/{imageIndex}]` — the image
-  /// of a person by name; the index is sent when given.
+  /// of a person by name; the index is sent when given. It is sized and drawn
+  /// on as in [url].
   String personImageUrl({
     required String personName,
     String type = typePrimary,
@@ -427,6 +491,11 @@ class JellyfinImagesApi {
     int? fillHeight,
     int? quality,
     String? format,
+    double? percentPlayed,
+    int? unplayedCount,
+    int? blur,
+    String? backgroundColor,
+    double? foregroundLayer,
   }) => _entityImageUrl(
     'Persons',
     personName,
@@ -441,6 +510,11 @@ class JellyfinImagesApi {
     fillHeight: fillHeight,
     quality: quality,
     format: format,
+    percentPlayed: percentPlayed,
+    unplayedCount: unplayedCount,
+    blur: blur,
+    backgroundColor: backgroundColor,
+    foregroundLayer: foregroundLayer,
   );
 
   // ---------------------------------------------------------------------------
@@ -467,22 +541,29 @@ class JellyfinImagesApi {
   /// [body] is the raw image bytes; [contentType] tells the server
   /// the MIME (`image/jpeg`, `image/png`). The bytes are base64-encoded
   /// on the wire — the endpoint reads the body as base64 text, not raw
-  /// binary.
+  /// binary. [userId] names another user, which only an administrator may.
   Future<void> uploadUserImage({
     required Uint8List body,
     String contentType = 'image/jpeg',
+    String? userId,
   }) async {
     await _http.request<void>(
       '/UserImage',
       method: 'POST',
+      queryParameters: {'userId': ?userId},
       data: base64.encode(body),
       extraHeaders: {'Content-Type': contentType},
     );
   }
 
-  /// `DELETE /UserImage` — remove the current user's avatar.
-  Future<void> deleteUserImage() async {
-    await _http.request<void>('/UserImage', method: 'DELETE');
+  /// `DELETE /UserImage` — remove the current user's avatar, or the one of
+  /// [userId], which only an administrator may.
+  Future<void> deleteUserImage({String? userId}) async {
+    await _http.request<void>(
+      '/UserImage',
+      method: 'DELETE',
+      queryParameters: {'userId': ?userId},
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -605,6 +686,11 @@ class JellyfinImagesApi {
     int? fillHeight,
     int? quality,
     String? format,
+    double? percentPlayed,
+    int? unplayedCount,
+    int? blur,
+    String? backgroundColor,
+    double? foregroundLayer,
   }) {
     final qp = _sizing(
       tag: tag,
@@ -616,6 +702,11 @@ class JellyfinImagesApi {
       fillHeight: fillHeight,
       quality: quality,
       format: format,
+      percentPlayed: percentPlayed,
+      unplayedCount: unplayedCount,
+      blur: blur,
+      backgroundColor: backgroundColor,
+      foregroundLayer: foregroundLayer,
     );
     final indexPart = imageIndex == null ? '' : '/$imageIndex';
     return _http.url(

@@ -53,6 +53,10 @@ class JellyfinSubtitlesApi {
   /// rendering), [formatVtt] (HTML5 video tag), [formatAss] / [formatSsa]
   /// (libass for advanced styling), or [formatSub] (legacy).
   ///
+  /// [startPositionTicks] and [endPositionTicks] cut it. The cues then count
+  /// from the start of the cut, or from the start of the video with
+  /// [copyTimestamps]. [addVttTimeMap] adds the WebVTT header HLS needs.
+  ///
   /// [vttTimestampMapMpegts] sets the MPEG-TS value of the WebVTT
   /// `X-TIMESTAMP-MAP` header (the server's default is 900000). Jellyfin
   /// 13.0 reads it; 12.x ignores it.
@@ -62,6 +66,7 @@ class JellyfinSubtitlesApi {
     required int index,
     String format = formatVtt,
     int? startPositionTicks,
+    int? endPositionTicks,
     bool copyTimestamps = false,
     bool addVttTimeMap = false,
     int? vttTimestampMapMpegts,
@@ -69,6 +74,7 @@ class JellyfinSubtitlesApi {
     '/Videos/$itemId/$mediaSourceId/Subtitles/$index/Stream.$format',
     {
       'StartPositionTicks': ?startPositionTicks,
+      'EndPositionTicks': ?endPositionTicks,
       if (copyTimestamps) 'CopyTimestamps': 'true',
       if (addVttTimeMap) 'AddVttTimeMap': 'true',
       'vttTimestampMapMpegts': ?vttTimestampMapMpegts,
@@ -89,12 +95,16 @@ class JellyfinSubtitlesApi {
     required int startPositionTicks,
     String format = formatVtt,
     int? endPositionTicks,
+    bool copyTimestamps = false,
+    bool addVttTimeMap = false,
     int? vttTimestampMapMpegts,
   }) => _http.signedUrl(
     '/Videos/$itemId/$mediaSourceId/Subtitles/$index/$startPositionTicks/Stream.$format',
     {
       'StartPositionTicks': '$startPositionTicks',
       'EndPositionTicks': ?endPositionTicks,
+      if (copyTimestamps) 'CopyTimestamps': 'true',
+      if (addVttTimeMap) 'AddVttTimeMap': 'true',
       'vttTimestampMapMpegts': ?vttTimestampMapMpegts,
     },
   );

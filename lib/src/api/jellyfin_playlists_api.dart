@@ -55,6 +55,12 @@ class JellyfinPlaylistsApi {
   JellyfinPlaylistsApi.sharing(this._http, JellyfinPlaylistsApi parent)
     : _writes = parent._writes;
 
+  static List<Map<String, Object?>> _shares(
+    List<JellyfinPlaylistUserPermission> users,
+  ) => [
+    for (final user in users) {'UserId': user.userId, 'CanEdit': user.canEdit},
+  ];
+
   void _wroteEntries(String playlistId) =>
       _writes.at[playlistId] = _writes.clock.elapsed;
 
@@ -81,11 +87,13 @@ class JellyfinPlaylistsApi {
   ///
   /// [mediaType] is one of `'Audio' | 'Video' | 'Photo' | 'Book'` —
   /// scopes which items can be added later. Pass `'Audio'` for music.
+  /// [users] shares it with others from the start.
   Future<JellyfinItem> create({
     required String name,
     String mediaType = 'Audio',
     List<String> itemIds = const [],
     bool isPublic = false,
+    List<JellyfinPlaylistUserPermission> users = const [],
   }) async {
     final userId = _http.userId;
     // POST returns `{ Id: "..." }`; an answer without the id is a parse
@@ -100,6 +108,7 @@ class JellyfinPlaylistsApi {
         'MediaType': mediaType,
         'IsPublic': isPublic,
         if (itemIds.isNotEmpty) 'Ids': itemIds,
+        if (users.isNotEmpty) 'Users': _shares(users),
       },
     );
     if (itemIds.isNotEmpty) _wroteEntries(id);
@@ -139,13 +148,22 @@ class JellyfinPlaylistsApi {
     int startIndex = 0,
     int? limit,
     List<JellyfinItemField> fields = const [],
+    bool enableImages = true,
+    bool enableUserData = true,
+    int? imageTypeLimit,
+    List<String> enableImageTypes = const [],
   }) async => _http.itemPage('/Playlists/${seg(playlistId)}/Items', {
     'startIndex': startIndex,
     'fields': fields,
     'limit': ?limit,
+    if (!enableImages) 'enableImages': false,
+    if (!enableUserData) 'enableUserData': false,
+    'imageTypeLimit': ?imageTypeLimit,
+    'enableImageTypes': enableImageTypes,
   });
 
-  /// Append items to a playlist, in the order of [itemIds].
+  /// Add items to a playlist, in the order of [itemIds]: at its end, or
+  /// before the entry number [position], where `0` is the first.
   ///
   /// The ids travel in the URL, so they go in groups of 100, one request
   /// after the other. When a group fails, the server's error is thrown and
@@ -156,16 +174,19 @@ class JellyfinPlaylistsApi {
   Future<void> addItems({
     required String playlistId,
     required List<String> itemIds,
+    int? position,
   }) async {
     final userId = _http.userId;
     final check = _http.sameSession();
+    var at = position;
     for (final group in idGroups(itemIds)) {
       check();
       await _http.request<void>(
         '/Playlists/${seg(playlistId)}/Items',
         method: 'POST',
-        queryParameters: {'ids': group, 'userId': ?userId},
+        queryParameters: {'ids': group, 'position': ?at, 'userId': ?userId},
       );
+      if (at != null) at += group.length;
       _wroteEntries(playlistId);
     }
   }
@@ -278,17 +299,20 @@ class JellyfinPlaylistsApi {
   ///
   /// Waits like [rename] after a recent entry write by this instance, so
   /// a [name] is not lost; [ids] replaces the entries and counts as one.
+  /// [users] replaces the people the playlist is shared with.
   Future<void> update({
     required String playlistId,
     String? name,
     bool? isPublic,
     List<String>? ids,
+    List<JellyfinPlaylistUserPermission>? users,
     Map<String, Object?> extra = const {},
   }) async {
     final body = <String, Object?>{
       'Name': ?name,
       'IsPublic': ?isPublic,
       'Ids': ?ids,
+      if (users != null) 'Users': _shares(users),
       ...extra,
     };
     final check = _http.sameSession();

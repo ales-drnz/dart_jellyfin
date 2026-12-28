@@ -6,6 +6,7 @@
 library;
 
 import '../jellyfin_connection.dart';
+import '../jellyfin_models.dart';
 import '../jellyfin_vocabulary.dart';
 
 /// `/Sessions/Playing/*` — playback reporting.
@@ -32,6 +33,14 @@ class JellyfinPlaybackApi {
   /// clients do not show 0:00 until the first [progress]. It and the rest
   /// of the player's state mean the same as in [progress], and are left out
   /// when `null`.
+  ///
+  /// [audioStreamIndex] and [subtitleStreamIndex] are the tracks chosen
+  /// (`-1` for no subtitles), [liveStreamId] the open live stream, and
+  /// [playlistItemId] the entry of your queue, which tells two plays of one
+  /// item apart. Other clients read them on the session.
+  ///
+  /// [item] shows something the library does not have, such as a radio, as a
+  /// `BaseItemDto`: `{'Name': 'My radio', 'Type': 'Audio'}`.
   Future<void> start({
     required String itemId,
     String? playSessionId,
@@ -44,6 +53,11 @@ class JellyfinPlaybackApi {
     bool? isMuted,
     JellyfinPlaybackOrder? order,
     JellyfinRepeatMode? repeat,
+    int? audioStreamIndex,
+    int? subtitleStreamIndex,
+    String? liveStreamId,
+    String? playlistItemId,
+    Map<String, Object?>? item,
   }) async {
     await _http.request<void>(
       '/Sessions/Playing',
@@ -60,6 +74,11 @@ class JellyfinPlaybackApi {
         'CanSeek': canSeek,
         if (order != null) 'PlaybackOrder': order.wire,
         if (repeat != null) 'RepeatMode': repeat.wire,
+        'AudioStreamIndex': ?audioStreamIndex,
+        'SubtitleStreamIndex': ?subtitleStreamIndex,
+        'LiveStreamId': ?liveStreamId,
+        'PlaylistItemId': ?playlistItemId,
+        'Item': ?item,
       },
     );
   }
@@ -69,6 +88,10 @@ class JellyfinPlaybackApi {
   ///
   /// [method] defaults to [JellyfinPlayMethod.directPlay]; [order] and
   /// [repeat] are left out when `null`.
+  ///
+  /// Each report replaces the state on the server, so send [canSeek],
+  /// [audioStreamIndex], [subtitleStreamIndex] and the others of [start]
+  /// again every time: what a report leaves out, the session loses.
   Future<void> progress({
     required String itemId,
     required Duration position,
@@ -80,6 +103,12 @@ class JellyfinPlaybackApi {
     JellyfinPlayMethod? method,
     JellyfinPlaybackOrder? order,
     JellyfinRepeatMode? repeat,
+    bool canSeek = true,
+    int? audioStreamIndex,
+    int? subtitleStreamIndex,
+    String? liveStreamId,
+    String? playlistItemId,
+    Map<String, Object?>? item,
   }) async {
     await _http.request<void>(
       '/Sessions/Playing/Progress',
@@ -92,9 +121,15 @@ class JellyfinPlaybackApi {
         'VolumeLevel': ?volumeLevel,
         'PlaySessionId': ?playSessionId,
         'MediaSourceId': ?mediaSourceId,
+        'CanSeek': canSeek,
         'PlayMethod': (method ?? JellyfinPlayMethod.directPlay).wire,
         if (order != null) 'PlaybackOrder': order.wire,
         if (repeat != null) 'RepeatMode': repeat.wire,
+        'AudioStreamIndex': ?audioStreamIndex,
+        'SubtitleStreamIndex': ?subtitleStreamIndex,
+        'LiveStreamId': ?liveStreamId,
+        'PlaylistItemId': ?playlistItemId,
+        'Item': ?item,
       },
     );
   }
@@ -105,11 +140,21 @@ class JellyfinPlaybackApi {
   /// [progress] that arrives later makes the server believe that the track
   /// plays again. [position] is where the user stopped, so the whole length
   /// for a track played to its end.
+  ///
+  /// [failed] `true` says that playback broke: the server then keeps the
+  /// resume position it had. [nowPlayingQueue] is what the player holds
+  /// next; it stays on the session for other clients to read. Jellyfin 12.4
+  /// takes the queue from this report alone.
   Future<void> stopped({
     required String itemId,
     required Duration position,
     String? playSessionId,
     String? mediaSourceId,
+    String? liveStreamId,
+    String? playlistItemId,
+    bool failed = false,
+    List<JellyfinQueueItem> nowPlayingQueue = const [],
+    Map<String, Object?>? item,
   }) async {
     await _http.request<void>(
       '/Sessions/Playing/Stopped',
@@ -119,6 +164,15 @@ class JellyfinPlaybackApi {
         'PositionTicks': _ticks(position),
         'PlaySessionId': ?playSessionId,
         'MediaSourceId': ?mediaSourceId,
+        'LiveStreamId': ?liveStreamId,
+        'PlaylistItemId': ?playlistItemId,
+        if (failed) 'Failed': true,
+        if (nowPlayingQueue.isNotEmpty)
+          'NowPlayingQueue': [
+            for (final entry in nowPlayingQueue)
+              {'Id': entry.itemId, 'PlaylistItemId': ?entry.playlistItemId},
+          ],
+        'Item': ?item,
       },
     );
   }

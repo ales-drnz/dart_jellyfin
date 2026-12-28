@@ -11,6 +11,7 @@
 library;
 
 import '../jellyfin_connection.dart';
+import '../jellyfin_transcode_options.dart';
 import 'jellyfin_url_helpers.dart';
 
 /// HLS master / variant / segment URLs for both audio and video.
@@ -61,9 +62,11 @@ class JellyfinHlsApi {
     bool? allowAudioStreamCopy,
     bool breakOnNonKeyFrames = false,
     String? context,
+    JellyfinTranscodeOptions options = const JellyfinTranscodeOptions(),
     Map<String, String> params = const {},
   }) => _http.signedUrl('/Audio/$itemId/master.m3u8', {
     'DeviceId': _http.credentials.deviceId,
+    ...options.audioHls,
     'MediaSourceId': mediaSourceId ?? itemId,
     'MaxStreamingBitrate': ?maxStreamingBitrate,
     'AudioBitRate': ?audioBitRate,
@@ -103,7 +106,8 @@ class JellyfinHlsApi {
   /// answering. [enableAutoStreamCopy] / [allowAudioStreamCopy] `false`
   /// force a real transcode to [audioCodec] at [audioBitRate]. [context]
   /// is the `EncodingContext` (`Streaming` or `Static`). [params] adds any
-  /// other query parameter verbatim.
+  /// other query parameter verbatim. [options] has the settings that are
+  /// seldom needed.
   String audioVariantUrl({
     required String itemId,
     String? mediaSourceId,
@@ -127,9 +131,11 @@ class JellyfinHlsApi {
     bool? allowAudioStreamCopy,
     bool breakOnNonKeyFrames = false,
     String? context,
+    JellyfinTranscodeOptions options = const JellyfinTranscodeOptions(),
     Map<String, String> params = const {},
   }) => _http.signedUrl('/Audio/$itemId/main.m3u8', {
     'DeviceId': _http.credentials.deviceId,
+    ...options.audioHls,
     'MediaSourceId': ?mediaSourceId,
     'MaxStreamingBitrate': ?maxStreamingBitrate,
     'AudioBitRate': ?audioBitRate,
@@ -172,6 +178,14 @@ class JellyfinHlsApi {
   ///
   /// This route needs a source: without [mediaSourceId] it is [itemId], the
   /// id of an item's own file.
+  ///
+  /// [enableAdaptiveBitrateStreaming] lists the film at lower bitrates too,
+  /// so the player can step down on a slow network. It needs [videoBitRate],
+  /// a picture that is converted and a client outside the server's own
+  /// network (12.4). [enableTrickplay] `false` leaves the preview images of
+  /// the seek bar out of the playlist, which has them by default.
+  ///
+  /// [options] has the settings that are seldom needed.
   String videoMasterUrl({
     required String itemId,
     String? mediaSourceId,
@@ -194,9 +208,13 @@ class JellyfinHlsApi {
     String? playSessionId,
     String? tag,
     bool breakOnNonKeyFrames = false,
+    bool? enableAdaptiveBitrateStreaming,
+    bool? enableTrickplay,
+    JellyfinTranscodeOptions options = const JellyfinTranscodeOptions(),
     Map<String, String> params = const {},
   }) => _http.signedUrl('/Videos/$itemId/master.m3u8', {
     'DeviceId': _http.credentials.deviceId,
+    ...options.videoHls,
     'MediaSourceId': mediaSourceId ?? itemId,
     'VideoCodec': ?videoCodec,
     'AudioCodec': ?audioCodec,
@@ -212,11 +230,14 @@ class JellyfinHlsApi {
     'MaxHeight': ?maxHeight,
     'PlaySessionId': ?playSessionId,
     'Tag': ?tag,
+    'EnableAdaptiveBitrateStreaming': ?enableAdaptiveBitrateStreaming,
+    'EnableTrickplay': ?enableTrickplay,
     if (breakOnNonKeyFrames) 'BreakOnNonKeyFrames': 'true',
     ...params,
   });
 
   /// `GET /Videos/{itemId}/main.m3u8` — single-variant playlist.
+  /// Parameters as for [videoMasterUrl].
   String videoVariantUrl({
     required String itemId,
     String? mediaSourceId,
@@ -238,9 +259,11 @@ class JellyfinHlsApi {
     int? startTimeTicks,
     String? playSessionId,
     String? tag,
+    JellyfinTranscodeOptions options = const JellyfinTranscodeOptions(),
     Map<String, String> params = const {},
   }) => _http.signedUrl('/Videos/$itemId/main.m3u8', {
     'DeviceId': _http.credentials.deviceId,
+    ...options.videoHls,
     'MediaSourceId': ?mediaSourceId,
     'VideoCodec': ?videoCodec,
     'AudioCodec': ?audioCodec,
@@ -281,15 +304,35 @@ class JellyfinHlsApi {
     String? audioCodec,
     String? container,
     int? maxAudioChannels,
+    int? videoBitRate,
+    int? audioBitRate,
+    int? audioStreamIndex,
+    int? subtitleStreamIndex,
+    String? subtitleMethod,
+    int? width,
+    int? height,
+    int? maxWidth,
+    int? maxHeight,
     String? playSessionId,
+    JellyfinTranscodeOptions options = const JellyfinTranscodeOptions(),
     Map<String, String> params = const {},
   }) => _http.signedUrl('/Videos/$itemId/live.m3u8', {
     'DeviceId': _http.credentials.deviceId,
+    ...options.videoLive,
     'MediaSourceId': ?mediaSourceId,
     'VideoCodec': ?videoCodec,
     'AudioCodec': ?audioCodec,
     'Container': ?container,
     'MaxAudioChannels': ?maxAudioChannels,
+    'VideoBitRate': ?videoBitRate,
+    'AudioBitRate': ?audioBitRate,
+    'AudioStreamIndex': ?audioStreamIndex,
+    'SubtitleStreamIndex': ?subtitleStreamIndex,
+    'SubtitleMethod': ?subtitleMethod,
+    'Width': ?width,
+    'Height': ?height,
+    'MaxWidth': ?maxWidth,
+    'MaxHeight': ?maxHeight,
     'PlaySessionId': ?playSessionId,
     ...params,
   });

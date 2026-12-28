@@ -8,6 +8,7 @@ library;
 import '../jellyfin_connection.dart';
 import '../jellyfin_models.dart';
 import '../jellyfin_parsing.dart';
+import '../jellyfin_transcode_options.dart';
 import 'jellyfin_query_helpers.dart';
 import 'jellyfin_url_helpers.dart';
 
@@ -115,11 +116,13 @@ class JellyfinAudioApi {
   /// filename generation.
   ///
   /// [playSessionId] names the play session, as in the other builders.
+  /// [mediaSourceId] picks one of the item's files, when it has several.
   (String url, String extension) directStreamUrl({
     required String itemId,
     String? container,
     bool isStatic = true,
     String? playSessionId,
+    String? mediaSourceId,
   }) {
     final ext = container ?? '';
     final path = ext.isEmpty
@@ -130,6 +133,7 @@ class JellyfinAudioApi {
         'DeviceId': _http.credentials.deviceId,
         if (isStatic) 'Static': 'true',
         'PlaySessionId': ?playSessionId,
+        'MediaSourceId': ?mediaSourceId,
       }),
       ext,
     );
@@ -150,6 +154,9 @@ class JellyfinAudioApi {
   ///   same device and play session, whatever the other parameters say:
   ///   give each download its own [playSessionId].
   ///
+  /// [startTimeTicks] is where in the track the copy starts. [options] has
+  /// the settings that are seldom needed.
+  ///
   /// Returns `(url, container)`.
   (String url, String extension) transcodedStreamUrl({
     required String itemId,
@@ -158,18 +165,24 @@ class JellyfinAudioApi {
     required String playSessionId,
     int? audioBitRate,
     int? audioChannels,
+    int? maxAudioChannels,
     int? audioSampleRate,
     String? mediaSourceId,
+    int? startTimeTicks,
+    JellyfinTranscodeOptions options = const JellyfinTranscodeOptions(),
   }) => (
     _http.signedUrl('/Audio/$itemId/stream.$container', {
       'DeviceId': _http.credentials.deviceId,
       'Static': 'false',
+      ...options.audioProgressive,
       'PlaySessionId': playSessionId,
       'AudioCodec': audioCodec,
       'AudioBitRate': ?audioBitRate,
       'AudioChannels': ?audioChannels,
+      'MaxAudioChannels': ?maxAudioChannels,
       'AudioSampleRate': ?audioSampleRate,
       'MediaSourceId': ?mediaSourceId,
+      'StartTimeTicks': ?startTimeTicks,
     }),
     container,
   );

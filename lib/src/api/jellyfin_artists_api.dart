@@ -151,7 +151,14 @@ class JellyfinArtistsApi {
   /// library, which `/Items` ignores for `MusicArtist` (measured on 12.0
   /// and 12.4 with two music libraries). [sortBy] and [descending] order
   /// it; [genreIds], [genres] and [years] narrow it to the artists with a
-  /// track that matches.
+  /// track that matches. [studioIds], [studios] and [tags] look at the artist
+  /// itself, so the tag of a track does not count; [officialRatings] counts
+  /// the tracks' own too.
+  ///
+  /// [includeItemTypes], [excludeItemTypes] and [mediaTypes] look at what the
+  /// artist made, not at the artist: `[JellyfinItemKind.musicVideo]` lists
+  /// the ones with a music video. [nameStartsWithOrGreater] and
+  /// [nameLessThan] give one stretch of the alphabet.
   ///
   /// [imageTypeLimit] and [enableImageTypes] trim the image tags and
   /// blurhashes of each row.
@@ -180,6 +187,15 @@ class JellyfinArtistsApi {
     int? imageTypeLimit,
     List<String> enableImageTypes = const [],
     bool enableTotalRecordCount = true,
+    List<JellyfinItemKind> includeItemTypes = const [],
+    List<JellyfinItemKind> excludeItemTypes = const [],
+    List<JellyfinMediaType> mediaTypes = const [],
+    List<String> studioIds = const [],
+    List<String> studios = const [],
+    List<String> tags = const [],
+    List<String> officialRatings = const [],
+    String? nameStartsWithOrGreater,
+    String? nameLessThan,
   }) => _http.itemPage('/Artists', {
     'startIndex': startIndex,
     'enableUserData': enableUserData,
@@ -198,6 +214,15 @@ class JellyfinArtistsApi {
     'genreIds': genreIds,
     'genres': genres,
     'years': years,
+    'includeItemTypes': includeItemTypes,
+    'excludeItemTypes': excludeItemTypes,
+    'mediaTypes': mediaTypes,
+    'studioIds': studioIds,
+    'studios': studios,
+    'tags': tags,
+    'officialRatings': officialRatings,
+    'nameStartsWithOrGreater': ?nameStartsWithOrGreater,
+    'nameLessThan': ?nameLessThan,
   });
 
   /// `GET /Artists/AlbumArtists` — the `MusicArtist` items credited as
@@ -223,6 +248,15 @@ class JellyfinArtistsApi {
     int? imageTypeLimit,
     List<String> enableImageTypes = const [],
     bool enableTotalRecordCount = true,
+    List<JellyfinItemKind> includeItemTypes = const [],
+    List<JellyfinItemKind> excludeItemTypes = const [],
+    List<JellyfinMediaType> mediaTypes = const [],
+    List<String> studioIds = const [],
+    List<String> studios = const [],
+    List<String> tags = const [],
+    List<String> officialRatings = const [],
+    String? nameStartsWithOrGreater,
+    String? nameLessThan,
   }) => _http.itemPage('/Artists/AlbumArtists', {
     'startIndex': startIndex,
     'enableUserData': enableUserData,
@@ -241,6 +275,15 @@ class JellyfinArtistsApi {
     'genreIds': genreIds,
     'genres': genres,
     'years': years,
+    'includeItemTypes': includeItemTypes,
+    'excludeItemTypes': excludeItemTypes,
+    'mediaTypes': mediaTypes,
+    'studioIds': studioIds,
+    'studios': studios,
+    'tags': tags,
+    'officialRatings': officialRatings,
+    'nameStartsWithOrGreater': ?nameStartsWithOrGreater,
+    'nameLessThan': ?nameLessThan,
   });
 
   /// The artist or album artist named [name], or `null` when there is
