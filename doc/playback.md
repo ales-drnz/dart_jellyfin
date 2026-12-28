@@ -77,7 +77,7 @@ Give `start` the position when the user resumes from the middle, or other device
 
 The dashboard shows whether an item is being converted. The reports say `directPlay` unless you pass `method: JellyfinPlayMethod.transcode` to `start` and `progress`. Both can also carry the volume and the shuffle and repeat modes, which matter if other devices control your app.
 
-For a video, they can also say which audio and subtitles are on, with `audioStreamIndex` and `subtitleStreamIndex`. If playback ends because of an error, pass `failed: true` to `stopped`.
+For a video, they can also say which audio and subtitles are on, with `audioStreamIndex` and `subtitleStreamIndex`. Send them with every `progress` too, not only with `start`. If playback ends because of an error, pass `failed: true` to `stopped`.
 
 ### When a play counts
 

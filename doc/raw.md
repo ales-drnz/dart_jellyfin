@@ -2,23 +2,23 @@ The package has a method for nearly everything the server can do. When it does n
 
 ## Calling any endpoint
 
-Suppose you want the channels that broadcast sport. The server can filter them, but `liveTv.channels()` has no parameter for it:
+Suppose a plugin of your server adds an endpoint of its own:
 
 ```dart
 final response = await jellyfin.request<Map<String, Object?>>(
-  '/LiveTv/Channels',
-  queryParameters: {'userId': jellyfin.userId, 'isSports': true},
+  '/MyPlugin/Favourites',
+  queryParameters: {'userId': jellyfin.userId, 'limit': 20},
 );
 
 final rows = response.data?['Items'] as List<Object?>? ?? const [];
-final channels = [
+final favourites = [
   for (final row in rows) JellyfinItem.fromJson(row! as Map<String, Object?>),
 ];
 ```
 
 The path starts from the URL of your server. `response.data` is the answer as Dart maps and lists, and the type between the angle brackets says which of them you expect. If the server sends something else, the call throws. The models have a `fromJson`, so you can turn the answer into the classes you already use.
 
-The same works for a plugin that adds endpoints of its own to the server. The [documentation of the Jellyfin API](https://api.jellyfin.org) lists the standard ones with their parameters.
+The [documentation of the Jellyfin API](https://api.jellyfin.org) lists the standard endpoints with their parameters, and you can call those in the same way.
 
 <picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/raw.svg" width="100%" alt="request sends any method to a path and decodes the body, requestBytes gets a full URL into memory, requestStream hands the body over as it arrives. A table of options follows: coalesce: false, extraHeaders and JellyfinClient.keepRaw, false by default"></picture>
 
@@ -119,7 +119,7 @@ if (item != null) {
 }
 ```
 
-A few models exist to be edited and sent back, and always have their `raw`: `JellyfinUser`, `JellyfinServerConfiguration`, `JellyfinSeriesTimer` and `JellyfinRemoteSearchResult`. The events have it as well.
+A few models exist to be edited and sent back, and always have their `raw`: `JellyfinUser`, `JellyfinServerConfiguration`, `JellyfinTimer`, `JellyfinSeriesTimer` and `JellyfinRemoteSearchResult`. The events have it as well.
 
 ## Trusting a certificate of your own
 

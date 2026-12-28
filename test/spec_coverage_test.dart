@@ -72,8 +72,8 @@ const _leftOut = <String, String>{
   'GET /Shows/{itemId}/Similar ? excludeArtistIds': _noArtists,
   'GET /Trailers/{itemId}/Similar ? excludeArtistIds': _noArtists,
   'GET /Search/Hints ? is*':
-      'true only for TV programmes, which this route never answers: with '
-      'any of them the answer is empty',
+      'the flags of a TV programme, which this route never answers: with any '
+      'of them, isMovie too, the answer is empty. includeItemTypes finds films',
   'GET /LiveTv/Channels ? isDisliked': _ignored,
   'GET /LiveTv/Recordings ? status': _ignored,
   'GET /LiveTv/Recordings ? isNews': _ignored,
@@ -108,8 +108,9 @@ const _leftOut = <String, String>{
   'GET /*/stream* ? context': _ignored,
   'GET /Videos/{itemId}/live.m3u8 ? tag': _ignored,
   'GET /Videos/{itemId}/live.m3u8 ? enablesubtitlesinmanifest': _ignored,
-  'GET /Videos/*.m3u8 ? breakonnonkeyframes': _ignored,
-  'GET /Videos/*.m3u8 ? minsegments':
+  'GET /Videos/{itemId}/main.m3u8 ? breakonnonkeyframes': _ignored,
+  'GET /Videos/{itemId}/live.m3u8 ? breakonnonkeyframes': _ignored,
+  'GET /Videos/{itemId}/ma*.m3u8 ? minsegments':
       'the playlist lists the whole film at once: only live.m3u8 waits',
   'GET /*/stream* ? segmentContainer': _hls,
   'GET /*/stream* ? segmentLength': _hls,
@@ -119,11 +120,11 @@ const _leftOut = <String, String>{
   // The document gives them every parameter of the video ones.
   'GET /Audio/*.m3u8 ? enableadaptivebitratestreaming':
       'only a video is listed at more than one bitrate',
-  'GET /Audio/* ? tag': _ignored,
+  'GET /Audio/{itemId}/stream.{container} ? tag': _ignored,
   'GET /Audio/* ? audioStreamIndex': _ignored,
-  'GET /Audio/* ? maxAudioBitDepth': _ignored,
-  'GET /Audio/* ? allowAudioStreamCopy': _ignored,
-  'GET /Audio/* ? enableAutoStreamCopy': _ignored,
+  'GET /Audio/{itemId}/stream.{container} ? maxAudioBitDepth': _ignored,
+  'GET /Audio/{itemId}/stream.{container} ? allowAudioStreamCopy': _ignored,
+  'GET /Audio/{itemId}/stream.{container} ? enableAutoStreamCopy': _ignored,
   'GET /Audio/* ? copyTimestamps': _ignored,
   'GET /Audio/* ? enableMpegtsM2TsMode': _video,
   'GET /Audio/* ? allowVideoStreamCopy': _video,
@@ -146,7 +147,54 @@ const _leftOut = <String, String>{
   'GET /Audio/* ? subtitleStreamIndex': _video,
 };
 
+/// Fields of a body that no typed argument fills, because the caller writes
+/// that part as a map. Keyed as [_leftOut].
+///
+/// A body of settings is best read from the server, changed and sent back, so
+/// that a field this package does not know is not lost. Others have tens of
+/// fields that depend on a plugin, or on the kind of item.
+const _maps = <String, String>{
+  'POST /System/Configuration : *': _sendBack,
+  'POST /System/Configuration/Branding : *': _sendBack,
+  'POST /Library/VirtualFolders/LibraryOptions : *': _sendBack,
+  'POST /Library/VirtualFolders/Paths/Update : *': _sendBack,
+  'POST /Items/{itemId} : *': _sendBack,
+  'POST /Items/RemoteSearch/Apply/{itemId} : *': _sendBack,
+  'POST /LiveTv/Timers/{timerId} : *': _sendBack,
+  'POST /LiveTv/SeriesTimers/{timerId} : *': _sendBack,
+  'POST /LiveTv/Timers : *': 'defaultTimer() gives the body to send',
+  'POST /LiveTv/SeriesTimers : *': 'defaultTimer() gives the body to send',
+  'POST /Users/{userId}/Policy : *': _sendBack,
+  'POST /Users/Configuration : *': _sendBack,
+  'POST /Users : *': _sendBack,
+  'POST /Repositories : *': _sendBack,
+  'POST /ScheduledTasks/{taskId}/Triggers : *': _sendBack,
+  'POST /Devices/Options : *': _written,
+  'POST /Backup/* : *': _written,
+  'POST /Environment/ValidatePath : *': _written,
+  'POST /Items/RemoteSearch/* : *': _written,
+  'POST /Library/VirtualFolders : LibraryOptions.*': _written,
+  'POST /Library/VirtualFolders/Paths : *': _written,
+  'POST /Library/Media/Updated : Updates.*': _written,
+  'POST /LiveTv/ChannelMappings : *': _written,
+  'POST /LiveTv/ListingProviders : *': 'depends on the provider',
+  'POST /LiveTv/TunerHosts : *': 'depends on the tuner',
+  'POST /Sessions/Capabilities/Full : *':
+      'postCapabilities() has them typed; this one takes a whole profile',
+  'POST /Items/{itemId}/PlaybackInfo : DeviceProfile.*': _profile,
+  'POST /LiveStreams/Open : DeviceProfile.*': _profile,
+  'POST /Sessions/Playing* : Item.*':
+      'the item of the server, as it was read: ItemId is typed',
+  'POST /UserItems/{itemId}/UserData : *':
+      'the server works out all four and ignores them',
+};
+
 // Tried on a Jellyfin 12.4 server, where that is what the reason says.
+const _sendBack = 'what the server gave, changed and sent back';
+const _written = 'a map, described in the dartdoc of the method';
+const _profile =
+    'the lists of JellyfinDeviceProfile: typed for what plays directly, maps '
+    'for the rest';
 const _deprecated = 'deprecated';
 const _inThePath = 'deprecated: the path carries it';
 const _ignored = 'the server ignores it (12.4)';
@@ -171,15 +219,32 @@ void main() {
       freeFormKey: freeFormKey,
       resolve: resolveSpecRef,
     );
-    final (:open, :stale) = explainGaps(gaps, _leftOut);
+    final (:open, :stale, :tooWide) = explainGaps(
+      gaps.missing,
+      _leftOut,
+      sent: {...gaps.sent, ...gaps.inMaps},
+    );
+    final maps = explainGaps(
+      gaps.inMaps,
+      _maps,
+      sent: {...gaps.missing, ...gaps.sent},
+    );
     final parameters = operations.values.expand((o) => o.parameters).length;
     // ignore: avoid_print
     print(
       'spec coverage: ${operations.length} operations and $parameters query '
-      'parameters; ${gaps.length} gaps, ${open.length} without a reason',
+      'parameters; ${gaps.missing.length} gaps, ${open.length} without a reason; '
+      '${gaps.inMaps.length} body fields go in a map of the caller',
     );
     expect(operations.length, greaterThan(340));
     expect(open, isEmpty, reason: 'never sent:\n${open.join('\n')}');
     expect(stale, isEmpty, reason: 'sent now, or no longer in the spec');
+    expect(tooWide, isEmpty, reason: tooWide.join('\n'));
+    expect(
+      maps.open,
+      isEmpty,
+      reason: 'no typed field:\n${maps.open.join('\n')}',
+    );
+    expect(maps.stale, isEmpty, reason: 'has typed fields now');
   });
 }

@@ -166,9 +166,10 @@ class JellyfinPlaylistsApi {
   /// before the entry number [position], where `0` is the first.
   ///
   /// The ids travel in the URL, so they go in groups of 100, one request
-  /// after the other. When a group fails, the server's error is thrown and
-  /// the groups before it are already in the playlist: read [items] before
-  /// you try again. A new playlist takes any number of ids in one request
+  /// after the other: from the last group to the first with a [position], so
+  /// that an album, which adds each of its tracks, moves nothing out of place.
+  /// When a group fails, the server's error is thrown and the groups already
+  /// sent are in the playlist: read [items] before you try again. A new playlist takes any number of ids in one request
   /// with [create]. A change of user or server between two groups stops the
   /// call with a [JellyfinErrorType.state] error.
   Future<void> addItems({
@@ -178,15 +179,18 @@ class JellyfinPlaylistsApi {
   }) async {
     final userId = _http.userId;
     final check = _http.sameSession();
-    var at = position;
-    for (final group in idGroups(itemIds)) {
+    final groups = idGroups(itemIds).toList();
+    for (final group in position == null ? groups : groups.reversed) {
       check();
       await _http.request<void>(
         '/Playlists/${seg(playlistId)}/Items',
         method: 'POST',
-        queryParameters: {'ids': group, 'position': ?at, 'userId': ?userId},
+        queryParameters: {
+          'ids': group,
+          'position': ?position,
+          'userId': ?userId,
+        },
       );
-      if (at != null) at += group.length;
       _wroteEntries(playlistId);
     }
   }

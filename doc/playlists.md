@@ -127,7 +127,7 @@ To open a playlist to everyone, or make it private again:
 await jellyfin.playlists.update(playlistId: playlist.id, isPublic: true);
 ```
 
-`create` and `update` take a list of `users` to share it with. You can also share it with one person, and decide whether they may change it:
+`create` and `update` take a list of `users` to share it with. In `update` that list takes the place of the one before. You can also share it with one person, and decide whether they may change it:
 
 ```dart
 await jellyfin.playlists.setUserAccess(

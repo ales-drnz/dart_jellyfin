@@ -18,10 +18,8 @@ import 'jellyfin_url_helpers.dart';
 /// others join; pause/seek/track-change actions propagate to every
 /// member.
 ///
-/// Wraps the consumer-facing slice of the `SyncPlay` OpenAPI tag
-/// (22 operations upstream; this wrapper covers the ~16 a typical
-/// client needs). Admin-only knobs (access policies, IgnoreWait)
-/// stay behind the escape hatch.
+/// Wraps the `SyncPlay` OpenAPI tag. Who may create or join a group is a
+/// setting of each user, in their policy.
 ///
 /// {@category Sessions and SyncPlay}
 class JellyfinSyncPlayApi {

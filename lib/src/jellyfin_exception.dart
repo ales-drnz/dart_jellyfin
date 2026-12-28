@@ -64,8 +64,8 @@ final class JellyfinException implements Exception {
   }) : _message = message,
        _path = path;
 
-  /// [text] with the value of every `ApiKey`, `api_key` and `secret` query
-  /// parameter, and any user name and password before a host, replaced by
+  /// [text] with the value of every `ApiKey`, `api_key`, `secret` and `pw`
+  /// query parameter, and any user name and password before a host, replaced by
   /// `REDACTED`.
   static String _redact(String text) => text
       .replaceAllMapped(_secret, (m) => '${m[1]}REDACTED')
@@ -80,7 +80,7 @@ final class JellyfinException implements Exception {
   );
 
   static final RegExp _secret = RegExp(
-    r'([?&;](?:apikey|api_key|secret)=)[^&#\s]*',
+    r'([?&;](?:apikey|api_key|secret|pw)=)[^&#\s]*',
     caseSensitive: false,
   );
 

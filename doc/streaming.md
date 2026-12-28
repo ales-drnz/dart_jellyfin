@@ -112,7 +112,7 @@ The [JellyfinHlsApi](https://pub.dev/documentation/dart_jellyfin/latest/dart_jel
 
 ### More options
 
-The rest of what the server can do with a conversion is in `JellyfinTranscodeOptions`. Every method that asks for one takes it, for music and for video:
+The rest of what the server can do with a conversion is in `JellyfinTranscodeOptions`. `audio.transcodedStreamUrl` and the methods of `videos` and `hls` that ask for one take it:
 
 ```dart
 final url = jellyfin.hls.videoMasterUrl(

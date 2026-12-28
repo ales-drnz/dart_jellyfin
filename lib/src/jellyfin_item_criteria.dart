@@ -263,8 +263,8 @@ extension JellyfinItemCriteriaQuery on JellyfinItemCriteria {
     'maxOfficialRating': maxOfficialRating,
     'hasOfficialRating': hasOfficialRating,
     'hasParentalRating': hasParentalRating,
-    'minPremiereDate': _utc(minPremiereDate),
-    'maxPremiereDate': _utc(maxPremiereDate),
+    'minPremiereDate': _day(minPremiereDate),
+    'maxPremiereDate': _day(maxPremiereDate),
     'minDateLastSaved': _utc(minDateLastSaved),
     'minDateLastSavedForUser': _utc(minDateLastSavedForUser),
     'isHd': isHd,
@@ -297,6 +297,12 @@ extension JellyfinItemCriteriaQuery on JellyfinItemCriteria {
     'isKids': isKids,
     'isSports': isSports,
   };
+
+  /// The day of [date] as it is written, at midnight UTC: that is how the server
+  /// keeps a premiere, which has no time.
+  String? _day(DateTime? date) => date == null
+      ? null
+      : DateTime.utc(date.year, date.month, date.day).toIso8601String();
 
   static String? _utc(DateTime? at) => at?.toUtc().toIso8601String();
 }

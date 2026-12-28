@@ -222,23 +222,7 @@ void main() {
     });
   });
 
-  test('a position moves on with each group of ids', () async {
-    await jf.playlists.addItems(
-      playlistId: 'p',
-      itemIds: [for (var i = 0; i < 250; i++) '$i'],
-      position: 3,
-    );
-    expect(
-      [
-        for (final r in adapter.requests)
-          (
-            r.uri.queryParametersAll['ids']!.length,
-            r.uri.queryParameters['position'],
-          ),
-      ],
-      [(100, '3'), (100, '103'), (50, '203')],
-    );
-    adapter.requests.clear();
+  test('without a position the server adds at the end', () async {
     await jf.playlists.addItems(playlistId: 'p', itemIds: ['a']);
     expect(adapter.query, isNot(contains('position')));
   });

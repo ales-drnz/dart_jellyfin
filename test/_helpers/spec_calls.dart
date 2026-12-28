@@ -224,7 +224,10 @@ final class SpecCall {
   /// The JSON body, or `null` without one.
   final Object? json;
 
-  SpecCall(this.name, this.method, this.uri, this.json);
+  /// Whether it had a body, JSON or not.
+  final bool hasBody;
+
+  SpecCall(this.name, this.method, this.uri, this.json, {this.hasBody = false});
 }
 
 /// What [callEverySubApi] found.
@@ -340,7 +343,13 @@ Future<SpecCalls> callEverySubApi() async {
         };
         out.sent.addAll([
           for (final r in adapter.requests.skip(before))
-            SpecCall(name, r.method, r.uri, _json(r.body)),
+            SpecCall(
+              name,
+              r.method,
+              r.uri,
+              _json(r.body),
+              hasBody: r.body.isNotEmpty,
+            ),
           if (url.startsWith('http'))
             SpecCall(name, 'GET', Uri.parse(url), null),
         ]);
@@ -383,6 +392,7 @@ Map<String, SpecOperation> loadSpecOperations() {
             if (p case {'in': 'query', 'name': final String name}) name,
         },
         body: json?['schema'] as Map<String, Object?>?,
+        takesBody: content != null,
       );
     });
   });
@@ -416,6 +426,7 @@ Map<String, SentToOperation> sentTo(SpecCalls calls) {
       call.uri.queryParametersAll.keys.map((k) => k.toLowerCase()),
     );
     if (call.json != null) at.bodies.add(call.json);
+    at.sentBody |= call.hasBody;
   }
   return out;
 }

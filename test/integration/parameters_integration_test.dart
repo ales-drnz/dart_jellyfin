@@ -333,6 +333,39 @@ void main() {
       expect(items.items.map((i) => i.id), [c, a, b]);
     });
 
+    test('an album at a position keeps the groups after it in order', () async {
+      final album = (await jf.items.list(
+        includeItemTypes: const [JellyfinItemKind.musicAlbum],
+        limit: 1,
+      )).items.single;
+      final songs = [
+        for (final t in (await jf.items.list(
+          parentId: album.id,
+          includeItemTypes: const [JellyfinItemKind.audio],
+          sortBy: const [
+            JellyfinSortField.parentIndexNumber,
+            JellyfinSortField.indexNumber,
+          ],
+        )).items)
+          t.id,
+      ];
+      expect(songs.length, greaterThan(1));
+      final last = songs.last;
+      final list = await jf.playlists.create(
+        name: 'Album position ${DateTime.now().millisecondsSinceEpoch}',
+        itemIds: [last],
+      );
+      addTearDown(() => jf.playlists.delete(playlistId: list.id));
+      final more = List.filled(150, songs.first);
+      await jf.playlists.addItems(
+        playlistId: list.id,
+        itemIds: [album.id, ...more],
+        position: 0,
+      );
+      final items = await jf.playlists.items(playlistId: list.id);
+      expect([for (final i in items.items) i.id], [...songs, ...more, last]);
+    });
+
     test('resume and latest narrow', () async {
       await jf.playback.stopped(
         itemId: rich.id,

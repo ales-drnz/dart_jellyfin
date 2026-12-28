@@ -1,7 +1,7 @@
 ## [0.6.0] - 28-12-2026
 
 **Added**
-- Every operation of the server has a typed method, with every parameter that changes its answer.
+- Every operation of the server that is not deprecated has a typed method, with nearly every parameter that changes its answer.
 - `JellyfinItemCriteria` has the less common filters of `items.list()` and `items.count()`, such as the resolution, the languages and the dates.
 - `JellyfinTranscodeOptions` has the options of a conversion, such as the profile, the frame rate and the channels, for `audio`, `videos` and `hls`.
 - `liveTv` has `timer()`, `updateTimer()`, `seriesTimer()` and `updateSeriesTimer()`, and its lists take the filters they lacked.
@@ -9,9 +9,11 @@
 - `items.resume()` and `items.latest()`, the artists, the genres, the studios, the instant mixes and the theme songs take the filters they lacked.
 - `audio.directStreamUrl()` takes a `mediaSourceId`, and `transcodedStreamUrl()` takes `maxAudioChannels` and `startTimeTicks`.
 - `hls.videoLiveUrl()` takes the bitrates, the streams and the size, and `videoMasterUrl()` takes `enableAdaptiveBitrateStreaming` and `enableTrickplay`.
-- `playback.start()` and `progress()` take the audio and subtitle streams, and `stopped()` takes `failed`.
-- `playlists.addItems()` takes a `position`, and `create()` and `update()` take the `users` to share with.
-- `sessions.play()` takes the audio and subtitle streams.
+- `playback.start()` and `progress()` take the audio and subtitle streams, the `item` and a `liveStreamId`, and `stopped()` takes `failed` and the `nowPlayingQueue`.
+- `playlists.addItems()` takes a `position`, `create()` and `update()` take the `users` to share with, and `items()` can leave out images and user data.
+- `sessions.play()` takes the audio and subtitle streams, and the calls for the capabilities and for what is on screen take a `sessionId`.
+- `library.similarAlbums()` takes `excludeArtistIds`.
+- `liveTv.addListingProvider()` takes the `password` of the account.
 - `images` takes the size in `pathUrl()`, and the effects, such as `blur` and `percentPlayed`, wherever the server draws them.
 - `subtitles.streamUrl()` takes an end, and `streamWithTicksUrl()` takes `copyTimestamps` and `addVttTimeMap`.
 - `mediaInfo.postedInfo()` and `openLiveStream()` take the parameters they lacked.
@@ -24,6 +26,7 @@
 - A test class that implements one of the sub-APIs needs the new methods and parameters. See [MIGRATION.md](MIGRATION.md).
 
 **Fixed**
+- `liveTv.program()` sends the user, so the answer has their data.
 - After a `playback.progress()` other devices can still seek, where the server took the item for one that cannot.
 
 ## [0.5.4] - 28-12-2026

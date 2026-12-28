@@ -169,6 +169,9 @@ class JellyfinLiveTvApi {
   });
 
   /// `GET /LiveTv/Programs/Recommended` — algorithm-curated picks.
+  ///
+  /// While [isAiring] is `true` the server ignores [startIndex] and
+  /// [enableTotalRecordCount]: ask for one page, with [limit].
   Future<JellyfinQueryResult<JellyfinItem>> recommendedPrograms({
     int? limit,
     bool isAiring = true,

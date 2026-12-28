@@ -443,4 +443,44 @@ void main() {
       });
     }
   });
+
+  // A premiere has no time of day: the server keeps it at midnight UTC.
+  test('premiere dates keep their day in any time zone', () async {
+    adapter.body = '{"Items": []}';
+    await jf.items.list(
+      criteria: JellyfinItemCriteria(
+        minPremiereDate: DateTime(2020, 5, 17),
+        maxPremiereDate: DateTime(2020, 5, 18, 23, 59),
+      ),
+    );
+    expect(adapter.query['minPremiereDate'], ['2020-05-17T00:00:00.000Z']);
+    expect(adapter.query['maxPremiereDate'], ['2020-05-18T00:00:00.000Z']);
+  });
+
+  // An album id adds each of its tracks, so the size of a group does not say
+  // where the next one goes. From the last to the first, each one goes to the
+  // same place.
+  test('playlists.addItems puts every group at the position', () async {
+    final ids = [for (var i = 0; i < 250; i++) '$i'];
+    await jf.playlists.addItems(playlistId: 'p', itemIds: ids, position: 4);
+    expect(
+      [for (final r in adapter.requests) r.uri.queryParameters['position']],
+      ['4', '4', '4'],
+    );
+    expect(
+      [
+        for (final r in adapter.requests)
+          r.uri.queryParametersAll['ids']!.join(',').split(',').first,
+      ],
+      ['200', '100', '0'],
+    );
+  });
+
+  test('an exception hides the password of a guide provider', () {
+    const e = JellyfinException(
+      'POST /LiveTv/ListingProviders?validateLogin=true&pw=hunter2 failed',
+      path: '/LiveTv/ListingProviders?pw=hunter2',
+    );
+    expect('$e ${e.message} ${e.path}', isNot(contains('hunter2')));
+  });
 }
