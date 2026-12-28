@@ -19,7 +19,7 @@ late JellyfinItem item, track, album, artist, playlist, genre;
 late JellyfinItem movie, film, series, episode, channel, programme;
 late JellyfinItem firstTrack, secondTrack, firstAlbum, secondAlbum, thirdAlbum;
 late List<JellyfinItem> albums, tracks, edited, visibleChannels;
-late JellyfinItem music;
+late JellyfinItem music, movies;
 late JellyfinSession session, target;
 late JellyfinUser friend;
 late JellyfinLyrics lyrics;

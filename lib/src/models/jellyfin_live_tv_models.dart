@@ -62,9 +62,8 @@ final class JellyfinTimer {
   /// The program to record (`ProgramInfo`).
   final JellyfinItem? programInfo;
 
-  /// The decoded body.
-  ///
-  /// `null` unless `JellyfinClient.keepRaw` was on when it was read.
+  /// Everything the server sent, kept whatever `JellyfinClient.keepRaw` says:
+  /// `liveTv.updateTimer()` wants all of it back.
   final Map<String, Object?>? raw;
 
   /// Builds a timer from already-parsed components.
@@ -110,7 +109,7 @@ final class JellyfinTimer {
       programInfo: program is Map<String, Object?>
           ? JellyfinItem.fromJson(program)
           : null,
-      raw: kept(json),
+      raw: json,
     );
   }
 }

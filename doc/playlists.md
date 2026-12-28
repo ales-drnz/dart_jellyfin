@@ -58,7 +58,7 @@ A new playlist is private and holds audio. Pass `isPublic: true` to let everyone
 
 ## Changing the entries
 
-Adding takes the ids of the tracks, and puts them at the end:
+Adding takes the ids of the tracks, and puts them at the end, or at the `position` you choose:
 
 ```dart
 await jellyfin.playlists.addItems(
@@ -127,7 +127,7 @@ To open a playlist to everyone, or make it private again:
 await jellyfin.playlists.update(playlistId: playlist.id, isPublic: true);
 ```
 
-You can also share it with one person, and decide whether they may change it:
+`create` and `update` take a list of `users` to share it with. You can also share it with one person, and decide whether they may change it:
 
 ```dart
 await jellyfin.playlists.setUserAccess(

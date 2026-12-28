@@ -1,3 +1,31 @@
+## [0.6.0] - 28-12-2026
+
+**Added**
+- Every operation of the server has a typed method, with every parameter that changes its answer.
+- `JellyfinItemCriteria` has the less common filters of `items.list()` and `items.count()`, such as the resolution, the languages and the dates.
+- `JellyfinTranscodeOptions` has the options of a conversion, such as the profile, the frame rate and the channels, for `audio`, `videos` and `hls`.
+- `liveTv` has `timer()`, `updateTimer()`, `seriesTimer()` and `updateSeriesTimer()`, and its lists take the filters they lacked.
+- `activityLog.entries()` takes filters for the user, the type, the severity and the dates, and an order.
+- `items.resume()` and `items.latest()`, the artists, the genres, the studios, the instant mixes and the theme songs take the filters they lacked.
+- `audio.directStreamUrl()` takes a `mediaSourceId`, and `transcodedStreamUrl()` takes `maxAudioChannels` and `startTimeTicks`.
+- `hls.videoLiveUrl()` takes the bitrates, the streams and the size, and `videoMasterUrl()` takes `enableAdaptiveBitrateStreaming` and `enableTrickplay`.
+- `playback.start()` and `progress()` take the audio and subtitle streams, and `stopped()` takes `failed`.
+- `playlists.addItems()` takes a `position`, and `create()` and `update()` take the `users` to share with.
+- `sessions.play()` takes the audio and subtitle streams.
+- `images` takes the size in `pathUrl()`, and the effects, such as `blur` and `percentPlayed`, wherever the server draws them.
+- `subtitles.streamUrl()` takes an end, and `streamWithTicksUrl()` takes `copyTimestamps` and `addVttTimeMap`.
+- `mediaInfo.postedInfo()` and `openLiveStream()` take the parameters they lacked.
+- `quickConnect.authorize()`, `images.uploadUserImage()` and `images.deleteUserImage()` take a `userId`, for an administrator who acts for another user.
+- `syncPlay.removeFromPlaylist()` can clear the whole queue.
+- `JellyfinSeriesStatus`, `JellyfinVideoType`, `JellyfinLocationType`, `JellyfinActivitySortField` and `JellyfinLogLevel` name the values that the server takes.
+
+**Changed**
+- `JellyfinTimer` always has its `raw`, which `liveTv.updateTimer()` needs.
+- A test class that implements one of the sub-APIs needs the new methods and parameters. See [MIGRATION.md](MIGRATION.md).
+
+**Fixed**
+- After a `playback.progress()` other devices can still seek, where the server took the item for one that cannot.
+
 ## [0.5.4] - 28-12-2026
 
 **Added**

@@ -181,6 +181,23 @@ final result = await jellyfin.items.list(
 
 Where there is a choice between ids and names, such as `genreIds` and `genres`, prefer the ids, because they stay the same when someone corrects a name. The [list](https://pub.dev/documentation/dart_jellyfin/latest/dart_jellyfin/JellyfinItemsApi/list.html) reference has all the parameters.
 
+The less common filters are together in `JellyfinItemCriteria`, for `items.list()` and `items.count()`. These are the 4K films with Italian audio that came out from 2020 on:
+
+```dart
+final result = await jellyfin.items.list(
+  parentId: movies.id,
+  recursive: true,
+  includeItemTypes: const [JellyfinItemKind.movie],
+  criteria: JellyfinItemCriteria(
+    is4K: true,
+    audioLanguages: const ['ita'],
+    minPremiereDate: DateTime.utc(2020),
+  ),
+);
+```
+
+The [JellyfinItemCriteria](https://pub.dev/documentation/dart_jellyfin/latest/dart_jellyfin/JellyfinItemCriteria-class.html) reference lists them all.
+
 A random order is a new one at every request, so ask for a single page. If you went on with `startIndex`, some items would come twice and others never.
 
 If you only need the number, for example to write "12 albums" on a button, `items.count()` takes the same filters and does not download the items.

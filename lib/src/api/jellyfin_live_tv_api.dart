@@ -301,8 +301,8 @@ class JellyfinLiveTvApi {
   /// `POST /LiveTv/Timers/{timerId}` — change a scheduled recording, its
   /// padding say.
   ///
-  /// [body] is the whole timer: read it with [timer] while
-  /// `JellyfinClient.keepRaw` is on, change a copy of its `raw` and send that.
+  /// [body] is the whole timer: read it with [timer], change a copy of its
+  /// `raw` and send that.
   /// Jellyfin 12.4 answers `500` to a body with only the changes.
   Future<void> updateTimer({
     required String timerId,

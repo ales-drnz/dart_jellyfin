@@ -1,3 +1,9 @@
+# Migrating to 0.6.0
+
+Your code keeps building, unless a test has a class that implements one of the sub-APIs, such as `JellyfinItemsApi`. Many of them have new methods, and many methods have new optional parameters. Add those that the analyzer lists. A class that has `noSuchMethod` needs only the parameters.
+
+`playback.progress()` now says that the user can seek. If the item cannot be moved, such as a live radio, pass `canSeek: false`.
+
 # Migrating to 0.5.3
 
 Your code keeps building. `audio.universalStreamUrl()` now lets an M4A with AAC and a WAV reach the player as they are. If your player cannot open them, pass the list it had before:

@@ -1,7 +1,7 @@
 <picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/banner.svg" width="100%" alt="dart_jellyfin. Jellyfin client for Dart and Flutter."></picture>
 
 <p>
-<a href="https://pub.dev/packages/dart_jellyfin"><picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/badge_pub.svg" width="92" alt="pub 0.5.4"></picture></a>
+<a href="https://pub.dev/packages/dart_jellyfin"><picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/badge_pub.svg" width="92" alt="pub 0.6.0"></picture></a>
 <a href="https://api.jellyfin.org"><picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/badge_engine.svg" width="106" alt="Jellyfin 12.4"></picture></a>
 <a href="https://pub.dev/packages/dart_jellyfin/license"><picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/badge_license.svg" width="120" alt="BSD-3-Clause"></picture></a>
 <a href="https://github.com/ales-drnz/dart_jellyfin"><picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/badge_stars.svg" width="64" alt="Star"></picture></a>
@@ -77,7 +77,7 @@ final (url, _) = jellyfin.audio.directStreamUrl(itemId: tracks.items.first.id);
 
 ```yaml
 dependencies:
-  dart_jellyfin: ^0.5.4
+  dart_jellyfin: ^0.6.0
 ```
 
 Needs Dart 3.10 or later, and a Jellyfin server from 12.0 on. It has no native code. Android needs the `INTERNET` permission, iOS `NSLocalNetworkUsageDescription` in `Info.plist`, and macOS the `com.apple.security.network.client` entitlement. An Android app that targets SDK 37 also asks the user for `ACCESS_LOCAL_NETWORK`, as [Client and sign-in](https://pub.dev/documentation/dart_jellyfin/latest/topics/Client%20and%20sign-in-topic.html) explains.

@@ -160,7 +160,19 @@ final planned = await jellyfin.liveTv.timers();
 await jellyfin.liveTv.deleteTimer(timerId: planned.items.first.id);
 ```
 
-For the rules that record a series, use `seriesTimers` and `deleteSeriesTimer`.
+To change one, read it, edit it and send it back:
+
+```dart
+final timer = await jellyfin.liveTv.timer(timerId: planned.items.first.id);
+if (timer != null) {
+  await jellyfin.liveTv.updateTimer(
+    timerId: timer.id,
+    body: {...?timer.raw, 'PostPaddingSeconds': 600},
+  );
+}
+```
+
+For the rules that record a series, there are `seriesTimers`, `seriesTimer`, `updateSeriesTimer` and `deleteSeriesTimer`.
 
 ### Watching the recordings
 

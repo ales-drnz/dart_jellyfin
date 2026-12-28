@@ -110,6 +110,27 @@ It is usually better to let the server prepare this URL from a description of yo
 
 The [JellyfinHlsApi](https://pub.dev/documentation/dart_jellyfin/latest/dart_jellyfin/JellyfinHlsApi-class.html) reference has the remaining options, such as the length of the pieces.
 
+### More options
+
+The rest of what the server can do with a conversion is in `JellyfinTranscodeOptions`. Every method that asks for one takes it, for music and for video:
+
+```dart
+final url = jellyfin.hls.videoMasterUrl(
+  itemId: movie.id,
+  videoCodec: 'h264',
+  audioCodec: 'aac',
+  playSessionId: playSessionId,
+  options: const JellyfinTranscodeOptions(
+    profile: 'high',
+    maxFramerate: 30,
+    maxVideoBitDepth: 8,
+    audioChannels: 2,
+  ),
+);
+```
+
+The [JellyfinTranscodeOptions](https://pub.dev/documentation/dart_jellyfin/latest/dart_jellyfin/JellyfinTranscodeOptions-class.html) reference says what each option does.
+
 ## Stopping a conversion
 
 A conversion keeps the server busy until it knows that nobody needs it. When playback ends, or the user skips the track, tell it:

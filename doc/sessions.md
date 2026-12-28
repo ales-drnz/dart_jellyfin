@@ -48,6 +48,8 @@ The other device gets the ids and fetches the music itself, so your app can clos
 
 <picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/cast.svg" width="100%" alt="Messages between your app, the server and a TV. The TV connects its socket and posts its capabilities; your app lists the sessions, calls play and sendPlaystateCommand; the server passes them on as JellyfinPlayEvent and JellyfinPlaystateEvent"></picture>
 
+For a film, `audioStreamIndex` and `subtitleStreamIndex` choose the language and the subtitles.
+
 By default the new items replace the queue of the other device. Pass a `playCommand` to add them to it instead:
 
 ```dart

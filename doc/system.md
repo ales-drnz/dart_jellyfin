@@ -121,7 +121,16 @@ for (final entry in log.items) {
 }
 ```
 
-The first call lists the devices that have signed in. The second is the history the dashboard shows, such as who signed in and what they played.
+The first call lists the devices that have signed in. The second is the history the dashboard shows, such as who signed in and what they played. It takes filters, for example to show only what went wrong lately:
+
+```dart
+final problems = await jellyfin.activityLog.entries(
+  minDate: DateTime.now().subtract(const Duration(days: 7)),
+  severity: JellyfinLogLevel.error,
+  sortBy: const [JellyfinActivitySortField.dateCreated],
+  descending: true,
+);
+```
 
 ### Restarting
 
