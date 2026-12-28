@@ -34,6 +34,7 @@ late String itemId, albumId, musicLibraryId, sessionId, playSessionId;
 late String? liveStreamId;
 late int oldIndex;
 late Duration position;
+late DateTime playedAt;
 late Directory folder;
 late List<String> savedIds;
 late List<int> certificate;
@@ -51,6 +52,7 @@ late dynamic analyser,
     handleEvent,
     launchUrl,
     loadCurrent,
+    log,
     play,
     playItems,
     playQueue,

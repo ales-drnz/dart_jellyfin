@@ -76,6 +76,10 @@ class JellyfinUserDataApi {
   ///
   /// [datePlayed] backfills when the item was watched (e.g. when syncing from
   /// another device); the server uses the current time when omitted.
+  ///
+  /// Measured on 12.4: with [datePlayed] every call adds one to the play
+  /// count and sets the date of the last play, even to an earlier one.
+  /// Without it the count becomes 1 if it was 0, and otherwise stays.
   /// [userId] targets another user's data (admin token only); defaults to
   /// the token's own user when omitted.
   Future<JellyfinUserData> markPlayed({

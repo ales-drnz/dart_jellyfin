@@ -155,7 +155,7 @@ final favourites = await jellyfin.artists.musicArtists(
 );
 ```
 
-`musicAlbumArtists()` does the same for artists with an album. These two calls can also sort, and filter by genre and year. The drawback is that Jellyfin considers their address on the server obsolete. Version 12.4 still answers, but a later one may reply with a `notFound` error.
+`musicAlbumArtists()` does the same for artists with an album. These two calls can also sort, and filter by genre and year, so for a music app they are the better choice.
 
 Genres have the same trap. `genres.list()` gives the ids that work everywhere only if you pass the `parentId` of the music library.
 

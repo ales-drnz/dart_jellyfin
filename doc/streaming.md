@@ -35,7 +35,7 @@ final url = jellyfin.audio.universalStreamUrl(
 );
 ```
 
-A converted track arrives as HLS, a playlist of short pieces that the player fetches one after the other. If your player cannot read HLS, pass `transcodingProtocol: 'http'`, and `'mp3'` as both `transcodingContainer` and `audioCodec`.
+A converted track arrives as HLS, a playlist of short pieces that the player fetches one after the other. The playlist covers the whole track, so to start further on, seek in your player. If your player cannot read HLS, pass `transcodingProtocol: 'http'`, and `'mp3'` as both `transcodingContainer` and `audioCodec`.
 
 ## Getting the original file
 

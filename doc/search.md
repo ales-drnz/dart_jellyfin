@@ -27,7 +27,7 @@ Future<void> search(String query) async {
     ]);
     showResults([...artists.items, ...albums.items, ...tracks.items]);
   } on JellyfinException catch (e) {
-    if (!e.isCancelled) showError(e.message);
+    if (!e.isCancelled) showError('The search failed');
   }
 }
 

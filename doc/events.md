@@ -154,7 +154,7 @@ Future<void> saveTrack(JellyfinItem track, String path) async {
       progressInterval: const Duration(milliseconds: 200),
     );
   } on JellyfinException catch (e) {
-    if (!e.isCancelled) showError(e.message);
+    if (!e.isCancelled) showError('The download failed');
   }
 }
 ```

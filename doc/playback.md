@@ -15,6 +15,8 @@ class PlaybackReporter {
   final JellyfinItem track;
   final String playSessionId;
   Timer? _timer;
+  Future<void> _last = Future.value();
+  bool _stopped = false;
 
   Future<void> start() async {
     _timer = Timer.periodic(const Duration(seconds: 10), (_) => progress());
@@ -26,29 +28,36 @@ class PlaybackReporter {
   }
 
   /// Call this on pause, resume and seek too.
-  Future<void> progress() => _send(() => jellyfin.playback.progress(
-        itemId: track.id,
-        position: player.position,
-        isPaused: !player.isPlaying,
-        playSessionId: playSessionId,
-      ));
-
-  Future<void> stop() async {
-    _timer?.cancel();
-    await _send(() => jellyfin.playback.stopped(
+  Future<void> progress() => _send(() async {
+        if (_stopped) return; // too late
+        await jellyfin.playback.progress(
           itemId: track.id,
           position: player.position,
+          isPaused: !player.isPlaying,
+          playSessionId: playSessionId,
+        );
+      });
+
+  /// Pass the length of the track when it played to its end.
+  Future<void> stop(Duration position) {
+    _timer?.cancel();
+    _stopped = true;
+    return _send(() => jellyfin.playback.stopped(
+          itemId: track.id,
+          position: position,
           playSessionId: playSessionId,
         ));
   }
 
-  Future<void> _send(Future<void> Function() report) async {
-    try {
-      await report();
-    } on JellyfinException {
-      // A lost report should not disturb playback.
-    }
-  }
+  /// Sends one report at a time, in order.
+  Future<void> _send(Future<void> Function() report) =>
+      _last = _last.then((_) async {
+        try {
+          await report();
+        } on JellyfinException {
+          // A lost report should not disturb playback.
+        }
+      });
 }
 ```
 
@@ -56,9 +65,19 @@ class PlaybackReporter {
 
 `MyPlayer` stands for your own player. `playSessionId` must be the one in the URL that you are playing, because this is how `stopped` finds the conversion to end. If you asked the server how to play the item, use `info.playSessionId`. Otherwise make one up, as in [Audio streaming and HLS](https://pub.dev/documentation/dart_jellyfin/latest/topics/Audio%20streaming%20and%20HLS-topic.html).
 
+The reports must arrive in order. A `progress` that reaches the server after `stopped` makes it believe that the track plays again. For this reason each report waits for the one before, and nothing follows `stop`.
+
 Give `start` the position when the user resumes from the middle, or other devices show 0:00 until the first `progress`.
 
 The dashboard shows whether an item is being converted. The reports say `directPlay` unless you pass `method: JellyfinPlayMethod.transcode` to `start` and `progress`. Both can also carry the volume and the shuffle and repeat modes, which matter if other devices control your app.
+
+### When a play counts
+
+For a song, Jellyfin 12.4 adds one to the play count at `start`, however little the user hears. So send `start` once for each track, and not again after a pause. When a track ends and the next begins, send `stopped` for the first and `start` for the second.
+
+Jellyfin 13 is going to count at `stopped` instead, by how much was played. Pass the real position there, and the whole length for a track played to its end, and your app is ready for both.
+
+For what the user played while offline, see [User data and images](https://pub.dev/documentation/dart_jellyfin/latest/topics/User%20data%20and%20images-topic.html).
 
 ### Keeping a conversion alive
 

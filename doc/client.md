@@ -18,7 +18,28 @@ The credentials describe your app, not the user. The server shows the names in i
 
 `deviceId` is how the server tells one installation from another. Create a UUID the first time the app runs, save it, and use the same one from then on. If it changes at every start, the server sees a new device each time.
 
+Keep it out of the backups of the phone. Restored on a second phone, it would be the same on both, and a sign-in on one would sign the other out.
+
 If you do not know the server's address yet, leave out `baseUrl` and call `jellyfin.connect(url)` once the user has typed it. The address must start with `http://` or `https://`, so add it if the user left it out.
+
+### The local network on a phone
+
+A server at home is on the local network, and phones ask the user before an app may reach it.
+
+On iOS, say why your app needs it. The text appears when the system asks. Add it to `Info.plist`:
+
+```xml
+<key>NSLocalNetworkUsageDescription</key>
+<string>To play the music on your Jellyfin server</string>
+```
+
+On Android, an app that targets SDK 37 or later declares this permission in the manifest, and requests it before it connects:
+
+```xml
+<uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+```
+
+Without the permission the server seems not to answer, and calls usually end with a `timeout`. An app that targets an earlier SDK needs only `INTERNET`.
 
 ## Signing in with a password
 
@@ -30,9 +51,19 @@ try {
   );
   jellyfin.setSession(token: auth.accessToken, userId: auth.user.id);
 } on JellyfinException catch (e) {
-  showError(e.isAuthError ? 'Wrong user name or password' : e.message);
+  if (e.isSessionRefused) {
+    showError('Wrong user name or password');
+  } else if (e.isForbidden) {
+    showError('The server does not let this user in now');
+  } else if (e.isNetworkFailure) {
+    showError('The server does not answer');
+  } else {
+    showError('This does not look like a Jellyfin server');
+  }
 }
 ```
+
+The second case is a user who may sign in only at certain hours. The server then says no before it looks at the password.
 
 Signing in gives you a token. `setSession` tells the client to use it, and from then on every call acts for that user.
 
@@ -83,8 +114,10 @@ try {
   final me = await jellyfin.user.currentUser();
   showHome(me.name);
 } on JellyfinException catch (e) {
-  if (e.isAuthError) {
+  if (e.isSessionRefused) {
     showSignIn();
+  } else if (e.isForbidden) {
+    showError('The server does not let you in now'); // the token is good
   } else {
     showOffline(); // the server did not answer, the token may still be good
   }
@@ -165,7 +198,11 @@ You can change these when you create the client. The other options worth knowing
 
 ### Using your own HTTP client
 
-The package sends its requests through `package:http`, so you can pass any client that works with it. On phones, the native ones from `cronet_http` and `cupertino_http` add HTTP/2 and follow the proxy settings of the system. The options that concern connections, `maxConnectionsPerHost` among them, then belong to your client. [Raw requests](https://pub.dev/documentation/dart_jellyfin/latest/topics/Raw%20requests-topic.html) shows how to trust a certificate of your own and how to test your app without a server.
+The package sends its requests through `package:http`, so you can pass any client that works with it. On phones, the native ones from `cronet_http` and `cupertino_http` add HTTP/2 and follow the proxy settings of the system. The options that concern connections, `maxConnectionsPerHost` among them, then belong to your client.
+
+Many servers at home have only an `http` address, and these native clients follow the rules of the system, which can refuse it. The call then fails as if the server were off. Allow such addresses in your app: on Android with `cleartextTrafficPermitted` in the network security configuration, on iOS and macOS with `NSAllowsLocalNetworking` under `NSAppTransportSecurity` in `Info.plist`.
+
+[Raw requests](https://pub.dev/documentation/dart_jellyfin/latest/topics/Raw%20requests-topic.html) shows how to trust a certificate of your own and how to test your app without a server.
 
 ```dart
 final jellyfin = JellyfinClient(

@@ -3,7 +3,7 @@
 <p>
 <a href="https://pub.dev/packages/dart_jellyfin"><picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/badge_pub.svg" width="92" alt="pub 0.5.3"></picture></a>
 <a href="https://api.jellyfin.org"><picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/badge_engine.svg" width="106" alt="Jellyfin 12.4"></picture></a>
-<a href="LICENSE"><picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/badge_license.svg" width="120" alt="BSD-3-Clause"></picture></a>
+<a href="https://pub.dev/packages/dart_jellyfin/license"><picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/badge_license.svg" width="120" alt="BSD-3-Clause"></picture></a>
 <a href="https://github.com/ales-drnz/dart_jellyfin"><picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/badge_stars.svg" width="64" alt="Star"></picture></a>
 <a href="https://discord.gg/g2Qf4Mq9MP"><picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/badge_discord.svg" width="86" alt="Discord"></picture></a>
 <a href="https://www.patreon.com/cw/ales_drnz"><picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/badge_patreon.svg" width="86" alt="Patreon"></picture></a>
@@ -80,7 +80,7 @@ dependencies:
   dart_jellyfin: ^0.5.3
 ```
 
-Needs Dart 3.10 or later, and a Jellyfin server from 12.0 on. It has no native code. Android needs the `INTERNET` permission, and macOS the `com.apple.security.network.client` entitlement.
+Needs Dart 3.10 or later, and a Jellyfin server from 12.0 on. It has no native code. Android needs the `INTERNET` permission, iOS `NSLocalNetworkUsageDescription` in `Info.plist`, and macOS the `com.apple.security.network.client` entitlement. An Android app that targets SDK 37 also asks the user for `ACCESS_LOCAL_NETWORK`, as [Client and sign-in](https://pub.dev/documentation/dart_jellyfin/latest/topics/Client%20and%20sign-in-topic.html) explains.
 
 ---
 
@@ -106,6 +106,12 @@ final views = await jellyfin.library.userViews();
 print(views.map((view) => view.name));
 
 jellyfin.close(); // when you are done with the server
+```
+
+The client saves nothing. Keep the token and the user id somewhere safe, and give them back when the app starts again:
+
+```dart
+jellyfin.setSession(token: savedToken, userId: savedUserId);
 ```
 
 The client holds your app, the server and the user. Each part of the server is a group on it, such as `jellyfin.items` or `jellyfin.audio`.
@@ -161,9 +167,16 @@ The URL carries the token, so the engine needs no header. Keep it out of your lo
 
 ```dart
 await jellyfin.playback.start(itemId: track.id, playSessionId: sessionId);
+
+await jellyfin.playback.progress(
+  itemId: track.id,
+  position: player.position,
+  isPaused: !player.isPlaying,
+  playSessionId: sessionId,
+);
 ```
 
-Then send `progress()` about every 10 seconds and on every change of state, and `stopped()` at the end. See [Playback negotiation and reporting](https://pub.dev/documentation/dart_jellyfin/latest/topics/Playback%20negotiation%20and%20reporting-topic.html).
+Send `progress()` about every 10 seconds and on every change of state, and `stopped()` at the end. See [Playback negotiation and reporting](https://pub.dev/documentation/dart_jellyfin/latest/topics/Playback%20negotiation%20and%20reporting-topic.html).
 
 ### <picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/title_lyrics.svg" width="28" align="absmiddle" alt=""></picture> Lyrics
 
@@ -193,7 +206,7 @@ try {
   await jellyfin.withCancelToken(token).items.list(parentId: music.id);
 } on JellyfinException catch (e) {
   if (e.isCancelled) return;
-  if (e.isAuthError) return signInAgain();
+  if (e.isSessionRefused) return signInAgain();
   if (e.isTransient) return tryLater(e.retryAfter);
   rethrow;
 }
@@ -241,8 +254,8 @@ The guides:
 And also:
 
 - [API reference](https://pub.dev/documentation/dart_jellyfin/latest/): every class and method
-- [Example](example/)
-- [CHANGELOG](CHANGELOG.md) and [MIGRATION](MIGRATION.md)
+- [Example](https://pub.dev/packages/dart_jellyfin/example)
+- [CHANGELOG](https://pub.dev/packages/dart_jellyfin/changelog) and [MIGRATION](https://github.com/ales-drnz/dart_jellyfin/blob/main/MIGRATION.md)
 
 ---
 

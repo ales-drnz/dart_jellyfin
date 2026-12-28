@@ -22,6 +22,9 @@ class JellyfinPlaybackApi {
 
   /// Report playback start (`POST /Sessions/Playing`).
   ///
+  /// Send it once for each track that starts. Jellyfin 12.4 counts the play
+  /// of a song here, so a second one after a pause counts it twice.
+  ///
   /// [method] is how the client plays the item (default
   /// [JellyfinPlayMethod.directPlay]).
   ///
@@ -97,6 +100,11 @@ class JellyfinPlaybackApi {
   }
 
   /// Report playback stopped.
+  ///
+  /// Send it for every track, after the last [progress] has been answered: a
+  /// [progress] that arrives later makes the server believe that the track
+  /// plays again. [position] is where the user stopped, so the whole length
+  /// for a track played to its end.
   Future<void> stopped({
     required String itemId,
     required Duration position,

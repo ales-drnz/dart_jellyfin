@@ -12,17 +12,20 @@ try {
   if (e.isCancelled) return; // your app cancelled it
   if (e.isNetworkFailure) {
     showError('The server does not answer');
-  } else if (e.statusCode == 401) {
+  } else if (e.isSessionRefused) {
     showSignIn(); // the token is no longer valid
-  } else if (e.isAuthError) {
+  } else if (e.isForbidden) {
     showError('This user is not allowed to do that');
   } else {
-    showError(e.message);
+    showError('Something went wrong');
+    log(e.toString());
   }
 }
 ```
 
-A 401 means that the user has to sign in again, with a password or Quick Connect. A 403 means that the server knows the user and says no, so signing in again would not help.
+`isSessionRefused` is a 401: the user has to sign in again, with a password or Quick Connect. `isForbidden` is a 403: the server knows the user and says no, so signing in again would not help. `isAuthError` is true for both.
+
+`message` is written for developers, so put your own words on the screen.
 
 <picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/errors.svg" width="100%" alt="A table of the ten values of JellyfinErrorType with what happened. isNetworkFailure covers connection and timeout; isTransient covers those two, serverError and, among badRequest, only 429; isAuthError covers auth, 401 or 403. The other five answer no"></picture>
 
@@ -112,7 +115,7 @@ Future<void> openLibrary(String libraryId) async {
         );
     showAlbums(albums.items);
   } on JellyfinException catch (e) {
-    if (!e.isCancelled) showError(e.message);
+    if (!e.isCancelled) showError('The albums cannot be read');
   }
 }
 ```

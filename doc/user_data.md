@@ -45,7 +45,13 @@ await jellyfin.userData.clearRating(itemId: track.id);
 
 You need `markPlayed` for a menu item, not while something plays. For that, send reports as in [Playback negotiation and reporting](https://pub.dev/documentation/dart_jellyfin/latest/topics/Playback%20negotiation%20and%20reporting-topic.html), and the server updates the record itself.
 
-If the user played something while offline, pass the time with `datePlayed`.
+If the user played something while offline, pass the time with `datePlayed`:
+
+```dart
+await jellyfin.userData.markPlayed(itemId: track.id, datePlayed: playedAt);
+```
+
+With a date, each call adds one play and sets the date of the last play, even to an earlier one. So send the plays from the oldest to the newest, one call for each, and do not repeat a call that may have arrived. Without a date, the count becomes 1 if it was 0 and otherwise stays the same.
 
 <picture><img src="https://raw.githubusercontent.com/ales-drnz/dart_jellyfin/main/imgs/figures/userdata.svg" width="100%" alt="Four calls and what they write: markFavorite writes isFavorite, markPlayed writes played and lastPlayedDate, rate writes likes, update writes any of the fields, rating included; the first three have an undo. Each returns JellyfinUserData, whose fields are listed"></picture>
 

@@ -43,7 +43,9 @@ import 'jellyfin_query_helpers.dart';
 /// `/Persons` has no sort, genre or year filter: it answers by name.
 /// [musicArtists] and [musicAlbumArtists] list the `MusicArtist` items of
 /// one library instead, sorted and filtered by the server, through the
-/// obsolete `/Artists` routes, which 12.4 still answers.
+/// `/Artists` routes. For a music app they are the better choice. Jellyfin
+/// takes the obsolete mark off these routes in 12.5, until `/Persons` can
+/// do the same.
 /// [JellyfinItemsApi.list] with `includeItemTypes:
 /// [JellyfinItemKind.musicArtist]` sorts and pages `MusicArtist` items
 /// too, but ignores `parentId`.
@@ -157,9 +159,8 @@ class JellyfinArtistsApi {
   /// row, a second query on the server for each page: pass it when paging
   /// or when the total is not shown. `totalRecordCount` then reads `0`.
   ///
-  /// Jellyfin 12 marks `/Artists` obsolete in favour of `/Persons` ([list])
-  /// and still answers it (12.4); a later Jellyfin may answer 404, a
-  /// `notFound` error.
+  /// Jellyfin 12.0 to 12.4 mark `/Artists` obsolete in favour of `/Persons`
+  /// ([list]) and answer it all the same. 12.5 takes the mark off.
   Future<JellyfinQueryResult<JellyfinItem>> musicArtists({
     String? parentId,
     String? searchTerm,
@@ -202,7 +203,7 @@ class JellyfinArtistsApi {
   /// `GET /Artists/AlbumArtists` — the `MusicArtist` items credited as
   /// album artist, the ones with an album of their own.
   ///
-  /// Takes the same parameters as [musicArtists], and is as obsolete.
+  /// Takes the same parameters as [musicArtists].
   Future<JellyfinQueryResult<JellyfinItem>> musicAlbumArtists({
     String? parentId,
     String? searchTerm,
