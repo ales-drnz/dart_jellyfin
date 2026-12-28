@@ -1,25 +1,18 @@
 ## [0.6.0] - 28-12-2026
 
 **Added**
-- Every operation of the server that is not deprecated has a typed method, with nearly every parameter that changes its answer.
+- Nearly everything the server can do now has a typed method, with the parameters that change its answer.
 - `JellyfinItemCriteria` has the less common filters of `items.list()` and `items.count()`, such as the resolution, the languages and the dates.
 - `JellyfinTranscodeOptions` has the options of a conversion, such as the profile, the frame rate and the channels, for `audio`, `videos` and `hls`.
-- `liveTv` has `timer()`, `updateTimer()`, `seriesTimer()` and `updateSeriesTimer()`, and its lists take the filters they lacked.
+- The lists of artists, genres, studios, mixes, channels and the home screen take the filters they lacked.
+- `liveTv` reads and changes a timer, with `timer()`, `updateTimer()`, `seriesTimer()` and `updateSeriesTimer()`.
 - `activityLog.entries()` takes filters for the user, the type, the severity and the dates, and an order.
-- `items.resume()` and `items.latest()`, the artists, the genres, the studios, the instant mixes and the theme songs take the filters they lacked.
-- `audio.directStreamUrl()` takes a `mediaSourceId`, and `transcodedStreamUrl()` takes `maxAudioChannels` and `startTimeTicks`.
-- `hls.videoLiveUrl()` takes the bitrates, the streams and the size, and `videoMasterUrl()` takes `enableAdaptiveBitrateStreaming` and `enableTrickplay`.
-- `playback.start()` and `progress()` take the audio and subtitle streams, the `item` and a `liveStreamId`, and `stopped()` takes `failed` and the `nowPlayingQueue`.
-- `playlists.addItems()` takes a `position`, `create()` and `update()` take the `users` to share with, and `items()` can leave out images and user data.
-- `sessions.play()` takes the audio and subtitle streams, and the calls for the capabilities and for what is on screen take a `sessionId`.
-- `library.similarAlbums()` takes `excludeArtistIds`.
-- `liveTv.addListingProvider()` takes the `password` of the account.
-- `images` takes the size in `pathUrl()`, and the effects, such as `blur` and `percentPlayed`, wherever the server draws them.
-- `subtitles.streamUrl()` takes an end, and `streamWithTicksUrl()` takes `copyTimestamps` and `addVttTimeMap`.
-- `mediaInfo.postedInfo()` and `openLiveStream()` take the parameters they lacked.
-- `quickConnect.authorize()`, `images.uploadUserImage()` and `images.deleteUserImage()` take a `userId`, for an administrator who acts for another user.
+- `playback.start()` and `progress()` take the audio and subtitle streams, and `stopped()` takes `failed`.
+- `playlists.addItems()` takes a `position`, and `create()` and `update()` take the `users` to share with.
+- `sessions.play()` takes the audio and subtitle streams.
+- `images` takes effects, such as `blur` and `percentPlayed`, wherever the server draws them.
+- `quickConnect.authorize()` and the calls for the picture of a user take a `userId`, for an administrator.
 - `syncPlay.removeFromPlaylist()` can clear the whole queue.
-- `JellyfinSeriesStatus`, `JellyfinVideoType`, `JellyfinLocationType`, `JellyfinActivitySortField` and `JellyfinLogLevel` name the values that the server takes.
 
 **Changed**
 - `JellyfinTimer` always has its `raw`, which `liveTv.updateTimer()` needs.
