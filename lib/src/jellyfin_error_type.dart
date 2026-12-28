@@ -3,6 +3,7 @@
 // Use of this source code is governed by BSD 3-Clause license that can be found in the LICENSE file.
 
 /// @docImport 'jellyfin_client.dart';
+/// @docImport 'jellyfin_exception.dart';
 /// @docImport 'shared/cancel_token.dart';
 library;
 
@@ -44,7 +45,9 @@ enum JellyfinErrorType {
   /// Anything that doesn't fit the other categories.
   unknown;
 
-  /// Whether the failure is an authentication/authorization problem.
+  /// Whether the server refused the request: a `401` or a `403`, which
+  /// [JellyfinException.isSessionRefused] and
+  /// [JellyfinException.isForbidden] tell apart.
   bool get isAuthError => this == JellyfinErrorType.auth;
 
   /// Maps an HTTP status code to the matching category.

@@ -119,8 +119,17 @@ final class JellyfinException implements Exception {
   /// than reporting it.
   bool get isCancelled => type == JellyfinErrorType.cancelled;
 
-  /// Whether [type] is an authentication/authorization failure.
+  /// The server refused the request, with `401` or `403`. To know whether the
+  /// user has to sign in again, ask [isSessionRefused].
   bool get isAuthError => type.isAuthError;
+
+  /// The server answered `401`: it does not accept the token, and the user
+  /// has to sign in again. At sign-in, the name or the password is wrong.
+  bool get isSessionRefused => isAuthError && statusCode == 401;
+
+  /// The server answered `403`: it does not allow this to the user, or not
+  /// at this hour. The token stays good, so do not sign the user out.
+  bool get isForbidden => isAuthError && statusCode == 403;
 
   @override
   String toString() {
